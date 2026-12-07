@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/domain/classic_hareeg/models/player_seat.dart';
 import 'package:hareeg_table/domain/classic_hareeg/models/playing_card.dart';
@@ -63,7 +64,11 @@ void main() {
         'Seven of Clubs',
         'Eight of Clubs',
       ]) {
-        final cardFinder = find.bySemanticsLabel(label);
+        // The resting meld stays in its lane; only the focused copy counts.
+        final cardFinder = find.descendant(
+          of: expanded,
+          matching: find.bySemanticsLabel(label),
+        );
         expect(cardFinder, findsOneWidget, reason: 'meld card $label missing');
 
         final cardRect = tester.getRect(cardFinder);
@@ -111,10 +116,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('table-meld-east-0-normal')));
     await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const ValueKey('table-meld-east-0-expanded')),
-      findsOneWidget,
-    );
+    final expanded = find.byKey(const ValueKey('table-meld-east-0-expanded'));
+    expect(expanded, findsOneWidget);
 
     // The east meld is rotated; its expansion grows along the visual
     // vertical axis. Assert each card is not cropped by an ancestor.
@@ -124,7 +127,10 @@ void main() {
       'Queen of Clubs',
       'Queen of Spades',
     ]) {
-      final cardFinder = find.bySemanticsLabel(label);
+      final cardFinder = find.descendant(
+        of: expanded,
+        matching: find.bySemanticsLabel(label),
+      );
       expect(
         cardFinder,
         findsOneWidget,
@@ -133,6 +139,133 @@ void main() {
       _expectNotClippedByAncestors(tester, cardFinder);
     }
   });
+
+  testWidgets('a focused meld sits above its neighbours and a tap closes it', (
+    tester,
+  ) async {
+    PlacedMeld run(CardSuit suit, int deck) => PlacedMeld.fromCards([
+      _card(CardRank.four, suit, deck),
+      _card(CardRank.five, suit, deck),
+      _card(CardRank.six, suit, deck),
+      _card(CardRank.seven, suit, deck),
+    ]);
+    await _pumpPlayfield(
+      tester,
+      tableMelds: {
+        PlayerSeat.south: [
+          run(CardSuit.clubs, 120),
+          run(CardSuit.hearts, 121),
+          run(CardSuit.spades, 122),
+        ],
+      },
+    );
+
+    await tester.tap(find.byKey(const ValueKey('table-meld-south-1-normal')));
+    await tester.pumpAndSettle();
+    final expanded = find.byKey(const ValueKey('table-meld-south-1-expanded'));
+    expect(expanded, findsOneWidget);
+
+    // Every point of the focused meld must reach the focused copy first,
+    // including where it overlaps the melds on either side.
+    final rect = tester.getRect(expanded);
+    for (final dx in [0.04, 0.5, 0.96]) {
+      _expectOnTop(
+        tester,
+        expanded,
+        Offset(rect.left + rect.width * dx, rect.top + rect.height / 2),
+      );
+    }
+
+    await tester.tapAt(const Offset(12, 12));
+    await tester.pumpAndSettle();
+    expect(expanded, findsNothing);
+  });
+
+  testWidgets('a focused west meld at the bottom edge is not cropped', (
+    tester,
+  ) async {
+    PlacedMeld set(CardRank rank, int deck) => PlacedMeld.fromCards([
+      _card(rank, CardSuit.clubs, deck),
+      _card(rank, CardSuit.hearts, deck),
+      _card(rank, CardSuit.spades, deck),
+    ]);
+    await _pumpPlayfield(
+      tester,
+      tableMelds: {
+        PlayerSeat.west: [
+          set(CardRank.two, 130),
+          set(CardRank.three, 130),
+          set(CardRank.five, 130),
+          set(CardRank.seven, 130),
+          set(CardRank.nine, 130),
+          set(CardRank.king, 130),
+        ],
+      },
+      // Phone-landscape table: the west lane fills its columns, so its last
+      // meld rests against the lane's bottom edge.
+      size: const Size(740, 340),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('table-meld-west-5-normal')));
+    await tester.pumpAndSettle();
+    final expanded = find.byKey(const ValueKey('table-meld-west-5-expanded'));
+    expect(expanded, findsOneWidget);
+
+    final screen =
+        Offset.zero & (tester.view.physicalSize / tester.view.devicePixelRatio);
+    for (final label in const [
+      'King of Clubs',
+      'King of Hearts',
+      'King of Spades',
+    ]) {
+      final cardFinder = find.descendant(
+        of: expanded,
+        matching: find.bySemanticsLabel(label),
+      );
+      expect(cardFinder, findsOneWidget, reason: 'west card $label missing');
+      _expectNotClippedByAncestors(tester, cardFinder);
+      final cardRect = tester.getRect(cardFinder);
+      // Nothing else on the table may be drawn over any corner of the card.
+      for (final corner in [
+        cardRect.topLeft + const Offset(2, 2),
+        cardRect.topRight + const Offset(-2, 2),
+        cardRect.bottomLeft + const Offset(2, -2),
+        cardRect.bottomRight + const Offset(-2, -2),
+      ]) {
+        _expectOnTop(tester, expanded, corner);
+      }
+      expect(
+        screen.contains(cardRect.topLeft) &&
+            screen.contains(cardRect.bottomRight - const Offset(0.01, 0.01)),
+        isTrue,
+        reason: '$label at $cardRect runs off the screen',
+      );
+    }
+  });
+
+}
+
+/// Asserts the topmost widget at [point] belongs to [finder]'s subtree.
+void _expectOnTop(WidgetTester tester, Finder finder, Offset point) {
+  final owner = tester.renderObject(finder);
+  final result = HitTestResult();
+  WidgetsBinding.instance.hitTestInView(result, point, tester.view.viewId);
+  final first = result.path.isEmpty ? null : result.path.first.target;
+  expect(
+    first is RenderObject &&
+        (identical(first, owner) || _isDescendant(first, owner)),
+    isTrue,
+    reason: 'point $point of the focused meld is under ${first.runtimeType}',
+  );
+}
+
+bool _isDescendant(RenderObject node, RenderObject ancestor) {
+  RenderObject? current = node.parent;
+  while (current != null) {
+    if (identical(current, ancestor)) return true;
+    current = current.parent;
+  }
+  return false;
 }
 
 /// Asserts that the widget under [finder] is fully inside every clipping

@@ -11,6 +11,7 @@ import '../../../../l10n/app_strings.dart';
 import '../../../core/cards/card_state.dart';
 import '../../../core/cards/card_theme.dart';
 import '../../../core/cards/card_view.dart';
+import '../../../core/motion/motion_speed.dart';
 import '../../../core/theme/lounge_tokens.dart';
 import '../coach/coach_highlighting.dart';
 import '../seat_meld_arrangement.dart';
@@ -109,6 +110,16 @@ class SeatMeldLane extends StatefulWidget {
 class _SeatMeldLaneState extends State<SeatMeldLane> {
   int? _expandedMeldIndex;
 
+  /// Shows the focused (expanded) meld above the whole screen. Growing the
+  /// meld in place left it under later melds, other lanes and the opponent
+  /// hands, and let the side lanes' scroll viewports crop it.
+  final _focusPortal = OverlayPortalController();
+
+  /// Anchors each in-lane meld so the focus layer can sit exactly over it.
+  final _meldKeys = <int, GlobalKey>{};
+
+  GlobalKey _meldKey(int index) => _meldKeys.putIfAbsent(index, GlobalKey.new);
+
   @override
   void didUpdateWidget(covariant SeatMeldLane oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -118,7 +129,7 @@ class _SeatMeldLaneState extends State<SeatMeldLane> {
     }
     final expanded = _expandedMeldIndex;
     if (expanded != null && expanded >= widget.melds.length) {
-      _expandedMeldIndex = null;
+      _collapse();
     }
   }
 
@@ -126,6 +137,93 @@ class _SeatMeldLaneState extends State<SeatMeldLane> {
     setState(() {
       _expandedMeldIndex = _expandedMeldIndex == index ? null : index;
     });
+    if (_expandedMeldIndex == null) {
+      _focusPortal.hide();
+    } else {
+      _focusPortal.show();
+    }
+  }
+
+  void _collapse() {
+    if (_expandedMeldIndex == null) return;
+    _expandedMeldIndex = null;
+    _focusPortal.hide();
+  }
+
+  void _collapseFromFocus() {
+    if (!mounted) return;
+    setState(_collapse);
+  }
+
+  Widget _buildFocusLayer(BuildContext overlayContext) {
+    final index = _expandedMeldIndex;
+    if (index == null || index >= widget.melds.length) {
+      return const SizedBox.shrink();
+    }
+    final anchorBox =
+        _meldKeys[index]?.currentContext?.findRenderObject() as RenderBox?;
+    final overlayBox = overlayContext.findRenderObject() as RenderBox?;
+    if (anchorBox == null ||
+        !anchorBox.hasSize ||
+        !anchorBox.attached ||
+        anchorBox.size.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final toOverlay = overlayBox == null
+        ? anchorBox.getTransformTo(null)
+        : anchorBox.getTransformTo(overlayBox);
+    final anchor = MatrixUtils.transformRect(
+      toOverlay,
+      Offset.zero & anchorBox.size,
+    );
+    // The table may be scaled to fit the screen; the focused copy is laid
+    // out in table units, so carry the same scale.
+    final tableScale = anchor.width / anchorBox.size.width;
+    return _MeldFocusLayer(
+      anchor: anchor,
+      tableScale: tableScale,
+      growUpward: widget.owner == PlayerSeat.south,
+      onDismiss: _collapseFromFocus,
+      child: _TableMeldStack(
+        key: ValueKey('table-meld-${widget.owner.name}-$index-expanded'),
+        theme: widget.theme,
+        owner: widget.owner,
+        meldIndex: index,
+        meld: widget.melds[index],
+        cardSize: widget.cardSize,
+        compact: widget.compact,
+        canAccept: (_, _) => false,
+        onAccept: (_, _) {},
+        onCardLongPress: widget.onCardLongPress,
+        expanded: true,
+        onToggleExpanded: _collapseFromFocus,
+        quarterTurns: widget.quarterTurns,
+        coachHighlighting: widget.coachHighlighting,
+      ),
+    );
+  }
+
+  /// The meld at [index] at its resting size in the lane. Tapping it opens
+  /// the focus layer; the lane layout never changes size for a focus.
+  Widget _meldInLane(int index) {
+    return _TableMeldStack(
+      key: ValueKey('table-meld-${widget.owner.name}-$index-normal'),
+      theme: widget.theme,
+      owner: widget.owner,
+      meldIndex: index,
+      meld: widget.melds[index],
+      cardSize: widget.cardSize,
+      compact: widget.compact,
+      canAccept: widget.canAcceptMeld,
+      onAccept: widget.onAcceptMeld,
+      canRetract: widget.canRetractMeld(widget.owner, index),
+      onRetract: () => widget.onRetractMeld(widget.owner, index),
+      onCardLongPress: widget.onCardLongPress,
+      expanded: false,
+      onToggleExpanded: () => _toggleExpanded(index),
+      quarterTurns: widget.quarterTurns,
+      coachHighlighting: widget.coachHighlighting,
+    );
   }
 
   @override
@@ -177,26 +275,13 @@ class _SeatMeldLaneState extends State<SeatMeldLane> {
               final sideFacing = widget.quarterTurns % 2 != 0;
               final meldWidgets = [
                 for (var index = 0; index < widget.melds.length; index++)
-                  _TableMeldStack(
-                    key: ValueKey(
-                      'table-meld-${widget.owner.name}-$index-'
-                      '${_expandedMeldIndex == index ? 'expanded' : 'normal'}',
+                  KeyedSubtree(
+                    key: _meldKey(index),
+                    // The focused copy speaks for this meld while it is open.
+                    child: ExcludeSemantics(
+                      excluding: _expandedMeldIndex == index,
+                      child: _meldInLane(index),
                     ),
-                    theme: widget.theme,
-                    owner: widget.owner,
-                    meldIndex: index,
-                    meld: widget.melds[index],
-                    cardSize: widget.cardSize,
-                    compact: widget.compact,
-                    canAccept: widget.canAcceptMeld,
-                    onAccept: widget.onAcceptMeld,
-                    canRetract: widget.canRetractMeld(widget.owner, index),
-                    onRetract: () => widget.onRetractMeld(widget.owner, index),
-                    onCardLongPress: widget.onCardLongPress,
-                    expanded: _expandedMeldIndex == index,
-                    onToggleExpanded: () => _toggleExpanded(index),
-                    quarterTurns: widget.quarterTurns,
-                    coachHighlighting: widget.coachHighlighting,
                   ),
                 if (widget.melds.isEmpty &&
                     widget.owner == PlayerSeat.south &&
@@ -308,7 +393,126 @@ class _SeatMeldLaneState extends State<SeatMeldLane> {
     // `IgnorePointer`, not a smaller box: the lane must keep its size and its
     // paint exactly as they are, so nothing about the table's appearance or
     // layout moves. Only its claim on the pointer goes away.
-    return inert ? IgnorePointer(child: target) : target;
+    return OverlayPortal(
+      controller: _focusPortal,
+      overlayChildBuilder: _buildFocusLayer,
+      child: inert ? IgnorePointer(child: target) : target,
+    );
+  }
+}
+
+/// Full-screen focus layer for one tapped meld: a dim scrim plus the meld
+/// enlarged over its resting spot, kept inside the screen. Any tap closes it.
+class _MeldFocusLayer extends StatelessWidget {
+  const _MeldFocusLayer({
+    required this.anchor,
+    required this.tableScale,
+    required this.growUpward,
+    required this.onDismiss,
+    required this.child,
+  });
+
+  /// Resting meld rect in overlay coordinates.
+  final Rect anchor;
+
+  /// Scale the table is drawn at relative to its layout units.
+  final double tableScale;
+
+  /// Grow from the resting bottom edge (the south lane sits on the hand).
+  final bool growUpward;
+
+  final VoidCallback onDismiss;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final motion = MotionScope.of(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: motion.scale(LoungeTokens.motionQuick),
+      curve: motion.curve(Curves.easeOutCubic),
+      builder: (context, t, _) {
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                key: const ValueKey('table-meld-focus-scrim'),
+                behavior: HitTestBehavior.opaque,
+                onTap: onDismiss,
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: 0.32 * t),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: CustomSingleChildLayout(
+                delegate: _MeldFocusLayoutDelegate(
+                  anchor: anchor,
+                  scale: tableScale,
+                  growUpward: growUpward,
+                  margin: 8,
+                ),
+                child: Transform.scale(
+                  scale: tableScale * (0.9 + 0.1 * t),
+                  child: Opacity(opacity: t, child: child),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Centres the focused meld on its resting spot (or grows it up from the
+/// resting bottom edge) and clamps the scaled result inside the screen.
+class _MeldFocusLayoutDelegate extends SingleChildLayoutDelegate {
+  _MeldFocusLayoutDelegate({
+    required this.anchor,
+    required this.scale,
+    required this.growUpward,
+    required this.margin,
+  });
+
+  final Rect anchor;
+  final double scale;
+  final bool growUpward;
+  final double margin;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    return BoxConstraints.loose(constraints.biggest / math.max(scale, 0.01));
+  }
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final scaled = childSize * scale;
+    double clampAxis(double centre, double extent, double bound) {
+      final min = margin + extent / 2;
+      final max = bound - margin - extent / 2;
+      if (min > max) return bound / 2;
+      return centre.clamp(min, max).toDouble();
+    }
+
+    final centreX = clampAxis(anchor.center.dx, scaled.width, size.width);
+    final desiredY = growUpward
+        ? anchor.bottom - scaled.height / 2
+        : anchor.center.dy;
+    final centreY = clampAxis(desiredY, scaled.height, size.height);
+    // The child scales about its centre, so place its unscaled box there.
+    return Offset(
+      centreX - childSize.width / 2,
+      centreY - childSize.height / 2,
+    );
+  }
+
+  @override
+  bool shouldRelayout(_MeldFocusLayoutDelegate oldDelegate) {
+    return oldDelegate.anchor != anchor ||
+        oldDelegate.scale != scale ||
+        oldDelegate.growUpward != growUpward ||
+        oldDelegate.margin != margin;
   }
 }
 
