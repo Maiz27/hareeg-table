@@ -133,10 +133,8 @@ class TableMeldDropRegistry {
     for (final MapEntry(:key, :value) in _entries.entries) {
       final box = value.boxKey.currentContext?.findRenderObject();
       if (box is! RenderBox || !box.attached || !box.hasSize) continue;
-      final rect = MatrixUtils.transformRect(
-        box.getTransformTo(null),
-        Offset.zero & box.size,
-      );
+      final rect = _visibleRect(box);
+      if (rect == null) continue;
       final overlap = rect.intersect(cardRect);
       final area = overlap.isEmpty
           ? 0.0
@@ -167,6 +165,31 @@ class TableMeldDropRegistry {
 
   /// Releases the hover notifier.
   void dispose() => hover.dispose();
+
+  /// [box]'s on-screen rect cut down to what its ancestors' clips let show,
+  /// or null when nothing of it shows. A meld scrolled out of a clipped side
+  /// lane keeps a rect over the neighbouring table; it must not take drops
+  /// the player cannot see it take.
+  static Rect? _visibleRect(RenderBox box) {
+    var rect = MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      Offset.zero & box.size,
+    );
+    RenderObject child = box;
+    RenderObject? parent = box.parent;
+    while (parent != null) {
+      final clip = parent.describeApproximatePaintClip(child);
+      if (clip != null) {
+        rect = rect.intersect(
+          MatrixUtils.transformRect(parent.getTransformTo(null), clip),
+        );
+        if (rect.width <= 0 || rect.height <= 0) return null;
+      }
+      child = parent;
+      parent = parent.parent;
+    }
+    return rect;
+  }
 }
 
 class _MeldDropEntry {
