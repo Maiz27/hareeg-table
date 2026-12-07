@@ -22,7 +22,10 @@ void main() {
     return hint!;
   }
 
-  CoachHint? presentOrNull(CoachingInsight insight, {CardIdentity? topDiscard}) {
+  CoachHint? presentOrNull(
+    CoachingInsight insight, {
+    CardIdentity? topDiscard,
+  }) {
     return CoachHintPresenter.present(
       insight: insight,
       strings: strings,
@@ -260,6 +263,27 @@ void main() {
       expect(hint.discardRingCardIds, ['c1']);
       // The punished seat is the one whose discard the claim takes.
       expect(hint.body, contains('next discard'));
+    });
+
+    test('fifty-hold states the odds the bet weighed', () {
+      final hint = present(
+        const CoachingInsight(
+          category: CoachingInsightCategory.fiftyHold,
+          priority: 860,
+          subjectSeat: PlayerSeat.west,
+          subjectValue: 15,
+          fiftyChancePercent: 7,
+          caughtChancePercent: 4,
+          cardsKept: 4,
+        ),
+      );
+      expect(
+        hint.body,
+        contains(
+          'Odds: about 7% the Fifty comes first, about 4% someone goes out '
+          'before it and you take +4.',
+        ),
+      );
     });
 
     test('finish with a plan names the final discard and rings it warm', () {

@@ -904,6 +904,20 @@ class AppStrings {
               '−3 and hits them with +3 — they already sit at $score points.';
   }
 
+  /// Appended to the Fifty-hold hint: the odds the weighed bet saw, so the
+  /// player can judge the gamble instead of taking it on faith.
+  String coachFiftyHoldOdds({
+    required int fiftyPercent,
+    required int caughtPercent,
+    required int cardsKept,
+  }) {
+    return isRtl
+        ? 'الاحتمالات: نحو $fiftyPercent٪ أن تأتي الخمسين أولًا، ونحو $caughtPercent٪ أن يُنهي أحدهم قبلها فتأخذ +$cardsKept.'
+        : 'Odds: about $fiftyPercent% the Fifty comes first, about '
+              '$caughtPercent% someone goes out before it and you take '
+              '+$cardsKept.';
+  }
+
   /// Appended to the Fifty-hold hint: the throw that keeps the hold alive and
   /// ends the turn. Names a legal plain discard (a cover-blocked card is never
   /// recommended here).
