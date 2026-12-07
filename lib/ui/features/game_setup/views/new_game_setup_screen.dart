@@ -354,6 +354,9 @@ class _StartChoice<T> extends StatelessWidget {
                 onPressed: guide,
                 style: TextButton.styleFrom(
                   foregroundColor: LoungeTokens.accent,
+                  // The theme's buttons fill their row; this one sits
+                  // beside the title, so it takes only its own width.
+                  minimumSize: const Size(0, LoungeTokens.tapTargetCardShort),
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(
                     horizontal: LoungeTokens.space2,

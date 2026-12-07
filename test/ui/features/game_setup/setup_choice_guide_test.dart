@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/domain/classic_hareeg/models/classic_hareeg_setup.dart';
 import 'package:hareeg_table/l10n/app_strings.dart';
+import 'package:hareeg_table/ui/core/theme/app_theme.dart';
 import 'package:hareeg_table/ui/features/game_setup/views/new_game_setup_screen.dart';
 
 import '../../../support/test_fixtures.dart';
@@ -18,6 +19,9 @@ Future<MemoryPreferencesRepository> _pump(
     AppStringsScope(
       strings: strings,
       child: MaterialApp(
+        // The app's own theme: its full-width button default once hid the
+        // guide button, which the stock theme does not reproduce.
+        theme: AppTheme.dark(),
         builder: (context, child) =>
             Directionality(textDirection: strings.textDirection, child: child!),
         home: NewGameSetupScreen(preferencesRepository: repository),
@@ -49,6 +53,22 @@ Future<void> _scrollTo(WidgetTester tester, Finder finder) {
 void main() {
   for (final strings in [AppStrings.english, AppStrings.arabic]) {
     final lang = strings.languageCode;
+
+    testWidgets('the guide button sits beside a readable title $lang', (
+      tester,
+    ) async {
+      await _pump(tester, strings);
+      final title = tester.getSize(find.text(strings.cpuDifficulty));
+      final button = tester.getSize(
+        find.ancestor(
+          of: find.text(strings.setupGuideButton).first,
+          matching: find.byType(TextButton),
+        ),
+      );
+      // The title keeps most of the header; the button takes only what its
+      // label needs.
+      expect(title.width, greaterThan(button.width));
+    });
 
     testWidgets(
       'the selected difficulty is summarised under the choice $lang',
