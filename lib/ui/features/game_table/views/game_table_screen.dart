@@ -309,6 +309,7 @@ class _GameTableScreenState extends State<GameTableScreen>
   );
   final List<_CardFlight> _activeFlights = [];
   late final MeldFlightController _meldFlight;
+  _CpuJokerReturn? _pendingCpuJokerReturn;
   DealChoreography? _dealChoreography;
   bool _pendingDealBuild = false;
   HareegCard? _inspectedCard;
@@ -1902,6 +1903,63 @@ class _GameTableScreenState extends State<GameTableScreen>
     final text = context.strings.seatTookDiscard(
       seat,
       card.isJoker ? null : card.identity,
+  /// The joker a CPU replacement is about to take off a meld, captured
+  /// before the swap applies (the meld changes once it does).
+  _CpuJokerReturn? _cpuJokerReturnFor(
+    PlayerSeat seat,
+    ClassicHareegActionDescriptor descriptor,
+  ) {
+    final target = descriptor.jokerReplacementTarget;
+    if (descriptor.kind != ClassicHareegActionKind.replaceJoker ||
+        target == null) {
+      return null;
+    }
+    final replacement = _cardInHand(seat, target.cardId)?.identity;
+    final melds = _controller.tableMeldsFor(target.targetSeat);
+    if (replacement == null || target.meldIndex >= melds.length) return null;
+    final joker = melds[target.meldIndex].cards
+        .where(
+          (card) => card.isJoker && card.representedIdentity == replacement,
+        )
+        .firstOrNull;
+    if (joker == null) return null;
+    return (
+      seat: seat,
+      joker: joker,
+      meldSeat: target.targetSeat,
+      meldIndex: target.meldIndex,
+    );
+  }
+
+  /// Flies a joker a CPU just took off a meld back to that CPU's hand, so a
+  /// swap reads as "card on, joker off" instead of the joker vanishing.
+  Future<void> _playCpuJokerReturnFlight(_CpuJokerReturn jokerReturn) async {
+    if (!mounted) return;
+    final serial = _flightSerial + 1;
+    _flightSerial = serial;
+    final flight = _CardFlight(
+      serial: serial,
+      card: jokerReturn.joker.withoutRepresentation(),
+      begin: TableFlightAnchors.seatLane(jokerReturn.meldSeat),
+      beginMeldSlot: TableMeldFlightSlot(
+        seat: jokerReturn.meldSeat,
+        index: jokerReturn.meldIndex,
+        laneMeldCardCounts: [
+          for (final meld in _controller.tableMeldsFor(jokerReturn.meldSeat))
+            meld.cards.length,
+        ],
+      ),
+      end: TableFlightAnchors.seatHand(jokerReturn.seat),
+      endHandSlot: _lastHandSlotForSeat(jokerReturn.seat),
+      duration: _cpuFlightDuration,
+      curve: Curves.easeInOutCubic,
+    );
+    setState(() => _activeFlights.add(flight));
+    await Future<void>.delayed(_cpuFlightDuration);
+    if (!mounted) return;
+    setState(() => _activeFlights.remove(flight));
+  }
+
     );
     _cues.replaceFeedback(
       TableFeedbackMessage(text: text, isError: false),
@@ -1929,6 +1987,7 @@ class _GameTableScreenState extends State<GameTableScreen>
     final flight = _flightForPlan(
       plan.flight,
       duration: _cpuFlightDuration,
+    _pendingCpuJokerReturn = _cpuJokerReturnFor(seat, descriptor);
       curve: Curves.easeInOutCubic,
     );
     if (takenDiscard != null) {
@@ -2295,13 +2354,20 @@ class _GameTableScreenState extends State<GameTableScreen>
         ensureFiftyTicker: _ensureFiftyTicker,
         persistAndMaybeFinish: _persistAndMaybeFinish,
         postActionDwell: _postActionDwell,
-        onActionApplied: (decision, applyResult) => _notifySandboxAction(
-          seat: decision.seat,
-          isHuman: false,
-          actionId: decision.actionId,
-          succeeded: applyResult.isSuccess,
-          legalActionIds: decision.legalActionIds,
-        ),
+        onActionApplied: (decision, applyResult) {
+          final jokerReturn = _pendingCpuJokerReturn;
+          _pendingCpuJokerReturn = null;
+          if (jokerReturn != null && applyResult.isSuccess) {
+            unawaited(_playCpuJokerReturnFlight(jokerReturn));
+          }
+          _notifySandboxAction(
+            seat: decision.seat,
+            isHuman: false,
+            actionId: decision.actionId,
+            succeeded: applyResult.isSuccess,
+            legalActionIds: decision.legalActionIds,
+          );
+        },
       ),
     );
   }

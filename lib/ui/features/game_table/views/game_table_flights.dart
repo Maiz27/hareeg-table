@@ -10,6 +10,14 @@ HareegCard _backSeed(int index) {
   );
 }
 
+/// A joker a CPU replacement takes off a meld, for its flight home.
+typedef _CpuJokerReturn = ({
+  PlayerSeat seat,
+  HareegCard joker,
+  PlayerSeat meldSeat,
+  int meldIndex,
+});
+
 class _CardFlight {
   const _CardFlight({
     required this.serial,
@@ -20,6 +28,7 @@ class _CardFlight {
     this.curve = Curves.easeOutCubic,
     this.faceDown = false,
     this.beginHandSlot,
+    this.beginMeldSlot,
     this.endHandSlot,
     this.endMeldSlot,
   });
@@ -35,6 +44,9 @@ class _CardFlight {
   final Curve curve;
   final bool faceDown;
   final SeatHandFlightSlot? beginHandSlot;
+
+  /// Meld the card leaves from (a joker taken back off the table).
+  final TableMeldFlightSlot? beginMeldSlot;
   final SeatHandFlightSlot? endHandSlot;
   final TableMeldFlightSlot? endMeldSlot;
 }
@@ -59,6 +71,7 @@ class _CardFlightOverlay extends StatelessWidget {
             size,
             cardSize,
             handSlot: flight.beginHandSlot,
+            meldSlot: flight.beginMeldSlot,
           );
           final end = resolveFlightAnchor(
             flight.end,
