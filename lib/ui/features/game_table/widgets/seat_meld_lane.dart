@@ -35,6 +35,10 @@ typedef TableMeldRetractPredicate =
 typedef TableMeldRetractHandler =
     void Function(PlayerSeat owner, int meldIndex);
 
+/// Handler for a tap on a placed meld; returns whether it played cards there.
+typedef TableMeldTapPlaceHandler =
+    bool Function(PlayerSeat owner, int meldIndex);
+
 /// Lane of placed melds belonging to one seat.
 ///
 /// Hosts the only stateful UI in the playfield: each meld lane tracks which
@@ -59,6 +63,7 @@ class SeatMeldLane extends StatefulWidget {
     required this.onCardLongPress,
     this.quarterTurns = 0,
     this.coachHighlighting = CoachHighlighting.none,
+    this.onTapPlace,
   });
 
   /// Card theme used to render meld cards.
@@ -103,6 +108,11 @@ class SeatMeldLane extends StatefulWidget {
   /// Coach-highlight projection; the lane rings any of its meld cards the
   /// coach is pointing at (cover-target cards) in the teal keep hue.
   final CoachHighlighting coachHighlighting;
+
+  /// Tap-to-place: called when a meld is tapped. Returns true when it played
+  /// the player's selected card(s) onto that meld; otherwise the tap zooms
+  /// the meld as usual.
+  final TableMeldTapPlaceHandler? onTapPlace;
 
   @override
   State<SeatMeldLane> createState() => _SeatMeldLaneState();
@@ -197,6 +207,7 @@ class _SeatMeldLaneState extends State<SeatMeldLane> {
         onAccept: (_, _) {},
         onCardLongPress: widget.onCardLongPress,
         expanded: true,
+        registerForDrops: false,
         onToggleExpanded: _collapseFromFocus,
         quarterTurns: widget.quarterTurns,
         coachHighlighting: widget.coachHighlighting,
@@ -207,7 +218,6 @@ class _SeatMeldLaneState extends State<SeatMeldLane> {
   /// The meld at [index] at its resting size in the lane. Tapping it opens
   /// the focus layer; the lane layout never changes size for a focus.
   Widget _meldInLane(int index) {
-        registerForDrops: false,
     return _TableMeldStack(
       key: ValueKey('table-meld-${widget.owner.name}-$index-normal'),
       theme: widget.theme,
@@ -222,7 +232,10 @@ class _SeatMeldLaneState extends State<SeatMeldLane> {
       onRetract: () => widget.onRetractMeld(widget.owner, index),
       onCardLongPress: widget.onCardLongPress,
       expanded: false,
-      onToggleExpanded: () => _toggleExpanded(index),
+      onToggleExpanded: () {
+        if (widget.onTapPlace?.call(widget.owner, index) ?? false) return;
+        _toggleExpanded(index);
+      },
       quarterTurns: widget.quarterTurns,
       coachHighlighting: widget.coachHighlighting,
     );
@@ -536,6 +549,7 @@ class _TableMeldStack extends StatefulWidget {
     this.onToggleExpanded,
     this.quarterTurns = 0,
     this.coachHighlighting = CoachHighlighting.none,
+    this.registerForDrops = true,
   });
 
   final HareegCardTheme theme;
@@ -549,13 +563,16 @@ class _TableMeldStack extends StatefulWidget {
   final ValueChanged<HareegCard> onCardLongPress;
   final bool expanded;
   final bool canRetract;
-    this.registerForDrops = true,
   final VoidCallback? onRetract;
   final VoidCallback? onToggleExpanded;
   final int quarterTurns;
 
   /// Coach-highlight projection; rings this meld's cover-target cards in teal.
   final CoachHighlighting coachHighlighting;
+
+  /// Whether this stack is the meld's drop geometry for the table's
+  /// [TableMeldDropResolver]. False for the focus layer's enlarged copy.
+  final bool registerForDrops;
 
   @override
   State<_TableMeldStack> createState() => _TableMeldStackState();
@@ -565,23 +582,6 @@ class _TableMeldStackState extends State<_TableMeldStack> {
   final _targetKey = GlobalKey();
   CoverPlacement? _hoverPlacement;
   bool _hoverAccepts = true;
-
-  void _clearHover() {
-    if (_hoverPlacement == null && _hoverAccepts) {
-      return;
-    }
-  /// Whether this stack is the meld's drop geometry for the table's
-  /// [TableMeldDropResolver]. False for the focus layer's enlarged copy.
-  final bool registerForDrops;
-
-    setState(() {
-      _hoverPlacement = null;
-      _hoverAccepts = true;
-    });
-  }
-
-  /// Computes the drop target for the current drag location. Returns null if
-  /// the render box isn't ready yet (theoretically not possible once a drag is
   TableMeldDropRegistry? _registry;
 
   /// The table resolver's pick when it targets this meld (a drop over a
@@ -657,6 +657,19 @@ class _TableMeldStackState extends State<_TableMeldStack> {
     }
     setState(() => _resolverHover = mine);
   }
+
+  void _clearHover() {
+    if (_hoverPlacement == null && _hoverAccepts) {
+      return;
+    }
+    setState(() {
+      _hoverPlacement = null;
+      _hoverAccepts = true;
+    });
+  }
+
+  /// Computes the drop target for the current drag location. Returns null if
+  /// the render box isn't ready yet (theoretically not possible once a drag is
   /// in flight, but the [RenderBox] cast is nullable).
   TableMeldDropTarget? _targetFor(DragTargetDetails<HareegCard> details) {
     final box = _targetKey.currentContext?.findRenderObject() as RenderBox?;

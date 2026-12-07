@@ -1123,6 +1123,7 @@ class _GameTableScreenState extends State<GameTableScreen>
                     meldIndex: meldIndex,
                   ),
                 ),
+              onTapMeld: _tapPlaceOnMeld,
               ),
               canDrawStock: controlActions.contains(
                 ClassicHareegActionIds.drawStock,
@@ -1712,6 +1713,28 @@ class _GameTableScreenState extends State<GameTableScreen>
       await _runHumanAction(actionId, playFlight: false);
       return;
     }
+  /// Tap-to-place: with card(s) selected in the hand, tapping a meld plays
+  /// them there (cover or joker replacement) when that is legal, the same
+  /// move a drag onto the meld makes. Returns false so the tap zooms the meld
+  /// when nothing is selected or the selection does not fit.
+  bool _tapPlaceOnMeld(PlayerSeat owner, int meldIndex) {
+    if (!_canAcceptHumanInput) return false;
+    final hand = _southHandInteraction();
+    if (!hand.hasSelection) return false;
+    final firstId = hand.selectedCardIds.first;
+    final card = hand.orderedCards.where((c) => c.id == firstId).firstOrNull;
+    if (card == null) return false;
+    final resolution = _tableInteraction(hand).resolveMeldDropTarget(
+      card,
+      TableMeldDropTarget(owner: owner, meldIndex: meldIndex),
+    );
+    final actionId = resolution.actionId;
+    if (actionId == null) return false;
+    // A tap has no drag, so let the card fly from the hand to the meld.
+    unawaited(_runHumanAction(actionId));
+    return true;
+  }
+
     _showInvalidFeedback(
       resolution.failureMessage ?? 'That move is not legal.',
     );

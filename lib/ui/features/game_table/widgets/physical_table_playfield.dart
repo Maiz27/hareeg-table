@@ -83,6 +83,7 @@ class PhysicalTablePlayfield extends StatelessWidget {
     required this.activeSeats,
     this.southFlashCardId,
     this.coachHighlighting = CoachHighlighting.none,
+    this.onTapMeld,
     this.revealedHands = const <PlayerSeat, List<HareegCard>>{},
     this.onExpandRevealedHand,
     this.seatScores = const <PlayerSeat, int>{},
@@ -265,6 +266,9 @@ class PhysicalTablePlayfield extends StatelessWidget {
   /// south hand, the top discard (pickup), the stock (draw), and the table
   /// melds (cover). Defaults to [CoachHighlighting.none] (nothing rings).
   final CoachHighlighting coachHighlighting;
+
+  /// Tap-to-place on a meld; see [SeatMeldLane.onTapPlace].
+  final TableMeldTapPlaceHandler? onTapMeld;
 
   /// Opponent hands to render face up, keyed by seat.
   ///
@@ -484,6 +488,7 @@ class PhysicalTablePlayfield extends StatelessWidget {
           onAcceptMeld: onPlayCardOnMeld,
           canRetractMeld: canRetractMeld,
           onRetractMeld: onRetractMeld,
+          onTapPlace: onTapMeld,
           onCardLongPress: onCardLongPress,
           quarterTurns: quarterTurns,
           coachHighlighting: coachHighlighting,
@@ -712,10 +717,6 @@ class PhysicalTablePlayfield extends StatelessWidget {
             ),
           ],
         );
-      },
-    );
-  }
-}
         // Covers reach a meld from anywhere over it, even where another
         // layer (south lane, hand band, controls) is painted on top.
         return TableMeldDropResolver(
@@ -724,3 +725,7 @@ class PhysicalTablePlayfield extends StatelessWidget {
           onAccept: onPlayCardOnMeld,
           child: table,
         );
+      },
+    );
+  }
+}

@@ -312,6 +312,52 @@ void main() {
       expect(find.byKey(ValueKey('meld-suggestion-$actionId')), findsOneWidget);
     });
 
+    testWidgets('tapping a meld with a card selected plays it as a cover', (
+      tester,
+    ) async {
+      final eastRun = [
+        _card(CardRank.three, CardSuit.clubs, 88),
+        _card(CardRank.four, CardSuit.clubs, 88),
+        _card(CardRank.five, CardSuit.clubs, 88),
+      ];
+      final cover = _card(CardRank.six, CardSuit.clubs, 88);
+      await _openTable(
+        tester,
+        savedSnapshot: _savedSnapshot(
+          southHand: [
+            cover,
+            _card(CardRank.nine, CardSuit.hearts, 88),
+            _card(CardRank.king, CardSuit.spades, 88),
+          ],
+          openingState: _opened(PlayerSeat.south),
+          tableMelds: {
+            PlayerSeat.east: [PlacedMeld.fromCards(eastRun)],
+          },
+        ),
+      );
+
+      await tester.tap(
+        find.bySemanticsLabel('Six of Clubs').first,
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('table-meld-east-0-normal')));
+      await tester.pumpAndSettle();
+
+      // Played as a cover, not zoomed: the meld now holds four cards.
+      expect(
+        find.byKey(const ValueKey('table-meld-east-0-expanded')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('table-meld-east-0-normal')),
+          matching: find.bySemanticsLabel('Six of Clubs'),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('selected ambiguous joker set asks which identity to use', (
       tester,
     ) async {
@@ -2079,6 +2125,7 @@ ClassicHareegMatchSnapshot _savedSnapshot({
   DateTime? savedAt,
   DateTime? fiftyWindowOpenedAt,
   PlayerSeat? fiftyWindowDiscarder,
+  Map<PlayerSeat, List<PlacedMeld>> tableMelds = const {},
 }) {
   final resolvedSetup = setup ?? ClassicHareegSetup.defaults();
   final snapshot = ClassicHareegRound.deal(setup: resolvedSetup, seed: 3);
@@ -2092,6 +2139,7 @@ ClassicHareegMatchSnapshot _savedSnapshot({
     hands: mergedHands,
     stock: stock ?? snapshot.stock,
     discardPile: discardPile ?? snapshot.discardPile,
+    tableMelds: tableMelds,
     starter: snapshot.starter,
     currentSeat: currentSeat,
     turnPhase: turnPhase,
