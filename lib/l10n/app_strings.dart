@@ -1470,7 +1470,7 @@ class AppStrings {
   }
 
   /// Button on a setup choice that opens its side-by-side guide.
-  String get setupGuideButton => isRtl ? 'ما الفرق؟' : "What's the difference?";
+  String get setupGuideButton => isRtl ? 'ما الفرق؟' : 'Compare';
 
   /// Marks the option currently chosen in a setup guide.
   String get setupGuideSelected => isRtl ? 'المختار' : 'Selected';
@@ -1479,9 +1479,11 @@ class AppStrings {
       isRtl ? 'مستويات المنافسين' : 'Opponent difficulty';
 
   String get cpuDifficultyGuideIntro => isRtl
-      ? 'كل المنافسين يلعبون بالقوانين نفسها. ما يتغير هو ما ينتبهون له. اختر مستوى لتلعب ضده.'
-      : 'Every opponent plays by the same rules. What changes is how much '
-            'they notice. Tap a level to play against it.';
+      ? 'كل المنافسين يلعبون بالقوانين نفسها، ولا يرون إلا ما تراه أنت: الطاولة والرميات وعدد أوراق كل لاعب. ما يتغير هو ما ينتبهون له. اختر مستوى لتلعب ضده.'
+      : 'Every opponent plays by the same rules and sees only what you see: '
+            'the table, the discards, and how many cards each player holds. '
+            'What changes is how much they notice. Tap a level to play '
+            'against it.';
 
   /// One-line summary of a [CpuDifficulty], shown under the choice and in
   /// the guide.
@@ -1494,7 +1496,7 @@ class AppStrings {
         CpuDifficulty.skilled =>
           'لاعب متمكن. يتذكر الرميات الأخيرة ويتجنب تغذية خصومه.',
         CpuDifficulty.expert =>
-          'لاعب حاد. يراقب ما تجمعه، ويحمي الجوكر، ويراهن على الخمسين.',
+          'لاعب حاد. يتذكر ما تأخذه من الرميات، ويحمي الجوكر، ويراهن على الخمسين.',
       };
     }
     return switch (difficulty) {
@@ -1505,8 +1507,8 @@ class AppStrings {
       CpuDifficulty.skilled =>
         'A solid player. Remembers recent discards and avoids feeding you.',
       CpuDifficulty.expert =>
-        'A sharp player. Watches what you collect, guards jokers, bets on '
-            'Fifties.',
+        'A sharp player. Remembers which discards you take, guards jokers, '
+            'bets on Fifties.',
     };
   }
 
@@ -1530,7 +1532,7 @@ class AppStrings {
           'يزن انتظار الخمسين، بحذر أكثر من الخبير.',
         ],
         CpuDifficulty.expert => const [
-          'لا يغذي اللاعب التالي بما يجمعه.',
+          'لا يرمي للاعب التالي ورقة كان يلتقطها من الرميات.',
           'نادرًا ما يفوّت خمسين (3٪).',
           'يزن انتظار الخمسين حسب طبعه: بعضهم جريء وبعضهم حذر.',
         ],
@@ -1553,7 +1555,7 @@ class AppStrings {
         'Weighs holding out for a Fifty, more carefully than Expert.',
       ],
       CpuDifficulty.expert => const [
-        'Won’t feed the next seat what it is collecting.',
+        'Won’t throw the next player a card they have been picking up.',
         'Almost never misses a Fifty (3%).',
         'Weighs holding out for a Fifty by temperament: some opponents are '
             'daring, some cautious.',
