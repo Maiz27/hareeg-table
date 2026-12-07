@@ -117,8 +117,10 @@ abstract final class TableMotion {
   /// CPU move tween duration.
   static const cpuMove = Duration(milliseconds: 140);
 
-  /// CPU card-flight duration in normal turn pacing.
-  static const cpuFlight = Duration(milliseconds: 220);
+  /// CPU card-flight duration in normal turn pacing (a draw, a taken
+  /// discard, a throw). Long enough that the card visibly travels between
+  /// the pile and the seat instead of popping into the hand.
+  static const cpuFlight = Duration(milliseconds: 440);
 
   /// Fast CPU read-pause before each visible action. Kept tight so quiet
   /// draw/discard turns feel snappy; meaningful actions get their own dwell
@@ -128,8 +130,9 @@ abstract final class TableMotion {
   /// Fast CPU pause between visible actions.
   static const fastCpuActionGap = Duration(milliseconds: 160);
 
-  /// Fast CPU card-flight duration.
-  static const fastCpuFlight = Duration(milliseconds: 190);
+  /// Fast CPU card-flight duration. Still a readable trip: fast mode trims
+  /// pauses between actions, not the card's travel.
+  static const fastCpuFlight = Duration(milliseconds: 340);
 
   /// Extra dwell after a CPU meld or cover so the player can absorb the new
   /// table-side cards (and any joker-declaration cue) before the next action.

@@ -17,6 +17,7 @@ class _CardFlight {
     required this.begin,
     required this.end,
     required this.duration,
+    this.curve = Curves.easeOutCubic,
     this.faceDown = false,
     this.beginHandSlot,
     this.endHandSlot,
@@ -28,6 +29,10 @@ class _CardFlight {
   final Alignment begin;
   final Alignment end;
   final Duration duration;
+
+  /// Travel curve. CPU flights ease in and out so the card is seen leaving
+  /// its source; a human's own flights settle fast with ease-out.
+  final Curve curve;
   final bool faceDown;
   final SeatHandFlightSlot? beginHandSlot;
   final SeatHandFlightSlot? endHandSlot;
@@ -65,7 +70,7 @@ class _CardFlightOverlay extends StatelessWidget {
           return TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
             duration: flight.duration,
-            curve: Curves.easeOutCubic,
+            curve: MotionScope.of(context).curve(flight.curve),
             builder: (context, value, child) {
               final lifted = math.sin(value * math.pi) * 24;
               final offset = Offset.lerp(begin, end, value)!;
@@ -260,6 +265,7 @@ extension _TableFlightPlanning on _GameTableScreenState {
   _CardFlight? _flightForPlan(
     TableActionFlightPlan? plan, {
     required Duration duration,
+    Curve curve = Curves.easeOutCubic,
   }) {
     final serial = _flightSerial + 1;
     final realization = TableCardFlightPlanner.realize(
@@ -290,6 +296,7 @@ extension _TableFlightPlanning on _GameTableScreenState {
       begin: _flightBegin(presentation),
       end: _flightEnd(presentation),
       duration: duration,
+      curve: curve,
       beginHandSlot: realization.beginHandSlot,
       endHandSlot: realization.endHandSlot,
       endMeldSlot: endMeldSlot == null

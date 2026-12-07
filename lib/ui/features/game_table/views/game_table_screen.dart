@@ -1884,7 +1884,11 @@ class _GameTableScreenState extends State<GameTableScreen>
       seat: seat,
       actionId: actionId,
     );
-    final flight = _flightForPlan(plan.flight, duration: _cpuFlightDuration);
+    final flight = _flightForPlan(
+      plan.flight,
+      duration: _cpuFlightDuration,
+      curve: Curves.easeInOutCubic,
+    );
     if (flight == null) {
       unawaited(_playSound(plan.sound));
       return;
