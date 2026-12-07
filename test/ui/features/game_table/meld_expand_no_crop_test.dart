@@ -254,6 +254,38 @@ void main() {
     );
     expect(handScroll.position.maxScrollExtent, 0);
   });
+
+  testWidgets('a full hand squeezed to fit does not slide sideways either', (
+    tester,
+  ) async {
+    // Review finding: once the gap squeezes below its preferred size the
+    // strip fills the width, and the trailing reorder zone hung past the
+    // viewport, so a normal 14-15 card hand still scrolled.
+    for (final size in const [Size(740, 340), Size(844, 390), Size(915, 412)]) {
+      await _pumpPlayfield(
+        tester,
+        size: size,
+        southCards: [
+          for (final rank in CardRank.values)
+            _card(rank, CardSuit.hearts, 98),
+          _card(CardRank.two, CardSuit.clubs, 98),
+          _card(CardRank.three, CardSuit.clubs, 98),
+        ],
+      );
+
+      final handScroll = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byType(SouthHandFan),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(handScroll.position.maxScrollExtent, 0, reason: '$size');
+      expect(
+        find.byKey(const ValueKey('south-hand-trailing-drop-target')),
+        findsOneWidget,
+      );
+    }
+  });
 }
 
 /// Asserts the topmost widget at [point] belongs to [finder]'s subtree.
@@ -319,6 +351,7 @@ Future<void> _pumpPlayfield(
   WidgetTester tester, {
   Map<PlayerSeat, List<PlacedMeld>> tableMelds = const {},
   Size size = const Size(900, 500),
+  List<HareegCard>? southCards,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -339,12 +372,14 @@ Future<void> _pumpPlayfield(
               PlayerSeat.west: 14,
             },
             tableMelds: tableMelds,
-            southCards: [
-              _card(CardRank.two, CardSuit.spades, 99),
-              _card(CardRank.three, CardSuit.spades, 99),
-              _card(CardRank.four, CardSuit.spades, 99),
-              _card(CardRank.five, CardSuit.spades, 99),
-            ],
+            southCards:
+                southCards ??
+                [
+                  _card(CardRank.two, CardSuit.spades, 99),
+                  _card(CardRank.three, CardSuit.spades, 99),
+                  _card(CardRank.four, CardSuit.spades, 99),
+                  _card(CardRank.five, CardSuit.spades, 99),
+                ],
             selectedIds: const {},
             onCardTap: (_) {},
             onCardLongPress: (_) {},
