@@ -60,6 +60,7 @@ class ClassicHareegActionDescriptor {
     required this.kind,
     this.cardId,
     this.cardIds = const [],
+    this.meldGroups,
     this.jokerMeldChoice,
     this.coverTarget,
     this.jokerReplacementTarget,
@@ -77,6 +78,10 @@ class ClassicHareegActionDescriptor {
 
   /// Selected card ids for meld and cover actions.
   final List<String> cardIds;
+
+  /// For a meld action that names its melds: the card ids of each one, in
+  /// order. Null when the action leaves the grouping to the rules engine.
+  final List<List<String>>? meldGroups;
 
   /// Explicit joker identity choice for an ambiguous meld.
   final JokerMeldActionChoice? jokerMeldChoice;
@@ -223,6 +228,7 @@ abstract final class ClassicHareegActionIds {
         id: actionId,
         kind: ClassicHareegActionKind.playMeldWithJoker,
         cardIds: jokerChoice.cardIds,
+        meldGroups: meldGroupsIn(actionId),
         jokerMeldChoice: jokerChoice,
       );
     }
@@ -233,6 +239,7 @@ abstract final class ClassicHareegActionIds {
         id: actionId,
         kind: ClassicHareegActionKind.playMeld,
         cardIds: meldCards,
+        meldGroups: meldGroupsIn(actionId),
       );
     }
 
@@ -298,9 +305,23 @@ abstract final class ClassicHareegActionIds {
     return action.isDiscard ? action.cardId : null;
   }
 
+  /// Separates the melds of a meld action that names its grouping, as in
+  /// `play-meld:a,b,c|d,e,f`. Card ids never contain it.
+  static const meldGroupSeparator = '|';
+
   /// Creates a play-meld action id for selected physical card ids.
+  ///
+  /// The rules engine groups the cards itself, reading them as one meld
+  /// whenever they make one; [playMeldGroupsActionId] names the melds
+  /// instead.
   static String playMeldActionId(Iterable<String> cardIds) {
     return '$playMeldPrefix${cardIds.join(',')}';
+  }
+
+  /// Creates a play-meld action id that lays each of [groups] as its own
+  /// meld, so a run split in two stays two runs.
+  static String playMeldGroupsActionId(Iterable<Iterable<String>> groups) {
+    return '$playMeldPrefix${_encodeGroups(groups)}';
   }
 
   /// Returns the card ids encoded in a play-meld action id, if present.
@@ -308,9 +329,30 @@ abstract final class ClassicHareegActionIds {
     if (!actionId.startsWith(playMeldPrefix)) {
       return null;
     }
-    return actionId
-        .substring(playMeldPrefix.length)
-        .split(',')
+    return _cardIdList(actionId.substring(playMeldPrefix.length));
+  }
+
+  /// The melds a meld action names, or null when it names none (a single
+  /// group, or not a meld action).
+  static List<List<String>>? meldGroupsIn(String actionId) {
+    // The card list is always the last `:` field of a meld action id.
+    final cardList = actionId.substring(actionId.lastIndexOf(':') + 1);
+    if (!cardList.contains(meldGroupSeparator)) {
+      return null;
+    }
+    return [
+      for (final group in cardList.split(meldGroupSeparator))
+        group.split(',').where((id) => id.isNotEmpty).toList(growable: false),
+    ];
+  }
+
+  static String _encodeGroups(Iterable<Iterable<String>> groups) {
+    return groups.map((group) => group.join(',')).join(meldGroupSeparator);
+  }
+
+  static List<String> _cardIdList(String cardList) {
+    return cardList
+        .split(RegExp(r'[,|]'))
         .where((id) => id.isNotEmpty)
         .toList(growable: false);
   }
@@ -320,14 +362,17 @@ abstract final class ClassicHareegActionIds {
     required Iterable<String> cardIds,
     required String jokerId,
     required CardIdentity identity,
+    Iterable<Iterable<String>>? groups,
   }) {
-    return '$playMeldWithJokerPrefix$jokerId:${identity.key}:${cardIds.join(',')}';
+    final cardList = groups == null ? cardIds.join(',') : _encodeGroups(groups);
+    return '$playMeldWithJokerPrefix$jokerId:${identity.key}:$cardList';
   }
 
   /// Creates a play-meld action id with explicit joker representations.
   static String playMeldWithJokerIdentitiesActionId({
     required Iterable<String> cardIds,
     required Iterable<JokerMeldAssignment> assignments,
+    Iterable<Iterable<String>>? groups,
   }) {
     final assignmentList = assignments.toList(growable: false);
     if (assignmentList.length == 1) {
@@ -336,6 +381,7 @@ abstract final class ClassicHareegActionIds {
         cardIds: cardIds,
         jokerId: assignment.jokerId,
         identity: assignment.identity,
+        groups: groups,
       );
     }
 
@@ -344,7 +390,8 @@ abstract final class ClassicHareegActionIds {
           return '${assignment.jokerId}=${assignment.identity.key}';
         })
         .join(',');
-    return '$playMeldWithJokersPrefix$encodedAssignments:${cardIds.join(',')}';
+    final cardList = groups == null ? cardIds.join(',') : _encodeGroups(groups);
+    return '$playMeldWithJokersPrefix$encodedAssignments:$cardList';
   }
 
   /// Parses an explicit joker-representation meld action id.
@@ -366,10 +413,7 @@ abstract final class ClassicHareegActionIds {
     if (identity == null) {
       return null;
     }
-    final cardIds = parts[2]
-        .split(',')
-        .where((id) => id.isNotEmpty)
-        .toList(growable: false);
+    final cardIds = _cardIdList(parts[2]);
     return JokerMeldActionChoice(
       jokerId: parts[0],
       identity: identity,
@@ -405,10 +449,7 @@ abstract final class ClassicHareegActionIds {
       return null;
     }
 
-    final cardIds = parts[1]
-        .split(',')
-        .where((id) => id.isNotEmpty)
-        .toList(growable: false);
+    final cardIds = _cardIdList(parts[1]);
     return JokerMeldActionChoice.withAssignments(
       assignments: assignments,
       cardIds: cardIds,

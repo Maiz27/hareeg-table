@@ -1111,6 +1111,7 @@ class ClassicHareegGameController {
 
   ApplyActionResult _applyPlayMeld(
     List<String> cardIds, {
+    List<List<String>>? groups,
     String? jokerId,
     CardIdentity? jokerIdentity,
     Map<String, CardIdentity>? jokerIdentities,
@@ -1145,12 +1146,26 @@ class ClassicHareegGameController {
 
     final pending = _pendingDiscard;
 
-    final resolved = ClassicHareegTablePlayPlanner.resolveTablePlay(
-      selectedCards,
-      jokerId: jokerId,
-      jokerIdentity: jokerIdentity,
-      jokerIdentities: jokerIdentities,
-    );
+    // A play that names its melds is laid as named: read as one selection,
+    // a run split in two (6–9 and 10–K) would join back into one run.
+    final resolved = groups == null || groups.length < 2
+        ? ClassicHareegTablePlayPlanner.resolveTablePlay(
+            selectedCards,
+            jokerId: jokerId,
+            jokerIdentity: jokerIdentity,
+            jokerIdentities: jokerIdentities,
+          )
+        : ClassicHareegTablePlayPlanner.resolveGroupedTablePlay(
+            [
+              for (final group in groups)
+                [
+                  for (final id in group)
+                    ...selectedCards.where((card) => card.id == id),
+                ],
+            ],
+            selectedCount: selectedCards.length,
+            jokerIdentities: jokerIdentities,
+          );
     if (!resolved.result.isValid) {
       return ApplyActionResult.failure(resolved.result.message);
     }

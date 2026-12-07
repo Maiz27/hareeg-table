@@ -3,9 +3,11 @@ import '../../domain/classic_hareeg/game/classic_hareeg_action.dart';
 import '../../domain/classic_hareeg/game/classic_hareeg_fifty_claim_planner.dart';
 import '../../domain/classic_hareeg/game/classic_hareeg_finish_planner.dart';
 import '../../domain/classic_hareeg/game/classic_hareeg_round.dart';
+import '../../domain/classic_hareeg/game/classic_hareeg_table_play_planner.dart';
 import '../../domain/classic_hareeg/game/round_seed_algorithm.dart';
 import '../../domain/classic_hareeg/models/playing_card.dart';
 import '../../domain/classic_hareeg/rules/cover_rules.dart';
+import '../../domain/classic_hareeg/rules/opening_rules.dart';
 import 'cpu_difficulty_profile.dart';
 import 'cpu_move_plan.dart';
 import 'cpu_observation.dart';
@@ -438,7 +440,62 @@ class CpuMovePlanPipeline {
     if (cards.isEmpty || cards.length >= observation.ownHand.length) {
       return null;
     }
-    return playMeldActionId(cards, partition.jokerAssignments);
+    return playMeldActionId(
+      cards,
+      partition.jokerAssignments,
+      melds: plannedMeldsFor(cards, partition),
+    );
+  }
+
+  /// The partition's melds that [cards] lay, in hand order, when the cards
+  /// are exactly two or more of them and the engine would group them some
+  /// other way; null otherwise.
+  ///
+  /// The rules engine reads a plain selection as one meld whenever it makes
+  /// one, so a long run the partition split (6–9 and 10–K, four open ends
+  /// instead of two) would go down whole unless the action names the split.
+  /// A selection the engine already groups as planned keeps its plain id.
+  static List<List<HareegCard>>? plannedMeldsFor(
+    List<HareegCard> cards,
+    MeldPartition partition,
+  ) {
+    final selected = {for (final card in cards) card.id};
+    final melds = [
+      for (final meld in partition.melds)
+        if (meld.cards.every((card) => selected.contains(card.id)))
+          [
+            for (final card in cards)
+              if (meld.cards.any((placed) => placed.id == card.id)) card,
+          ],
+    ];
+    final covered = melds.fold<int>(0, (total, meld) => total + meld.length);
+    if (melds.length < 2 || covered != selected.length) {
+      return null;
+    }
+    final identities = {
+      for (final assignment in partition.jokerAssignments)
+        if (selected.contains(assignment.jokerId))
+          assignment.jokerId: assignment.identity,
+    };
+    final engine = ClassicHareegTablePlayPlanner.resolveTablePlay(
+      cards,
+      jokerIdentities: identities.isEmpty ? null : identities,
+    );
+    if (engine.result.isValid && _sameGrouping(engine.melds, melds)) {
+      return null;
+    }
+    return melds;
+  }
+
+  static bool _sameGrouping(
+    List<PlacedMeld> engine,
+    List<List<HareegCard>> planned,
+  ) {
+    String key(Iterable<HareegCard> cards) =>
+        (cards.map((card) => card.id).toList()..sort()).join(',');
+    final engineKeys = {for (final meld in engine) key(meld.cards)};
+    return engine.length == planned.length &&
+        planned.every((meld) => engineKeys.contains(key(meld)));
   }
 
   bool _canPlayPartition(CpuObservation observation, MeldPartition partition) {
@@ -459,22 +516,34 @@ class CpuMovePlanPipeline {
   }
 
   /// Builds the canonical play-meld action id for [cards] and [assignments].
+  ///
+  /// With [melds], the action names each meld so the engine lays them as
+  /// planned.
   static String playMeldActionId(
     List<HareegCard> cards,
-    List<JokerMeldAssignment> assignments,
-  ) {
+    List<JokerMeldAssignment> assignments, {
+    List<List<HareegCard>>? melds,
+  }) {
     final cardIds = cards.map((card) => card.id).toList(growable: false);
+    final groups = melds == null
+        ? null
+        : [
+            for (final meld in melds) [for (final card in meld) card.id],
+          ];
     final selectedIds = cardIds.toSet();
     final selectedAssignments = [
       for (final assignment in assignments)
         if (selectedIds.contains(assignment.jokerId)) assignment,
     ];
     if (selectedAssignments.isEmpty) {
-      return ClassicHareegActionIds.playMeldActionId(cardIds);
+      return groups == null
+          ? ClassicHareegActionIds.playMeldActionId(cardIds)
+          : ClassicHareegActionIds.playMeldGroupsActionId(groups);
     }
     return ClassicHareegActionIds.playMeldWithJokerIdentitiesActionId(
       cardIds: cardIds,
       assignments: selectedAssignments,
+      groups: groups,
     );
   }
 

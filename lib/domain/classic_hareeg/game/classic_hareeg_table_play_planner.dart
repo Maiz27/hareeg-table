@@ -826,6 +826,73 @@ class ClassicHareegTablePlayPlanner {
     );
   }
 
+  /// Resolves a table play that names its melds: each of [groups] must be one
+  /// valid meld on its own, and together they must use every one of the
+  /// [selectedCount] selected cards exactly once.
+  static ClassicHareegResolvedTablePlay resolveGroupedTablePlay(
+    List<List<HareegCard>> groups, {
+    required int selectedCount,
+    Map<String, CardIdentity>? jokerIdentities,
+  }) {
+    final seen = <String>{};
+    for (final group in groups) {
+      for (final card in group) {
+        if (!seen.add(card.id)) {
+          return const ClassicHareegResolvedTablePlay(
+            melds: [],
+            result: MeldValidationResult.invalid(
+              'A meld cannot use the same card twice.',
+            ),
+          );
+        }
+      }
+    }
+    if (seen.length != selectedCount) {
+      return const ClassicHareegResolvedTablePlay(
+        melds: [],
+        result: MeldValidationResult.invalid(
+          'The named melds do not match the selected cards.',
+        ),
+      );
+    }
+
+    final melds = <PlacedMeld>[];
+    for (final group in groups) {
+      final groupIdentities = jokerIdentities == null
+          ? null
+          : {
+              for (final entry in jokerIdentities.entries)
+                if (group.any((card) => card.id == entry.key))
+                  entry.key: entry.value,
+            };
+      final single = resolveMeldCards(
+        group,
+        jokerIdentities: groupIdentities == null || groupIdentities.isEmpty
+            ? null
+            : groupIdentities,
+      );
+      if (!single.result.isValid) {
+        return ClassicHareegResolvedTablePlay(
+          melds: const [],
+          result: single.result,
+        );
+      }
+      melds.add(PlacedMeld.fromCards(single.cards));
+    }
+    final value = melds.fold<int>(
+      0,
+      (total, meld) => total + meld.valueSnapshot,
+    );
+    return ClassicHareegResolvedTablePlay(
+      melds: melds,
+      result: MeldValidationResult.valid(
+        type: MeldType.set,
+        value: value,
+        message: 'Valid table play.',
+      ),
+    );
+  }
+
   /// Applies explicit represented identities to unresolved joker cover cards.
   static List<HareegCard>? resolveCoverCardsWithJokerIdentities({
     required List<HareegCard> cards,
