@@ -4,6 +4,7 @@ import '../persistence/persistence_codec.dart';
 import '../reporting/match_recorder.dart';
 import 'match_fifty_counters.dart';
 import 'match_id.dart';
+import 'match_round_record.dart';
 import 'match_terminal_facts.dart';
 
 /// Schema version implemented by the checkpoint wire format.
@@ -29,7 +30,9 @@ class MatchCheckpoint {
     this.fiftyCountersComplete = true,
     this.replayIneligible = false,
     this.terminalFacts,
-  }) : _liveEliminationRounds = Map.unmodifiable(eliminationRounds) {
+    List<MatchRoundRecord> roundRecords = const [],
+  }) : _liveEliminationRounds = Map.unmodifiable(eliminationRounds),
+       roundRecords = List.unmodifiable(roundRecords) {
     if (!isValidMatchId(matchId)) {
       throw ArgumentError.value(matchId, 'matchId', 'Invalid match id.');
     }
@@ -102,6 +105,15 @@ class MatchCheckpoint {
       terminalFacts: isTerminal
           ? MatchTerminalFacts.fromJson(terminalJson)
           : null,
+      // Additive: saves from before round records simply have none, and the
+      // end screen says the earlier rounds were not recorded.
+      roundRecords: [
+        for (final raw in asJsonList(json['roundRecords']) ?? const [])
+          MatchRoundRecord.fromJson(
+            asJsonMap(raw) ??
+                (throw const FormatException('Invalid match round record.')),
+          ),
+      ],
     );
   }
 
@@ -136,6 +148,10 @@ class MatchCheckpoint {
   /// Facts captured at match-over, or null while the match is live.
   final MatchTerminalFacts? terminalFacts;
 
+  /// How each finished round scored, in round order. Starts late for a match
+  /// resumed from a save that predates round records.
+  final List<MatchRoundRecord> roundRecords;
+
   final Map<PlayerSeat, int> _liveEliminationRounds;
 
   /// Whether the match is over and waiting to be archived.
@@ -162,6 +178,7 @@ class MatchCheckpoint {
     required ClassicHareegMatchSnapshot snapshot,
     MatchRecorderState? recorderState,
     Map<PlayerSeat, int>? eliminationRounds,
+    List<MatchRoundRecord>? roundRecords,
   }) {
     if (isTerminal) {
       // A finished match cannot gain more play. Allowing it would silently
@@ -179,6 +196,7 @@ class MatchCheckpoint {
       eliminationRounds: eliminationRounds == null
           ? _liveEliminationRounds
           : mergeEliminationRounds(_liveEliminationRounds, eliminationRounds),
+      roundRecords: roundRecords,
     );
   }
 
@@ -209,6 +227,7 @@ class MatchCheckpoint {
       fiftyCountersComplete: fiftyCountersComplete,
       replayIneligible: replayIneligible,
       terminalFacts: facts,
+      roundRecords: roundRecords,
     );
   }
 
@@ -217,6 +236,7 @@ class MatchCheckpoint {
     MatchRecorderState? recorderState,
     Map<PlayerSeat, int>? eliminationRounds,
     bool? coachWasEnabled,
+    List<MatchRoundRecord>? roundRecords,
   }) {
     return MatchCheckpoint(
       matchId: matchId,
@@ -227,6 +247,7 @@ class MatchCheckpoint {
       fiftyCountersComplete: fiftyCountersComplete,
       replayIneligible: replayIneligible,
       terminalFacts: terminalFacts,
+      roundRecords: roundRecords ?? this.roundRecords,
     );
   }
 
@@ -247,6 +268,8 @@ class MatchCheckpoint {
     'fiftyCountersComplete': fiftyCountersComplete,
     'replayIneligible': replayIneligible,
     if (terminalFacts != null) 'terminalFacts': terminalFacts!.toJson(),
+    if (roundRecords.isNotEmpty)
+      'roundRecords': [for (final record in roundRecords) record.toJson()],
   };
 
   /// Reads an optional nested object, telling absent apart from malformed.

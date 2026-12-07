@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../domain/classic_hareeg/history/match_round_record.dart';
 import '../../../../domain/classic_hareeg/models/player_seat.dart';
 import '../../../../domain/classic_hareeg/rules/match_progression_rules.dart';
 import '../../../../l10n/app_strings.dart';
@@ -27,6 +28,7 @@ class MatchOverOverlay extends StatelessWidget {
     this.highContrast = false,
     this.archiveSaveFailed = false,
     this.onRetryArchive,
+    this.roundRecords = const [],
   });
 
   /// Final round result that ended the match.
@@ -40,6 +42,9 @@ class MatchOverOverlay extends StatelessWidget {
 
   /// Round in which each seat was eliminated, when known.
   final Map<PlayerSeat, int> eliminatedRound;
+
+  /// How each round scored, in order; may start late for an older save.
+  final List<MatchRoundRecord> roundRecords;
 
   /// Starts a new match with the same setup, in place.
   final VoidCallback onRematch;
@@ -153,6 +158,14 @@ class MatchOverOverlay extends StatelessWidget {
                                   eliminatedRound: eliminatedRound,
                                   compact: compact,
                                 ),
+                                if (roundRecords.isNotEmpty) ...[
+                                  SizedBox(height: compact ? 10 : 14),
+                                  _RoundBreakdown(
+                                    records: roundRecords,
+                                    seats: rows,
+                                    compact: compact,
+                                  ),
+                                ],
                                 SizedBox(height: compact ? 8 : 12),
                                 Text(
                                   strings.roundsPlayed(roundsPlayed),
@@ -506,4 +519,177 @@ class _Actions extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Round-by-round score table: one row per round with each seat's points,
+/// the finisher's cell marked (flame for a Fifty), then the totals.
+class _RoundBreakdown extends StatelessWidget {
+  const _RoundBreakdown({
+    required this.records,
+    required this.seats,
+    required this.compact,
+  });
+
+  final List<MatchRoundRecord> records;
+
+  /// Column order: the standings order, so columns read like the ranking.
+  final List<PlayerSeat> seats;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.strings;
+    final fontSize = compact ? 11.0 : 12.5;
+    final muted = LoungeTokens.textPrimary.withValues(alpha: 0.62);
+    final cellPadding = EdgeInsets.symmetric(
+      vertical: compact ? 4 : 6,
+      horizontal: 4,
+    );
+
+    Widget headerCell(String text, {TextAlign align = TextAlign.center}) =>
+        Padding(
+          padding: cellPadding,
+          child: Text(
+            text,
+            textAlign: align,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: muted,
+              fontSize: fontSize,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        );
+
+    Widget pointsCell(MatchRoundRecord record, PlayerSeat seat) {
+      final points = record.points[seat];
+      final isFinisher = record.winner == seat;
+      final isFifty =
+          isFinisher && record.outcome == RoundOutcomeType.fiftyFinish;
+      final text = points == null ? '–' : _signed(points);
+      return Padding(
+        padding: cellPadding,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isFinisher)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 3),
+                child: Icon(
+                  isFifty
+                      ? Icons.local_fire_department_rounded
+                      : Icons.check_circle_rounded,
+                  size: fontSize + 1,
+                  color: LoungeTokens.accent,
+                ),
+              ),
+            Text(
+              text,
+              style: TextStyle(
+                color: isFinisher
+                    ? LoungeTokens.accent
+                    : LoungeTokens.textPrimary,
+                fontSize: fontSize,
+                fontWeight: isFinisher ? FontWeight.w800 : FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final last = records.last;
+    final firstRecorded = records.first.round;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          strings.roundByRound,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: muted,
+            fontSize: compact ? 11 : 12,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.6,
+          ),
+        ),
+        SizedBox(height: compact ? 4 : 6),
+        Table(
+          key: const ValueKey('match-over-round-breakdown'),
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+          columnWidths: const {0: IntrinsicColumnWidth()},
+          border: TableBorder(
+            horizontalInside: BorderSide(
+              color: LoungeTokens.lineSoft.withValues(alpha: 0.5),
+            ),
+          ),
+          children: [
+            TableRow(
+              children: [
+                headerCell('', align: TextAlign.start),
+                for (final seat in seats) headerCell(strings.seatLabel(seat)),
+              ],
+            ),
+            for (final record in records)
+              TableRow(
+                key: ValueKey('match-over-round-${record.round}'),
+                children: [
+                  Padding(
+                    padding: cellPadding,
+                    child: Text(
+                      record.outcome == RoundOutcomeType.draw
+                          ? '${strings.roundShort(record.round)} · '
+                                '${strings.roundDrawShort}'
+                          : strings.roundShort(record.round),
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: fontSize,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  for (final seat in seats) pointsCell(record, seat),
+                ],
+              ),
+            TableRow(
+              decoration: BoxDecoration(
+                color: LoungeTokens.textPrimary.withValues(alpha: 0.05),
+              ),
+              children: [
+                headerCell(strings.matchTotal, align: TextAlign.start),
+                for (final seat in seats)
+                  Padding(
+                    padding: cellPadding,
+                    child: Text(
+                      '${last.totals[seat] ?? 0}',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: LoungeTokens.textPrimary,
+                        fontSize: fontSize,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+        if (firstRecorded > 1) ...[
+          SizedBox(height: compact ? 4 : 6),
+          Text(
+            strings.earlierRoundsNotRecorded(firstRecorded),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: muted, fontSize: compact ? 10 : 11),
+          ),
+        ],
+      ],
+    );
+  }
+
+  static String _signed(int points) => points > 0 ? '+$points' : '$points';
 }

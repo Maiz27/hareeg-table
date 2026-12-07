@@ -1655,6 +1655,23 @@ class AppStrings {
     return isRtl ? 'خرج في الجولة $round' : 'Eliminated in round $round';
   }
 
+  /// Heading of the end-of-match round-by-round table.
+  String get roundByRound => isRtl ? 'جولة بجولة' : 'Round by round';
+
+  /// Round column header and round labels in the breakdown.
+  String roundShort(int round) => isRtl ? 'ج$round' : 'R$round';
+
+  /// Totals row of the breakdown.
+  String get matchTotal => isRtl ? 'المجموع' : 'Total';
+
+  /// Marker for a drawn round in the breakdown.
+  String get roundDrawShort => isRtl ? 'تعادل' : 'Draw';
+
+  /// Note when a resumed older save carries no records for its first rounds.
+  String earlierRoundsNotRecorded(int firstRecorded) => isRtl
+      ? 'الجولات قبل الجولة $firstRecorded لم تُسجَّل.'
+      : 'Rounds before round $firstRecorded were not recorded.';
+
   String roundsPlayed(int rounds) {
     if (isRtl) {
       return rounds == 1 ? 'لُعبت جولة واحدة' : 'لُعبت $rounds جولات';

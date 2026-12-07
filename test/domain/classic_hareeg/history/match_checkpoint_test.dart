@@ -2,10 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/domain/classic_hareeg/game/classic_hareeg_match_snapshot.dart';
 import 'package:hareeg_table/domain/classic_hareeg/game/classic_hareeg_round.dart';
 import 'package:hareeg_table/domain/classic_hareeg/history/match_checkpoint.dart';
+import 'package:hareeg_table/domain/classic_hareeg/history/match_round_record.dart';
 import 'package:hareeg_table/domain/classic_hareeg/history/match_terminal_facts.dart';
 import 'package:hareeg_table/domain/classic_hareeg/models/classic_hareeg_setup.dart';
 import 'package:hareeg_table/domain/classic_hareeg/models/player_seat.dart';
 import 'package:hareeg_table/domain/classic_hareeg/reporting/match_recorder.dart';
+import 'package:hareeg_table/domain/classic_hareeg/rules/match_progression_rules.dart';
 
 import '../../../support/test_fixtures.dart';
 
@@ -66,6 +68,69 @@ void main() {
       expect(restored.coachWasEnabled, isTrue);
       expect(restored.fiftyCountersComplete, isTrue);
       expect(restored.replayIneligible, isFalse);
+    });
+
+    test('round records travel through saves and into the terminal form', () {
+      final first = MatchRoundRecord.fromScores(
+        round: 1,
+        result: const RoundProgressResult(
+          type: RoundOutcomeType.fiftyFinish,
+          remainingCardCounts: {},
+          winner: PlayerSeat.east,
+        ),
+        previousScores: const {},
+        scores: const {
+          PlayerSeat.south: 12,
+          PlayerSeat.east: -3,
+          PlayerSeat.north: 7,
+          PlayerSeat.west: 9,
+        },
+      );
+      final second = MatchRoundRecord.fromScores(
+        round: 2,
+        result: const RoundProgressResult(
+          type: RoundOutcomeType.draw,
+          remainingCardCounts: {},
+        ),
+        previousScores: first.totals,
+        scores: first.totals,
+      );
+      // Re-recording a round replaces it instead of duplicating it.
+      final records = withRoundRecord(
+        withRoundRecord(withRoundRecord(const [], second), first),
+        second,
+      );
+      expect(records.map((r) => r.round), [1, 2]);
+
+      final live = MatchCheckpoint(
+        matchId: testMatchId,
+        snapshot: buildSnapshot(),
+      ).withProgress(snapshot: buildSnapshot(), roundRecords: records);
+      final restored = MatchCheckpoint.fromJson(live.toJson());
+      expect(restored.roundRecords, hasLength(2));
+      expect(restored.roundRecords.first.winner, PlayerSeat.east);
+      expect(
+        restored.roundRecords.first.outcome,
+        RoundOutcomeType.fiftyFinish,
+      );
+      expect(restored.roundRecords.first.points[PlayerSeat.south], 12);
+      expect(restored.roundRecords.last.outcome, RoundOutcomeType.draw);
+      expect(restored.roundRecords.last.winner, isNull);
+      expect(restored.roundRecords.last.points[PlayerSeat.south], 0);
+
+      final terminal = MatchCheckpoint.fromJson(
+        restored.terminalize(buildFacts()).toJson(),
+      );
+      expect(terminal.roundRecords.map((r) => r.round), [1, 2]);
+    });
+
+    test('a save from before round records loads with none', () {
+      final json = MatchCheckpoint(
+        matchId: testMatchId,
+        snapshot: buildSnapshot(),
+      ).toJson();
+      expect(json.containsKey('roundRecords'), isFalse);
+      expect(MatchCheckpoint.fromJson(json).roundRecords, isEmpty);
     });
 
     test('rejects an invalid match id', () {
