@@ -308,6 +308,61 @@ void main() {
 
       expect(actionId, isNotNull);
     });
+
+    test('lists every legal cover, not just the first one found', () {
+      final nineClubs = _card(CardRank.nine, CardSuit.clubs, 20);
+      final fiveHearts = _card(CardRank.five, CardSuit.hearts, 20);
+      final planner = _planner(
+        southHand: [
+          nineClubs,
+          fiveHearts,
+          _card(CardRank.two, CardSuit.spades, 20),
+        ],
+        openingState: _opened(PlayerSeat.south),
+        tableMelds: {
+          PlayerSeat.south: [
+            PlacedMeld.fromCards([
+              _card(CardRank.six, CardSuit.clubs, 20),
+              _card(CardRank.seven, CardSuit.clubs, 20),
+              _card(CardRank.eight, CardSuit.clubs, 20),
+            ]),
+          ],
+          PlayerSeat.east: [
+            PlacedMeld.fromCards([
+              _card(CardRank.ten, CardSuit.clubs, 21),
+              _card(CardRank.jack, CardSuit.clubs, 21),
+              _card(CardRank.queen, CardSuit.clubs, 21),
+            ]),
+            PlacedMeld.fromCards([
+              _card(CardRank.five, CardSuit.spades, 21),
+              _card(CardRank.five, CardSuit.diamonds, 21),
+              _card(CardRank.five, CardSuit.clubs, 21),
+            ]),
+          ],
+        },
+      );
+
+      expect(
+        planner.coverActionIds(PlayerSeat.south),
+        unorderedEquals([
+          ClassicHareegActionIds.placeCoverActionId(
+            targetSeat: PlayerSeat.south,
+            meldIndex: 0,
+            cardIds: [nineClubs.id],
+          ),
+          ClassicHareegActionIds.placeCoverActionId(
+            targetSeat: PlayerSeat.east,
+            meldIndex: 0,
+            cardIds: [nineClubs.id],
+          ),
+          ClassicHareegActionIds.placeCoverActionId(
+            targetSeat: PlayerSeat.east,
+            meldIndex: 1,
+            cardIds: [fiveHearts.id],
+          ),
+        ]),
+      );
+    });
   });
 }
 

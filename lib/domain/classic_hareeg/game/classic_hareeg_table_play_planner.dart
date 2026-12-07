@@ -515,7 +515,9 @@ class ClassicHareegTablePlayPlanner {
     return false;
   }
 
-  /// Returns legal cover action ids from [seat]'s hand.
+  /// Returns every legal cover action id from [seat]'s hand: each group of
+  /// one to three cards on each table meld it fits, so a planner can compare
+  /// where a card goes and which card to lay.
   List<String> coverActionIds(PlayerSeat seat, {String? mustUseCardId}) {
     if (phase != TurnPhase.action ||
         !ClassicHareegCoverRules.canPlayCover(
@@ -549,7 +551,6 @@ class ClassicHareegTablePlayPlanner {
                 cardIds: group.map((card) => card.id),
               ),
             );
-            return List.unmodifiable(ids);
           }
         }
       }
