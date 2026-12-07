@@ -12,6 +12,7 @@ import '../cpu_move_plan.dart' show ClassicHareegCpuMoveScenario;
 import '../cpu_move_plan_pipeline.dart'
     show
         CpuLegalAction,
+        EndgameKeepOption,
         cardPipValue,
         cardsCanMeldTogether,
         handCardById,
@@ -104,6 +105,9 @@ abstract final class ClassicHareegCoachingAdvisor {
       // table's CPU difficulty, so it teaches expert-grade moves (discards,
       // covers, lay-offs) regardless of who the player is sitting against.
       difficulty: CpuDifficulty.expert,
+      // The player's seat has no temperament of its own: the coach weighs a
+      // Fifty hold at even odds and lets the player decide how daring to be.
+      temperament: CpuTemperament.balanced,
     );
   }
 
@@ -160,13 +164,12 @@ abstract final class ClassicHareegCoachingAdvisor {
     if (plan == null) {
       return;
     }
-    // CPU-first: when Expert holds this finish for a Fifty, teach the hold —
-    // otherwise the visible discard suggestion below the finish looks wrong to
-    // a player who can see their own win. (The hold gate reasons on the
-    // melds-only finishing partition, so a cover-routed plan never holds: its
-    // Fifty kernel cannot be re-proven after the covers are spent.)
-    if (ExpertCpuMovePlanner.holdsNormalFinishForFifty(observation)) {
-      _emitFiftyHold(observation, analysis, plan, out);
+    // CPU-first: when Expert's weighed bet holds this finish for a Fifty, teach
+    // the hold with the same odds — otherwise the visible discard suggestion
+    // below the finish looks wrong to a player who can see their own win.
+    final hold = ExpertCpuMovePlanner.fiftyHoldOverFinish(observation);
+    if (hold != null) {
+      _emitFiftyHold(observation, analysis, plan, hold, out);
       return;
     }
     out.add(
@@ -191,6 +194,7 @@ abstract final class ClassicHareegCoachingAdvisor {
     CpuObservation observation,
     _CoachingAnalysis analysis,
     ClassicHareegFinishPlan plan,
+    EndgameKeepOption hold,
     List<CoachingInsight> out,
   ) {
     // A Fifty's +3 can only hit the seat whose discard the claim takes — the
@@ -212,21 +216,15 @@ abstract final class ClassicHareegCoachingAdvisor {
         subjectSeat: target,
         subjectIsSelf: subjectIsSelf,
         subjectValue: subjectIsSelf ? ownScore : observation.scoreFor(target),
-        // The throw that keeps the hold alive — the Expert plan's own discard,
-        // drawn from the LEGAL surface, so a cover-blocked card (which cannot
-        // leave as a plain discard) is never recommended. Without this the
-        // hint said "hold" but left the player guessing how to end the turn.
-        //
-        // The Expert plan's discard is null whenever its chosen move this turn
-        // is NOT a safe discard (it develops via a meld play or cover instead);
-        // the presenter then silently drops the "throw this to keep the hold
-        // alive" suffix — the exact teaching gap the suffix exists to close.
-        // Fall back to a pick off the same legal-safe-discard surface, using
-        // the advisor's standard discard chooser so the named throw matches how
-        // the discard floor picks elsewhere. Null only when no legal safe
-        // discard exists at all (a cover-only surface); the presenter copes.
-        discardCardId:
-            analysis.expertDiscardId ?? _holdSustainingThrow(analysis),
+        // The throw that keeps the hold alive: the bet's own discard, Expert's
+        // best-ranked LEGAL plain discard for the hold, so a cover-blocked
+        // card (which cannot leave as a plain discard) is never recommended.
+        // Without it the hint said "hold" but left the player guessing how to
+        // end the turn.
+        discardCardId: hold.discard.id,
+        fiftyChancePercent: (hold.odds.fiftyChance * 100).round(),
+        caughtChancePercent: (hold.odds.caughtChance * 100).round(),
+        cardsKept: hold.kept.length,
         highlightCardIds: [
           for (final meld in plan.melds)
             for (final card in meld.cards) card.id,
@@ -237,17 +235,6 @@ abstract final class ClassicHareegCoachingAdvisor {
         ],
       ),
     );
-  }
-
-  // The throw that sustains a Fifty hold when the Expert plan's own move is a
-  // non-discard (a meld play or cover, so [expertDiscardId] is null). Picks off
-  // the legal-safe-discard surface via the advisor's standard discard chooser
-  // (the same `discardGuidance` the discard floor uses), so the named throw is
-  // deterministic and consistent with the rest of the advisor — and, being off
-  // the legal surface, never a cover-blocked card. Null when no legal safe
-  // discard exists (a cover-only surface); the presenter handles a null suffix.
-  static String? _holdSustainingThrow(_CoachingAnalysis analysis) {
-    return analysis.discardGuidance(keepIds: const {})?.discardCardId;
   }
 
   // Ring groups for a full finish plan: each fresh meld, then each cover with

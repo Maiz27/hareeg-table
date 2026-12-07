@@ -1,0 +1,256 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hareeg_table/cpu/classic_hareeg/cpu_observation.dart';
+import 'package:hareeg_table/cpu/classic_hareeg/fifty_hold_bet.dart';
+import 'package:hareeg_table/domain/classic_hareeg/game/classic_hareeg_round.dart';
+import 'package:hareeg_table/domain/classic_hareeg/models/player_seat.dart';
+import 'package:hareeg_table/domain/classic_hareeg/models/playing_card.dart';
+import 'package:hareeg_table/domain/classic_hareeg/rules/opening_rules.dart';
+
+void main() {
+  group('CpuTemperament.forSeat', () {
+    test('the same match seed gives every seat the same temperament', () {
+      for (final seed in [1, 7, 42, 123456, 0x7ffffffe]) {
+        for (final seat in PlayerSeat.values) {
+          expect(
+            CpuTemperament.forSeat(matchSeed: seed, seat: seat),
+            CpuTemperament.forSeat(matchSeed: seed, seat: seat),
+          );
+        }
+      }
+    });
+
+    test('an unknown match seed plays every seat balanced', () {
+      for (final seat in PlayerSeat.values) {
+        expect(
+          CpuTemperament.forSeat(matchSeed: null, seat: seat),
+          CpuTemperament.balanced,
+        );
+      }
+    });
+
+    test('every temperament turns up across matches', () {
+      final seen = {
+        for (var seed = 0; seed < 200; seed += 1)
+          for (final seat in PlayerSeat.values)
+            CpuTemperament.forSeat(matchSeed: seed, seat: seat),
+      };
+      expect(seen, CpuTemperament.values.toSet());
+    });
+  });
+
+  group('FiftyHoldBet', () {
+    // East holds a run of four and junk: it can go out now (meld the run,
+    // throw the 2♠), or keep the run and throw the 2♠ to wait for a 6♦ or J♦
+    // from South, the seat before it.
+    final run = [
+      _card(CardRank.seven, CardSuit.diamonds),
+      _card(CardRank.eight, CardSuit.diamonds),
+      _card(CardRank.nine, CardSuit.diamonds),
+      _card(CardRank.ten, CardSuit.diamonds),
+    ];
+    final junk = _card(CardRank.two, CardSuit.spades);
+
+    EndgameKeepOption decide({
+      required CpuTemperament temperament,
+      int opponentCards = 8,
+      int ownScore = 10,
+      int targetScore = 0,
+      int stockCount = 30,
+      int roundNumber = 2,
+      List<HareegCard>? hand,
+      Map<PlayerSeat, List<PlacedMeld>> tableMelds = const {},
+    }) {
+      final ownHand = hand ?? [...run, junk];
+      final observation = _observation(
+        ownHand: ownHand,
+        temperament: temperament,
+        opponentCards: opponentCards,
+        ownScore: ownScore,
+        targetScore: targetScore,
+        stockCount: stockCount,
+        roundNumber: roundNumber,
+        tableMelds: tableMelds,
+      );
+      return FiftyHoldBet.choose(
+        observation,
+        discardPreference: [
+          for (final card in ownHand.reversed)
+            if (!card.isJoker) card.id,
+        ],
+      )!;
+    }
+
+    test('South is the seat whose discard a Fifty would take', () {
+      expect(_observation(ownHand: [...run, junk]).opponents.last, _target);
+    });
+
+    test('a daring seat takes a close bet the others pass up', () {
+      final daring = decide(temperament: CpuTemperament.daring);
+      expect(daring.finishes, isFalse);
+      expect(daring.holdsForFifty, isTrue);
+      expect(daring.discard.id, junk.id);
+      expect(daring.kept.map((card) => card.id), run.map((card) => card.id));
+
+      expect(decide(temperament: CpuTemperament.balanced).finishes, isTrue);
+      expect(decide(temperament: CpuTemperament.cautious).finishes, isTrue);
+    });
+
+    test('everyone holds when the +3 is what knocks out the seat before', () {
+      // South sits at 20 with eight cards: caught by a normal finish it lands
+      // on 28, but a Fifty's +3 more puts it on 31 and out of the match.
+      for (final temperament in CpuTemperament.values) {
+        final option = decide(temperament: temperament, targetScore: 20);
+        expect(option.holdsForFifty, isTrue, reason: temperament.name);
+      }
+    });
+
+    test('a cautious seat never holds when being caught eliminates it', () {
+      // At 27, caught with the four kept cards is 31: out of the match.
+      final cautious = decide(
+        temperament: CpuTemperament.cautious,
+        ownScore: 27,
+        targetScore: 20,
+      );
+      expect(cautious.finishes, isTrue);
+      final daring = decide(
+        temperament: CpuTemperament.daring,
+        ownScore: 27,
+        targetScore: 20,
+        opponentCards: 14,
+      );
+      expect(daring.odds.eliminatedIfCaught, isTrue);
+      expect(daring.holdsForFifty, isTrue);
+    });
+
+    test('nobody holds when another seat is one or two cards from out', () {
+      for (final temperament in CpuTemperament.values) {
+        for (final cards in [1, 2]) {
+          expect(
+            decide(temperament: temperament, opponentCards: cards).finishes,
+            isTrue,
+            reason: '${temperament.name}, opponents on $cards',
+          );
+        }
+      }
+    });
+
+    test('nobody holds when the stock runs out before the next turn', () {
+      for (final temperament in CpuTemperament.values) {
+        expect(
+          decide(temperament: temperament, stockCount: 3).finishes,
+          isTrue,
+          reason: temperament.name,
+        );
+      }
+    });
+
+    test('nobody holds in the first dealt round, where a Fifty pays −1', () {
+      expect(
+        decide(temperament: CpuTemperament.daring, roundNumber: 1).finishes,
+        isTrue,
+      );
+    });
+
+    test('never holds where no Fifty can be made', () {
+      // Two plain cards and nothing to lay first: one kept card can never
+      // make a Fifty, so there is no hold to weigh.
+      final option = decide(
+        temperament: CpuTemperament.daring,
+        hand: [
+          _card(CardRank.king, CardSuit.spades),
+          _card(CardRank.four, CardSuit.hearts),
+          _card(CardRank.four, CardSuit.clubs),
+          _card(CardRank.four, CardSuit.spades),
+        ],
+      );
+      expect(option.finishes, isTrue);
+    });
+
+    group('a drawn second cover breaks a three-card hold', () {
+      // Holding 4♥ 5♥ (building a run) and 9♣ (a cover on West's 6-7-8♣,
+      // kept as a chain starter), East draws 5♣: another cover. Covers cannot
+      // be discarded, so waiting on means breaking the run.
+      final westRun = PlacedMeld.fromCards([
+        _card(CardRank.six, CardSuit.clubs, 1),
+        _card(CardRank.seven, CardSuit.clubs, 1),
+        _card(CardRank.eight, CardSuit.clubs, 1),
+      ]);
+      final fourHearts = _card(CardRank.four, CardSuit.hearts);
+      final fiveHearts = _card(CardRank.five, CardSuit.hearts);
+      final nineClubs = _card(CardRank.nine, CardSuit.clubs);
+      final fiveClubs = _card(CardRank.five, CardSuit.clubs);
+      final hand = [fourHearts, fiveHearts, nineClubs, fiveClubs];
+
+      test('keeps a cover to chain from while the table is quiet', () {
+        final option = decide(
+          temperament: CpuTemperament.daring,
+          hand: hand,
+          tableMelds: {
+            PlayerSeat.west: [westRun],
+          },
+        );
+        expect(option.finishes, isFalse);
+        expect(option.holdsForFifty, isTrue);
+        expect(
+          option.kept.any((card) => card.id == nineClubs.id) ||
+              option.kept.any((card) => card.id == fiveClubs.id),
+          isTrue,
+        );
+      });
+
+      test('lays both covers and sits on one card when a seat is close', () {
+        final option = decide(
+          temperament: CpuTemperament.balanced,
+          hand: hand,
+          opponentCards: 2,
+          tableMelds: {
+            PlayerSeat.west: [westRun],
+          },
+        );
+        expect(option.kept, hasLength(1));
+        expect(
+          option.played.map((card) => card.id),
+          containsAll([nineClubs.id, fiveClubs.id]),
+        );
+      });
+    });
+  });
+}
+
+const _seat = PlayerSeat.east;
+const _target = PlayerSeat.south;
+
+CpuObservationFacts _observation({
+  required List<HareegCard> ownHand,
+  CpuTemperament temperament = CpuTemperament.balanced,
+  int opponentCards = 8,
+  int ownScore = 10,
+  int targetScore = 0,
+  int stockCount = 30,
+  int roundNumber = 2,
+  Map<PlayerSeat, List<PlacedMeld>> tableMelds = const {},
+}) {
+  return CpuObservationFacts(
+    seat: _seat,
+    ownHand: ownHand,
+    handCounts: {
+      for (final seat in PlayerSeat.values)
+        if (seat != _seat) seat: opponentCards,
+    },
+    tableMelds: tableMelds,
+    stockCount: stockCount,
+    roundNumber: roundNumber,
+    openingState: OpeningState(
+      baseRequirement: 51,
+      currentRequirement: 51,
+      openedSeats: {...PlayerSeat.values},
+    ),
+    ownScore: ownScore,
+    opponentScores: {_target: targetScore},
+    temperament: temperament,
+  );
+}
+
+HareegCard _card(CardRank rank, CardSuit suit, [int deckIndex = 0]) {
+  return HareegCard.standard(rank: rank, suit: suit, deckIndex: deckIndex);
+}

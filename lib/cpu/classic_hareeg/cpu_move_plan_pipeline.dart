@@ -9,9 +9,11 @@ import '../../domain/classic_hareeg/rules/cover_rules.dart';
 import 'cpu_difficulty_profile.dart';
 import 'cpu_move_plan.dart';
 import 'cpu_observation.dart';
+import 'fifty_hold_bet.dart';
 
 export '../../domain/classic_hareeg/analysis/partial_hand_groups.dart'
     show PartialGroupKind, PartialHandGroup, cardsCanMeldTogether;
+export 'fifty_hold_bet.dart';
 
 /// Legal action paired with its decoded descriptor.
 ///
@@ -69,7 +71,13 @@ abstract interface class CpuPlanPolicy {
   bool shouldTakeDiscard(CpuObservation observation);
 
   /// True when a normal finish should be held back in favour of a Fifty setup.
+  ///
+  /// Consulted only when [endgameKeepOption] returns null.
   bool shouldHoldNormalFinishForFifty(CpuObservation observation);
+
+  /// How this tier weighs the endgame ([FiftyHoldBet]); null when it does not
+  /// weigh it and just goes out when it can.
+  EndgameBetProfile? endgameBetProfile(CpuObservation observation);
 
   /// True when the joker-replacement branch should fire for this observation.
   ///
@@ -214,7 +222,20 @@ class CpuMovePlanPipeline {
       );
     }
 
-    final holdForFifty = policy.shouldHoldNormalFinishForFifty(observation);
+    // Endgame: weigh every way to end the turn (go out, keep cards for a
+    // Fifty, shed down) and play toward the chosen one. When the chosen shape
+    // cannot be reached through the legal surface, fall through to the
+    // general branches below.
+    final endgame = endgameChoice(observation, actions);
+    if (endgame != null) {
+      final step = endgameStep(observation, actions, endgame);
+      if (step != null) {
+        return step;
+      }
+    }
+
+    final holdForFifty =
+        endgame == null && policy.shouldHoldNormalFinishForFifty(observation);
     if (!holdForFifty) {
       final meldAction = bestMeldAction(observation);
       if (meldAction != null) {
@@ -264,6 +285,92 @@ class CpuMovePlanPipeline {
     }
 
     return policy.fallback(observation);
+  }
+
+  /// How this tier would end the turn in the endgame ([FiftyHoldBet]), with
+  /// the tier's own discard ranking choosing the card thrown. Null when the
+  /// tier does not weigh the endgame or the bet does not apply.
+  EndgameKeepOption? endgameChoice(
+    CpuObservation observation, [
+    List<CpuLegalAction>? actions,
+  ]) {
+    final profile = policy.endgameBetProfile(observation);
+    if (profile == null || !FiftyHoldBet.appliesTo(observation)) {
+      return null;
+    }
+    return FiftyHoldBet.choose(
+      observation,
+      discardPreference: [
+        for (final candidate in rankedDiscards(
+          observation,
+          actions ?? decodeLegalActions(observation),
+        ))
+          candidate.card.id,
+      ],
+      profile: profile,
+    );
+  }
+
+  /// The next move toward [option]: a meld or cover laying only cards it
+  /// plays, then its discard once nothing else is left to lay. Null when the
+  /// legal surface offers no such move.
+  ClassicHareegCpuMovePlan? endgameStep(
+    CpuObservation observation,
+    List<CpuLegalAction> actions,
+    EndgameKeepOption option,
+  ) {
+    final handIds = {for (final card in observation.ownHand) card.id};
+    final toPlay = {
+      for (final card in option.played)
+        if (handIds.contains(card.id)) card.id,
+    };
+    if (toPlay.isNotEmpty) {
+      bool laysOnlyPlanned(CpuLegalAction action) {
+        final ids = action.descriptor.cardIds;
+        return ids.isNotEmpty && ids.every(toPlay.contains);
+      }
+
+      // The tier's own meld ranking first (its joker identity and partition
+      // preferences), when that meld lays only planned cards.
+      final ranked = bestMeldAction(observation);
+      if (ranked != null) {
+        final ids = ClassicHareegActionIds.describe(ranked).cardIds;
+        if (ids.isNotEmpty && ids.every(toPlay.contains)) {
+          return ClassicHareegCpuMovePlan(
+            scenario: ClassicHareegCpuMoveScenario.meldPlay,
+            actionId: ranked,
+          );
+        }
+      }
+      for (final action in actions) {
+        if (action.descriptor.isMeldPlay && laysOnlyPlanned(action)) {
+          return ClassicHareegCpuMovePlan(
+            scenario: ClassicHareegCpuMoveScenario.meldPlay,
+            actionId: action.actionId,
+          );
+        }
+      }
+      for (final action in actions) {
+        if (action.descriptor.kind == ClassicHareegActionKind.placeCover &&
+            laysOnlyPlanned(action)) {
+          return ClassicHareegCpuMovePlan(
+            scenario: ClassicHareegCpuMoveScenario.cover,
+            actionId: action.actionId,
+          );
+        }
+      }
+      return null;
+    }
+    for (final action in actions) {
+      if (action.descriptor.isDiscard &&
+          action.descriptor.cardId == option.discard.id) {
+        return ClassicHareegCpuMovePlan(
+          scenario: ClassicHareegCpuMoveScenario.safeDiscard,
+          actionId: action.actionId,
+        );
+      }
+    }
+    return null;
   }
 
   /// Decodes legal action ids into structured [CpuLegalAction]s once per plan.
@@ -388,6 +495,15 @@ class CpuMovePlanPipeline {
     CpuObservation observation,
     List<CpuLegalAction> actions,
   ) {
+    final ranked = rankedDiscards(observation, actions);
+    return ranked.isEmpty ? null : ranked.first.action;
+  }
+
+  /// Every legal safe discard, ranked best first by the policy's comparator.
+  List<CpuDiscardCandidate> rankedDiscards(
+    CpuObservation observation,
+    List<CpuLegalAction> actions,
+  ) {
     final candidates = <CpuDiscardCandidate>[];
     for (final action in actions) {
       if (!action.descriptor.isSafeDiscard) {
@@ -403,7 +519,7 @@ class CpuMovePlanPipeline {
       candidates.add(CpuDiscardCandidate(action: action, card: card));
     }
     if (candidates.isEmpty) {
-      return null;
+      return candidates;
     }
 
     final comparator = policy.discardComparator(observation);
@@ -414,7 +530,7 @@ class CpuMovePlanPipeline {
       }
       return left.action.actionId.compareTo(right.action.actionId);
     });
-    return candidates.first.action;
+    return candidates;
   }
 }
 

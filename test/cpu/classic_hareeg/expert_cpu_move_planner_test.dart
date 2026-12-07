@@ -13,7 +13,10 @@ import 'package:hareeg_table/domain/classic_hareeg/rules/opening_rules.dart';
 
 void main() {
   group('Expert CPU routing', () {
-    test('holds a plausible Fifty setup even near own elimination', () {
+    test('goes out rather than hold six cards for a Fifty', () {
+      // Holding this finish keeps six cards: caught, that is +6, and near
+      // elimination it is the match. The bet weighs hands of up to six cards
+      // only; past that the seat goes out.
       final firstMeld = [
         card(CardRank.seven, CardSuit.clubs),
         card(CardRank.eight, CardSuit.clubs),
@@ -47,48 +50,9 @@ void main() {
       );
 
       expect(_choose(CpuDifficulty.skilled, observation), finishAction);
-      expect(_choose(CpuDifficulty.expert, observation), discardFinal);
+      expect(_choose(CpuDifficulty.expert, observation), finishAction);
+      expect(ExpertCpuMovePlanner.holdsNormalFinishForFifty(observation), false);
     });
-
-    test(
-      'extends Fifty hold window when the punishable seat is at high score',
-      () {
-        // A Fifty claimed by this seat (east) can only punish SOUTH — the
-        // active seat discarding immediately before it. South's high score
-        // makes the gamble aimable, so Expert holds the finish.
-        final firstMeld = [
-          card(CardRank.seven, CardSuit.clubs),
-          card(CardRank.eight, CardSuit.clubs),
-          card(CardRank.nine, CardSuit.clubs),
-        ];
-        final secondMeld = [
-          card(CardRank.ten, CardSuit.hearts),
-          card(CardRank.jack, CardSuit.hearts),
-          card(CardRank.queen, CardSuit.hearts),
-        ];
-        final finalDiscard = card(CardRank.king, CardSuit.diamonds);
-        final finish = partition(
-          [firstMeld, secondMeld],
-          remaining: [finalDiscard],
-        );
-        final finishAction = ClassicHareegActionIds.playMeldActionId(
-          [...firstMeld, ...secondMeld].map((card) => card.id),
-        );
-        final discardFinal = discardAction(finalDiscard);
-        final observation = _FakeCpuObservation(
-          legalActionIds: [finishAction, discardFinal],
-          ownHand: [...firstMeld, ...secondMeld, finalDiscard],
-          stockCount: 9,
-          openingState: opened(),
-          opponentScores: const {PlayerSeat.south: 28},
-          partitions: _FakeMeldPartitionView([finish]),
-          finishingPartition: finish,
-        );
-
-        expect(_choose(CpuDifficulty.skilled, observation), finishAction);
-        expect(_choose(CpuDifficulty.expert, observation), discardFinal);
-      },
-    );
 
     test('no Fifty hold for a high scorer the claim can never punish', () {
       // West acts AFTER east, so east's Fifty can never hit west: the +3

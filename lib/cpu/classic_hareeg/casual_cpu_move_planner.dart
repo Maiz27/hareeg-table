@@ -79,6 +79,10 @@ class _CasualCpuPlanPolicy implements CpuPlanPolicy {
   @override
   bool shouldHoldNormalFinishForFifty(CpuObservation observation) => false;
 
+  // Casual does not weigh the endgame: it goes out when it can.
+  @override
+  EndgameBetProfile? endgameBetProfile(CpuObservation observation) => null;
+
   @override
   bool gateJokerReplacement(CpuObservation observation) => true;
 

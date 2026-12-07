@@ -177,6 +177,9 @@ class CoachingInsight {
     this.coverIsChoice = false,
     this.highlightCardIds = const [],
     this.meldGroups = const [],
+    this.fiftyChancePercent,
+    this.caughtChancePercent,
+    this.cardsKept,
   });
 
   /// Structured classification of this insight.
@@ -275,4 +278,16 @@ class CoachingInsight {
   /// highlight cannot convey the grouping). A subset of [highlightCardIds];
   /// empty when the insight has no meld structure to convey.
   final List<List<String>> meldGroups;
+
+  /// For [CoachingInsightCategory.fiftyHold]: the weighed bet's chance, in
+  /// percent, that the Fifty comes before anyone else goes out.
+  final int? fiftyChancePercent;
+
+  /// For [CoachingInsightCategory.fiftyHold]: the chance, in percent, that
+  /// another seat goes out first and catches the held cards.
+  final int? caughtChancePercent;
+
+  /// For [CoachingInsightCategory.fiftyHold]: the cards the hold keeps, which
+  /// is what being caught costs.
+  final int? cardsKept;
 }

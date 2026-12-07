@@ -391,4 +391,7 @@ final class _FakeCpuObservation implements CpuObservation {
   CpuDifficultyProfile get difficultyProfile {
     return _difficultyProfile ?? CpuDifficultyProfile.forDifficulty(difficulty);
   }
+
+  @override
+  CpuTemperament get temperament => CpuTemperament.balanced;
 }
