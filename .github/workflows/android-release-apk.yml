@@ -70,7 +70,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
-        run: flutter build apk --release --build-name "$(cat version.txt)" --build-number "${{ github.run_number }}"
+        run: flutter build apk --release --build-name "$(cat version.txt)" --build-number "$(bash .github/scripts/android-version-code.sh)"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
