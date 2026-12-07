@@ -40,6 +40,10 @@ enum ClassicHareegTablePlayRetractionScenario {
 
   /// Same-turn covers on one table meld should be returned.
   specificCoverStack,
+
+  /// The opening completed this turn should be taken back, which returns
+  /// every table play of the turn and restores the pre-opening state.
+  turnOpening,
 }
 
 /// Complete retraction decision for either a bulk or specific return action.
@@ -55,6 +59,7 @@ class ClassicHareegTablePlayRetractionPlan {
     this.meldPlays = const [],
     this.coverPlays = const [],
     this.stagedOpeningIndex,
+    this.turnOpening,
   });
 
   /// Identified retraction scenario.
@@ -83,6 +88,9 @@ class ClassicHareegTablePlayRetractionPlan {
 
   /// Index into the journal's staged-opening stack for a specific opening.
   final int? stagedOpeningIndex;
+
+  /// The opening completed this turn, when the retraction un-opens the seat.
+  final ClassicHareegTurnOpening? turnOpening;
 }
 
 /// Resolves whether current-turn table plays can be taken back.
@@ -106,7 +114,12 @@ abstract final class ClassicHareegTablePlayRetractionPlanner {
       return turnCheck;
     }
 
-    final openingMelds = !openingState.hasOpened(seat)
+    final turnOpening = openingState.hasOpened(seat)
+        ? journal.turnOpening
+        : null;
+    final openingMelds = turnOpening != null
+        ? turnOpening.melds
+        : !openingState.hasOpened(seat)
         ? journal.openingMeldsView
         : const <PlacedMeld>[];
     final meldPlays = journal.turnMeldsView;
@@ -115,12 +128,12 @@ abstract final class ClassicHareegTablePlayRetractionPlanner {
     final hasTurnMelds = meldPlays.isNotEmpty;
     final hasTurnCovers = coverPlays.isNotEmpty;
 
-    // Table tier blocks retraction of regular meld/cover plays
-    // regardless of whether staged opening melds happen to coexist. The
-    // per-target paths (evaluateTarget) already fire the block unconditionally
-    // for those play types; keep bulk evaluation consistent so a mixed state
-    // can never bypass the block.
-    if (hasTurnMelds || hasTurnCovers) {
+    // Table tier blocks retraction of regular meld/cover plays and of an
+    // opening already completed this turn, regardless of whether staged
+    // opening melds happen to coexist. The per-target paths (evaluateTarget)
+    // fire the same block; keep bulk evaluation consistent so a mixed state
+    // can never bypass it.
+    if (hasTurnMelds || hasTurnCovers || turnOpening != null) {
       final strictnessBlock = _strictnessBlock(
         strictness: strictness,
         target: null,
@@ -136,6 +149,19 @@ abstract final class ClassicHareegTablePlayRetractionPlanner {
         isAllowed: false,
         shouldAdvertise: false,
         message: 'There are no uncommitted table plays to take back.',
+      );
+    }
+
+    if (turnOpening != null) {
+      return ClassicHareegTablePlayRetractionPlan(
+        scenario: ClassicHareegTablePlayRetractionScenario.turnOpening,
+        isAllowed: true,
+        shouldAdvertise: true,
+        message: 'Opening taken back. Lay it out again.',
+        openingMelds: openingMelds,
+        meldPlays: meldPlays,
+        coverPlays: coverPlays,
+        turnOpening: turnOpening,
       );
     }
 
@@ -232,6 +258,32 @@ abstract final class ClassicHareegTablePlayRetractionPlanner {
         message: 'Melds returned to your hand.',
         target: target,
         meldPlays: List.unmodifiable([turnMeldPlay]),
+      );
+    }
+
+    if (openingState.hasOpened(seat) &&
+        target.owner == seat &&
+        journal.isTurnOpeningMeld(targetMeld.cards)) {
+      // Taking back one meld of a completed opening un-opens the seat, which
+      // also invalidates every later play of the turn: return them all.
+      final whole = evaluateAll(
+        seat: seat,
+        currentSeat: currentSeat,
+        phase: phase,
+        strictness: strictness,
+        openingState: openingState,
+        journal: journal,
+      );
+      return ClassicHareegTablePlayRetractionPlan(
+        scenario: whole.scenario,
+        isAllowed: whole.isAllowed,
+        shouldAdvertise: whole.shouldAdvertise,
+        message: whole.message,
+        target: target,
+        openingMelds: whole.openingMelds,
+        meldPlays: whole.meldPlays,
+        coverPlays: whole.coverPlays,
+        turnOpening: whole.turnOpening,
       );
     }
 

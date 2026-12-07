@@ -2819,6 +2819,200 @@ void main() {
       );
     });
 
+    group('an opening completed this turn', () {
+      final tenSet = [
+        _card(CardRank.ten, CardSuit.clubs, 151),
+        _card(CardRank.ten, CardSuit.diamonds, 151),
+        _card(CardRank.ten, CardSuit.hearts, 151),
+      ];
+      final nineSet = [
+        _card(CardRank.nine, CardSuit.clubs, 151),
+        _card(CardRank.nine, CardSuit.diamonds, 151),
+        _card(CardRank.nine, CardSuit.hearts, 151),
+      ];
+      final eastRun = [
+        _card(CardRank.three, CardSuit.spades, 151),
+        _card(CardRank.four, CardSuit.spades, 151),
+        _card(CardRank.five, CardSuit.spades, 151),
+      ];
+      final cover = _card(CardRank.six, CardSuit.spades, 151);
+      const before = OpeningState(
+        baseRequirement: 51,
+        currentRequirement: 51,
+        benchmarkOwner: PlayerSeat.north,
+        openedSeats: {PlayerSeat.north},
+      );
+
+      ClassicHareegGameController openThisTurn({
+        TableStrictness strictness = TableStrictness.standard,
+        HareegCard? pendingDiscard,
+      }) {
+        final controller = ClassicHareegGameController.fromSnapshot(
+          _snapshot(
+            setup: ClassicHareegSetup.defaults().copyWith(
+              tableStrictness: strictness,
+            ),
+            handsBuilder: (defaults) => {
+              ...defaults,
+              PlayerSeat.south: [
+                ...tenSet,
+                ...nineSet,
+                cover,
+                _card(CardRank.two, CardSuit.clubs, 151),
+                _card(CardRank.three, CardSuit.clubs, 151),
+              ],
+            },
+            tableMelds: {
+              PlayerSeat.east: [PlacedMeld.fromCards(eastRun)],
+            },
+            pendingDiscard: pendingDiscard,
+            currentSeat: PlayerSeat.south,
+            turnPhase: TurnPhase.action,
+            openingState: before,
+          ),
+        );
+        for (final meld in [tenSet, nineSet]) {
+          final result = controller.applyAction(
+            ClassicHareegActionIds.playMeldActionId(
+              meld.map((card) => card.id),
+            ),
+          );
+          expect(result.isSuccess, isTrue, reason: result.message);
+        }
+        expect(controller.openingState.hasOpened(PlayerSeat.south), isTrue);
+        return controller;
+      }
+
+      test('can be taken back from any of its melds', () {
+        final controller = openThisTurn();
+
+        expect(
+          controller.canReturnTablePlayFromMeld(PlayerSeat.south, 0),
+          isTrue,
+        );
+        expect(
+          controller.canReturnTablePlayFromMeld(PlayerSeat.south, 1),
+          isTrue,
+        );
+        expect(
+          controller.controlActionIdsFor(PlayerSeat.south),
+          contains(ClassicHareegActionIds.returnOpeningMelds),
+        );
+
+        final returned = controller.applyAction(
+          ClassicHareegActionIds.returnTablePlayActionId(
+            owner: PlayerSeat.south,
+            meldIndex: 1,
+          ),
+        );
+
+        expect(returned.isSuccess, isTrue, reason: returned.message);
+        expect(controller.tableMeldsFor(PlayerSeat.south), isEmpty);
+        expect(controller.openingState.hasOpened(PlayerSeat.south), isFalse);
+        expect(controller.openingState.currentRequirement, 51);
+        expect(controller.openingState.benchmarkOwner, PlayerSeat.north);
+        expect(controller.cardCountFor(PlayerSeat.south), 9);
+        expect(
+          controller.controlActionIdsFor(PlayerSeat.south),
+          isNot(contains(ClassicHareegActionIds.returnOpeningMelds)),
+        );
+      });
+
+      test('returns later covers with it', () {
+        final controller = openThisTurn();
+        final coverAction = controller.coverActionIdForMeldTarget(
+          seat: PlayerSeat.south,
+          cardIds: [cover.id],
+          targetSeat: PlayerSeat.east,
+          meldIndex: 0,
+        );
+        expect(controller.applyAction(coverAction!).isSuccess, isTrue);
+
+        final returned = controller.applyAction(
+          ClassicHareegActionIds.returnTablePlayActionId(
+            owner: PlayerSeat.south,
+            meldIndex: 0,
+          ),
+        );
+
+        expect(returned.isSuccess, isTrue, reason: returned.message);
+        expect(controller.tableMeldsFor(PlayerSeat.south), isEmpty);
+        expect(
+          controller
+              .tableMeldsFor(PlayerSeat.east)
+              .single
+              .cards
+              .map((card) => card.label),
+          ['3S', '4S', '5S'],
+        );
+        expect(
+          controller.handFor(PlayerSeat.south).map((card) => card.id),
+          contains(cover.id),
+        );
+        expect(controller.openingState.hasOpened(PlayerSeat.south), isFalse);
+      });
+
+      test('restores a taken discard the opening used', () {
+        final controller = openThisTurn(pendingDiscard: tenSet.first);
+        expect(controller.pendingDiscard, isNull);
+
+        final returned = controller.applyAction(
+          ClassicHareegActionIds.returnOpeningMelds,
+        );
+
+        expect(returned.isSuccess, isTrue, reason: returned.message);
+        expect(controller.pendingDiscard?.id, tenSet.first.id);
+      });
+
+      test('rolls back on a regular save like other turn plays', () {
+        final original = openThisTurn();
+        final wire = ClassicHareegMatchSnapshot.fromJson(
+          original.toSnapshot(savedAt: DateTime.utc(2026, 12, 7)).toJson(),
+        );
+        final restored = ClassicHareegGameController.fromSnapshot(wire);
+
+        expect(restored.tableMeldsFor(PlayerSeat.south), isEmpty);
+        expect(restored.openingState.hasOpened(PlayerSeat.south), isFalse);
+        expect(restored.cardCountFor(PlayerSeat.south), 9);
+      });
+
+      test('stays reversible across an exact position snapshot', () {
+        final original = openThisTurn();
+        final wire = ClassicHareegMatchSnapshot.fromJson(
+          original
+              .toPositionSnapshot(savedAt: DateTime.utc(2026, 12, 7))
+              .toJson(),
+        );
+        final restored = ClassicHareegGameController.fromSnapshot(wire);
+
+        expect(restored.tableMeldsFor(PlayerSeat.south), hasLength(2));
+        expect(
+          restored.canReturnTablePlayFromMeld(PlayerSeat.south, 0),
+          isTrue,
+        );
+        expect(
+          restored
+              .applyAction(ClassicHareegActionIds.returnOpeningMelds)
+              .isSuccess,
+          isTrue,
+        );
+        expect(restored.openingState.hasOpened(PlayerSeat.south), isFalse);
+      });
+
+      test('is locked in on the Table tier', () {
+        final controller = openThisTurn(strictness: TableStrictness.table);
+
+        expect(
+          controller.canReturnTablePlayFromMeld(PlayerSeat.south, 0),
+          isFalse,
+        );
+        expect(
+          controller.controlActionIdsFor(PlayerSeat.south),
+          isNot(contains(ClassicHareegActionIds.returnOpeningMelds)),
+        );
+      });
+    });
+
     test('taking back opening melds restores a consumed pending discard', () {
       final pickedUpTen = _card(CardRank.ten, CardSuit.clubs, 50);
       final clubRun = [

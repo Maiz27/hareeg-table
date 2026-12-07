@@ -115,6 +115,29 @@ class ClassicHareegTurnCheckpoint {
           play.consumedPendingDiscard ?? checkpointPendingDiscard;
     }
 
+    // An opening completed this turn is still reversible, so the rollback
+    // un-opens the seat exactly as taking it back would.
+    final turnOpening = journalSnapshot.turnOpening;
+    if (turnOpening != null) {
+      final ownerMelds = checkpointTableMelds[currentSeat];
+      if (ownerMelds != null) {
+        for (final meld in turnOpening.melds.reversed) {
+          final index = ownerMelds.lastIndexWhere((candidate) {
+            return samePhysicalCards(candidate.cards, meld.cards);
+          });
+          if (index != -1) {
+            ownerMelds.removeAt(index);
+          }
+        }
+      }
+      for (final meld in turnOpening.melds.reversed) {
+        returnCards(meld.cards);
+      }
+      checkpointOpeningState = turnOpening.previousOpeningState;
+      checkpointPendingDiscard =
+          turnOpening.consumedPendingDiscard ?? checkpointPendingDiscard;
+    }
+
     if (journalSnapshot.openingMelds.isNotEmpty) {
       final ownerMelds = checkpointTableMelds[currentSeat];
       if (ownerMelds != null) {

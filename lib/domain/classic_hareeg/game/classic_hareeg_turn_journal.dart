@@ -21,12 +21,14 @@ class ClassicHareegTurnJournal {
     Iterable<ClassicHareegTurnMeldPlay> turnMelds = const [],
     Iterable<ClassicHareegTurnCoverPlay> coverPlays = const [],
     HareegCard? consumedPendingDiscard,
+    ClassicHareegTurnOpening? turnOpening,
     FinishCardSource source = FinishCardSource.stock,
   }) : _finishMelds = List<PlacedMeld>.of(finishMelds),
        _openingMelds = List<PlacedMeld>.of(openingMelds),
        _turnMelds = List<ClassicHareegTurnMeldPlay>.of(turnMelds),
        _coverPlays = List<ClassicHareegTurnCoverPlay>.of(coverPlays),
        _consumedPendingDiscard = consumedPendingDiscard,
+       _turnOpening = turnOpening,
        _source = source;
 
   // Internal lists are growable and mutated in place. See class doc.
@@ -35,6 +37,7 @@ class ClassicHareegTurnJournal {
   final List<ClassicHareegTurnMeldPlay> _turnMelds;
   final List<ClassicHareegTurnCoverPlay> _coverPlays;
   HareegCard? _consumedPendingDiscard;
+  ClassicHareegTurnOpening? _turnOpening;
   FinishCardSource _source;
 
   /// Unmodifiable view of cards played this turn that may prove a finish.
@@ -55,6 +58,10 @@ class ClassicHareegTurnJournal {
 
   /// Pending discard already consumed by staged opening melds, if any.
   HareegCard? get consumedPendingDiscard => _consumedPendingDiscard;
+
+  /// The opening the current seat completed this turn, if any. It stays
+  /// reversible until the turn ends.
+  ClassicHareegTurnOpening? get turnOpening => _turnOpening;
 
   /// Source of the card that enabled this turn's possible finish.
   FinishCardSource get source => _source;
@@ -85,11 +92,39 @@ class ClassicHareegTurnJournal {
     }
   }
 
-  /// Clears staged opening melds and any associated consumed pending discard
-  /// once the player has opened.
-  void commitOpeningMelds() {
+  /// Moves the staged opening melds into this turn's completed opening once
+  /// the player has opened, keeping what is needed to take it back.
+  ///
+  /// [previousOpeningState] is the opening state before the opening applied;
+  /// [consumedPendingDiscard] is the taken discard the opening used, if any.
+  void commitOpeningMelds({
+    required OpeningState previousOpeningState,
+    HareegCard? consumedPendingDiscard,
+  }) {
+    _turnOpening = ClassicHareegTurnOpening(
+      melds: List.unmodifiable(_openingMelds),
+      previousOpeningState: previousOpeningState,
+      consumedPendingDiscard: consumedPendingDiscard ?? _consumedPendingDiscard,
+    );
     _openingMelds.clear();
     _consumedPendingDiscard = null;
+  }
+
+  /// Forgets this turn's completed opening after it was taken back.
+  void clearTurnOpening() {
+    _turnOpening = null;
+  }
+
+  /// Whether [targetCards] physically match one of the melds of this turn's
+  /// completed opening.
+  bool isTurnOpeningMeld(List<HareegCard> targetCards) {
+    final opening = _turnOpening;
+    if (opening == null) {
+      return false;
+    }
+    return opening.melds.any(
+      (meld) => samePhysicalCards(meld.cards, targetCards),
+    );
   }
 
   /// Records several regular meld plays in one batch.
@@ -257,6 +292,7 @@ class ClassicHareegTurnJournal {
       turnMelds: List<ClassicHareegTurnMeldPlay>.unmodifiable(_turnMelds),
       coverPlays: List<ClassicHareegTurnCoverPlay>.unmodifiable(_coverPlays),
       consumedPendingDiscard: _consumedPendingDiscard,
+      turnOpening: _turnOpening,
       source: _source,
     );
   }
@@ -268,6 +304,7 @@ class ClassicHareegTurnJournal {
     _turnMelds.clear();
     _coverPlays.clear();
     _consumedPendingDiscard = null;
+    _turnOpening = null;
     _source = source;
   }
 
@@ -301,6 +338,32 @@ class ClassicHareegTurnMeldPlay {
 
   /// Pending discard consumed by this meld, if any.
   final HareegCard? consumedPendingDiscard;
+}
+
+/// An opening completed during the current turn.
+class ClassicHareegTurnOpening {
+  /// Creates a completed-opening record.
+  const ClassicHareegTurnOpening({
+    required this.melds,
+    required this.previousOpeningState,
+    this.consumedPendingDiscard,
+  });
+
+  /// Melds that made up the opening, in placement order.
+  final List<PlacedMeld> melds;
+
+  /// Opening state before the opening applied.
+  final OpeningState previousOpeningState;
+
+  /// Taken discard used by the opening melds, if any.
+  final HareegCard? consumedPendingDiscard;
+
+  /// Serializes this record.
+  Map<String, Object?> toJson() => {
+    'melds': [for (final meld in melds) meld.toJson()],
+    'previousOpeningState': previousOpeningState.toJson(),
+    'consumedPendingDiscard': consumedPendingDiscard?.toJson(),
+  };
 }
 
 /// A cover play made during the current turn.
@@ -348,6 +411,7 @@ class ClassicHareegTurnJournalSnapshot {
     required this.coverPlays,
     required this.consumedPendingDiscard,
     required this.source,
+    this.turnOpening,
   });
 
   /// Empty starter checkpoint with default source.
@@ -357,7 +421,8 @@ class ClassicHareegTurnJournalSnapshot {
        openingMelds = const <PlacedMeld>[],
        turnMelds = const <ClassicHareegTurnMeldPlay>[],
        coverPlays = const <ClassicHareegTurnCoverPlay>[],
-       consumedPendingDiscard = null;
+       consumedPendingDiscard = null,
+       turnOpening = null;
 
   /// Cards played this turn that may prove a finish.
   final List<PlacedMeld> finishMelds;
@@ -376,6 +441,9 @@ class ClassicHareegTurnJournalSnapshot {
 
   /// Source of the card that enabled this turn's possible finish.
   final FinishCardSource source;
+
+  /// Opening completed this turn, still reversible until the turn ends.
+  final ClassicHareegTurnOpening? turnOpening;
 
   /// Detaches every collection so replay consumers cannot rewrite history.
   ClassicHareegTurnJournalSnapshot frozen() {
@@ -417,6 +485,14 @@ class ClassicHareegTurnJournalSnapshot {
       ),
       consumedPendingDiscard: consumedPendingDiscard,
       source: source,
+      turnOpening: switch (turnOpening) {
+        null => null,
+        final record => ClassicHareegTurnOpening(
+          melds: List.unmodifiable(record.melds.map(meld)),
+          previousOpeningState: opening(record.previousOpeningState),
+          consumedPendingDiscard: record.consumedPendingDiscard,
+        ),
+      },
     );
   }
 
@@ -477,6 +553,21 @@ class ClassicHareegTurnJournalSnapshot {
       ),
       consumedPendingDiscard: card(json['consumedPendingDiscard']),
       source: source,
+      // Additive: saves from before this field have no completed opening.
+      turnOpening: switch (asJsonMap(json['turnOpening'])) {
+        null => null,
+        final opening => ClassicHareegTurnOpening(
+          melds: List.unmodifiable(
+            (asJsonList(opening['melds']) ??
+                    (throw const FormatException('Invalid turn opening.')))
+                .map((value) => PlacedMeld.fromJson(object(value))),
+          ),
+          previousOpeningState: OpeningState.fromJson(
+            object(opening['previousOpeningState']),
+          ),
+          consumedPendingDiscard: card(opening['consumedPendingDiscard']),
+        ),
+      },
     );
   }
 
@@ -504,6 +595,7 @@ class ClassicHareegTurnJournalSnapshot {
         },
     ],
     'consumedPendingDiscard': consumedPendingDiscard?.toJson(),
+    if (turnOpening != null) 'turnOpening': turnOpening!.toJson(),
   };
 
   ClassicHareegTurnJournal restore() => ClassicHareegTurnJournal(
@@ -512,6 +604,7 @@ class ClassicHareegTurnJournalSnapshot {
     turnMelds: turnMelds,
     coverPlays: coverPlays,
     consumedPendingDiscard: consumedPendingDiscard,
+    turnOpening: turnOpening,
     source: source,
   );
 }

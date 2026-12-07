@@ -70,7 +70,8 @@ void main() {
         expect(journal.removeStagedOpeningAt(99), isNull);
       });
 
-      test('commitOpeningMelds clears staged + consumed pending', () {
+      test('commitOpeningMelds moves staged + consumed pending into the '
+          'turn opening', () {
         final journal = ClassicHareegTurnJournal();
         final pending = card(CardRank.five, CardSuit.spades, 200);
         final tens = meld([
@@ -82,9 +83,17 @@ void main() {
 
         expect(journal.consumedPendingDiscard, pending);
 
-        journal.commitOpeningMelds();
+        final previous = OpeningState.initial(51);
+        journal.commitOpeningMelds(previousOpeningState: previous);
         expect(journal.openingMeldsView, isEmpty);
         expect(journal.consumedPendingDiscard, isNull);
+        expect(journal.turnOpening?.melds, [tens]);
+        expect(journal.turnOpening?.previousOpeningState, previous);
+        expect(journal.turnOpening?.consumedPendingDiscard, pending);
+        expect(journal.isTurnOpeningMeld(tens.cards), isTrue);
+
+        journal.resetForNewTurn();
+        expect(journal.turnOpening, isNull);
       });
     });
 

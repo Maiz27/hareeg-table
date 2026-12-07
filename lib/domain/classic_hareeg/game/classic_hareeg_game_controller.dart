@@ -1192,12 +1192,19 @@ class ClassicHareegGameController {
     } else {
       _turnJournal.recordOpeningMelds(resolved.melds);
       if (eligibility.opensPlayer) {
+        final previousOpeningState = _openingState;
         _openingState = ClassicHareegOpeningRules.applyOpening(
           state: _openingState,
           seat: _currentSeat,
           melds: _turnJournal.openingMeldsView,
         );
-        _turnJournal.commitOpeningMelds();
+        _turnJournal.commitOpeningMelds(
+          previousOpeningState: previousOpeningState,
+          consumedPendingDiscard:
+              pending != null && uniqueIds.contains(pending.id)
+              ? pending
+              : null,
+        );
         _syncUnlockedBenchmarkWithTable();
       }
     }
