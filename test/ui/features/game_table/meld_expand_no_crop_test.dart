@@ -243,6 +243,17 @@ void main() {
     }
   });
 
+  testWidgets('a hand that fits does not slide sideways', (tester) async {
+    await _pumpPlayfield(tester);
+
+    final handScroll = tester.state<ScrollableState>(
+      find.descendant(
+        of: find.byType(SouthHandFan),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(handScroll.position.maxScrollExtent, 0);
+  });
 }
 
 /// Asserts the topmost widget at [point] belongs to [finder]'s subtree.

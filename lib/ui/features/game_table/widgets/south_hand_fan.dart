@@ -95,11 +95,20 @@ class SouthHandFan extends StatelessWidget {
         final trailingDropLeft =
             start + math.max(0, count - 1) * fittedGap + cardSize.width;
 
+        // Only as wide as the cards plus the trailing reorder drop zone
+        // actually need: a hand that fits must not scroll. Always reserving
+        // the drop zone past the viewport let any horizontal drag over the
+        // hand band (including the strip above the cards, under the meld
+        // lane) slide the whole hand sideways.
+        final contentWidth = math.max(
+          constraints.maxWidth,
+          trailingDropLeft + trailingDropWidth,
+        );
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
           child: SizedBox(
-            width: canvasWidth + 8 + trailingDropWidth,
+            width: contentWidth,
             height: constraints.maxHeight,
             child: Stack(
               clipBehavior: Clip.none,
