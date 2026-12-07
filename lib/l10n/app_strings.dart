@@ -1557,6 +1557,15 @@ class AppStrings {
         : '${seatLabel(seat)} declared joker as $name.';
   }
 
+  /// Note shown when a CPU seat picks up the top discard. [identity] is null
+  /// for a joker.
+  String seatTookDiscard(PlayerSeat seat, CardIdentity? identity) {
+    final name = identity == null ? joker : cardName(identity);
+    return isRtl
+        ? '${seatLabel(seat)} أخذ $name من الأرض.'
+        : '${seatLabel(seat)} took the $name from the discard.';
+  }
+
   String youDeclaredJoker(CardIdentity identity) {
     final name = cardName(identity);
     return isRtl ? 'أعلنت الجوكر كـ $name.' : 'You declared joker as $name.';

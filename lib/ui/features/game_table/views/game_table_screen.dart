@@ -1872,6 +1872,21 @@ class _GameTableScreenState extends State<GameTableScreen>
     _cues.withdrawFeedbackIf(_jokerCueMessage(cue));
   }
 
+  /// Names the card a CPU picked up from the discard pile on the feedback
+  /// line: a pickup tells the player what that seat is collecting, and the
+  /// card is gone from the pile a moment later.
+  void _announceCpuPickup(PlayerSeat seat, HareegCard card) {
+    final text = context.strings.seatTookDiscard(
+      seat,
+      card.isJoker ? null : card.identity,
+    );
+    _cues.replaceFeedback(
+      TableFeedbackMessage(text: text, isError: false),
+      // The long dwell error notes use: long enough to read the card name.
+      autoDismissAfter: _scaledDelay(_errorFeedbackDuration),
+    );
+  }
+
   /// Plays a stock→seat / discard→seat / seat→discard card-flight for a CPU
   /// action so the human can see which seat acted and where the card went.
   Future<void> _playFlightForCpuAction(PlayerSeat seat, String actionId) async {
@@ -1884,11 +1899,18 @@ class _GameTableScreenState extends State<GameTableScreen>
       seat: seat,
       actionId: actionId,
     );
+    // Read before the flight: the pile changes once the action applies.
+    final takenDiscard = descriptor.kind == ClassicHareegActionKind.takeDiscard
+        ? _controller.topDiscard
+        : null;
     final flight = _flightForPlan(
       plan.flight,
       duration: _cpuFlightDuration,
       curve: Curves.easeInOutCubic,
     );
+    if (takenDiscard != null) {
+      _announceCpuPickup(seat, takenDiscard);
+    }
     if (flight == null) {
       unawaited(_playSound(plan.sound));
       return;
