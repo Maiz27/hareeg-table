@@ -12,6 +12,8 @@ import '../../../../l10n/app_strings.dart';
 import '../../../core/cards/card_theme.dart';
 import '../coach/coach_highlighting.dart';
 import '../table_flight_geometry.dart' show resolveStockPileRect;
+import '../table_meld_drop_resolver.dart';
+import '../table_view_scale.dart';
 import 'opponent_seat_rails.dart';
 import 'seat_plate.dart';
 import 'seat_meld_lane.dart';
@@ -491,7 +493,7 @@ class PhysicalTablePlayfield extends StatelessWidget {
         // ON the pile gets routed (the previous wide field rectangle was
         // hidden behind the pile's tap gesture detector and the drop
         // candidate never reached it).
-        return Stack(
+        final table = Stack(
           fit: StackFit.expand,
           clipBehavior: Clip.none,
           children: [
@@ -714,3 +716,11 @@ class PhysicalTablePlayfield extends StatelessWidget {
     );
   }
 }
+        // Covers reach a meld from anywhere over it, even where another
+        // layer (south lane, hand band, controls) is painted on top.
+        return TableMeldDropResolver(
+          dragCardSize: handCardSize * TableViewScale.of(context),
+          canAccept: canPlayCardOnMeld,
+          onAccept: onPlayCardOnMeld,
+          child: table,
+        );

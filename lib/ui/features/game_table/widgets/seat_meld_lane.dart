@@ -15,6 +15,7 @@ import '../../../core/motion/motion_speed.dart';
 import '../../../core/theme/lounge_tokens.dart';
 import '../coach/coach_highlighting.dart';
 import '../seat_meld_arrangement.dart';
+import '../table_meld_drop_resolver.dart';
 import '../table_meld_drop_target.dart';
 
 /// Predicate that decides whether a dragged card may land on a specific table
@@ -206,6 +207,7 @@ class _SeatMeldLaneState extends State<SeatMeldLane> {
   /// The meld at [index] at its resting size in the lane. Tapping it opens
   /// the focus layer; the lane layout never changes size for a focus.
   Widget _meldInLane(int index) {
+        registerForDrops: false,
     return _TableMeldStack(
       key: ValueKey('table-meld-${widget.owner.name}-$index-normal'),
       theme: widget.theme,
@@ -547,6 +549,7 @@ class _TableMeldStack extends StatefulWidget {
   final ValueChanged<HareegCard> onCardLongPress;
   final bool expanded;
   final bool canRetract;
+    this.registerForDrops = true,
   final VoidCallback? onRetract;
   final VoidCallback? onToggleExpanded;
   final int quarterTurns;
@@ -567,6 +570,10 @@ class _TableMeldStackState extends State<_TableMeldStack> {
     if (_hoverPlacement == null && _hoverAccepts) {
       return;
     }
+  /// Whether this stack is the meld's drop geometry for the table's
+  /// [TableMeldDropResolver]. False for the focus layer's enlarged copy.
+  final bool registerForDrops;
+
     setState(() {
       _hoverPlacement = null;
       _hoverAccepts = true;
@@ -575,13 +582,93 @@ class _TableMeldStackState extends State<_TableMeldStack> {
 
   /// Computes the drop target for the current drag location. Returns null if
   /// the render box isn't ready yet (theoretically not possible once a drag is
+  TableMeldDropRegistry? _registry;
+
+  /// The table resolver's pick when it targets this meld (a drop over a
+  /// spot another layer covers); lights the meld like a direct hover.
+  TableMeldDropTarget? _resolverHover;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final registry = widget.registerForDrops
+        ? TableMeldDropScope.maybeOf(context)
+        : null;
+    if (!identical(registry, _registry)) {
+      _unregister();
+      _registry = registry;
+      registry?.hover.addListener(_onResolverHover);
+    }
+    _register();
+  }
+
+  @override
+  void didUpdateWidget(covariant _TableMeldStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.owner != widget.owner ||
+        oldWidget.meldIndex != widget.meldIndex) {
+      _registry?.unregister(
+        owner: oldWidget.owner,
+        meldIndex: oldWidget.meldIndex,
+        boxKey: _targetKey,
+      );
+    }
+    _register();
+  }
+
+  @override
+  void dispose() {
+    _unregister();
+    super.dispose();
+  }
+
+  void _register() {
+    _registry?.register(
+      owner: widget.owner,
+      meldIndex: widget.meldIndex,
+      cardCount: widget.meld.cards.length,
+      quarterTurns: widget.quarterTurns,
+      boxKey: _targetKey,
+    );
+  }
+
+  void _unregister() {
+    final registry = _registry;
+    if (registry == null) return;
+    registry.hover.removeListener(_onResolverHover);
+    registry.unregister(
+      owner: widget.owner,
+      meldIndex: widget.meldIndex,
+      boxKey: _targetKey,
+    );
+  }
+
+  void _onResolverHover() {
+    final target = _registry?.hover.value;
+    final mine =
+        target != null &&
+            target.owner == widget.owner &&
+            target.meldIndex == widget.meldIndex
+        ? target
+        : null;
+    if (mine?.coverPlacement == _resolverHover?.coverPlacement &&
+        (mine == null) == (_resolverHover == null)) {
+      return;
+    }
+    setState(() => _resolverHover = mine);
+  }
   /// in flight, but the [RenderBox] cast is nullable).
   TableMeldDropTarget? _targetFor(DragTargetDetails<HareegCard> details) {
     final box = _targetKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) {
       return null;
     }
-    final local = box.globalToLocal(details.offset);
+    // Aim from the dragged card's centre, not its top-left corner: that is
+    // where the player sees the card over the meld.
+    final cardSize = _registry?.dragCardSize ?? Size.zero;
+    final local = box.globalToLocal(
+      details.offset + cardSize.center(Offset.zero),
+    );
     return TableMeldDropTargetPlanner.targetForLocalPosition(
       owner: widget.owner,
       meldIndex: widget.meldIndex,
@@ -662,7 +749,8 @@ class _TableMeldStackState extends State<_TableMeldStack> {
         _clearHover();
       },
       builder: (context, candidates, rejected) {
-        final hot = candidates.isNotEmpty;
+        final resolverHover = _resolverHover;
+        final hot = candidates.isNotEmpty || resolverHover != null;
         final retractable = canRetract && onRetract != null;
         // The body hugs the card fan exactly: trailing slack here painted
         // the take-back/drop frame past the last card (the same dead-space
@@ -670,8 +758,10 @@ class _TableMeldStackState extends State<_TableMeldStack> {
         // badge overlays the fan's corner instead of claiming its own lane.
         final bodyWidth = width;
         final bodyHeight = height;
-        final hoverPlacement = _hoverPlacement;
-        final hoverColor = _hoverAccepts
+        final hoverPlacement = resolverHover != null
+            ? resolverHover.coverPlacement
+            : _hoverPlacement;
+        final hoverColor = resolverHover != null || _hoverAccepts
             ? LoungeTokens.stateSelected
             : LoungeTokens.stateInvalid;
         final body = AnimatedScale(
