@@ -2964,6 +2964,104 @@ void main() {
         expect(controller.pendingDiscard?.id, tenSet.first.id);
       });
 
+      test('keeps a taken discard the opening did not use pending', () {
+        // Review finding: the take-back started from the journal's consumed
+        // card, which was null, and dropped the still-pending discard, so
+        // the seat kept it as an ordinary card with no duty to use it.
+        final taken = _card(CardRank.two, CardSuit.clubs, 151);
+        final controller = openThisTurn(pendingDiscard: taken);
+        expect(controller.pendingDiscard?.id, taken.id);
+
+        final returned = controller.applyAction(
+          ClassicHareegActionIds.returnOpeningMelds,
+        );
+
+        expect(returned.isSuccess, isTrue, reason: returned.message);
+        expect(controller.pendingDiscard?.id, taken.id);
+      });
+
+      test('is locked in by a joker swap made after it', () {
+        // Review finding: a swap rewrites the meld in place and moves the
+        // joker to hand without a journal record, so taking the opening back
+        // afterwards left the swapped meld on the table and handed its cards,
+        // the joker included, back as well. A swap now makes the turn's
+        // plays so far permanent.
+        final joker = const HareegCard.joker(deckIndex: 151, jokerIndex: 0);
+        final tenHearts = _card(CardRank.ten, CardSuit.hearts, 152);
+        final tensWithJoker = [tenSet[0], tenSet[1], joker];
+        final controller = ClassicHareegGameController.fromSnapshot(
+          _snapshot(
+            handsBuilder: (defaults) => {
+              ...defaults,
+              PlayerSeat.south: [
+                ...tensWithJoker,
+                ...nineSet,
+                tenHearts,
+                _card(CardRank.two, CardSuit.clubs, 151),
+                _card(CardRank.three, CardSuit.clubs, 151),
+              ],
+            },
+            currentSeat: PlayerSeat.south,
+            turnPhase: TurnPhase.action,
+            openingState: before,
+          ),
+        );
+        for (final action in [
+          ClassicHareegActionIds.playMeldWithJokerIdentityActionId(
+            cardIds: tensWithJoker.map((card) => card.id),
+            jokerId: joker.id,
+            identity: const CardIdentity(
+              rank: CardRank.ten,
+              suit: CardSuit.hearts,
+            ),
+          ),
+          ClassicHareegActionIds.playMeldActionId(
+            nineSet.map((card) => card.id),
+          ),
+          ClassicHareegActionIds.replaceJokerActionId(
+            targetSeat: PlayerSeat.south,
+            meldIndex: 0,
+            cardId: tenHearts.id,
+          ),
+        ]) {
+          final result = controller.applyAction(action);
+          expect(result.isSuccess, isTrue, reason: '$action ${result.message}');
+        }
+        expect(
+          controller.handFor(PlayerSeat.south).map((card) => card.id),
+          contains(joker.id),
+        );
+
+        expect(
+          controller.canReturnTablePlayFromMeld(PlayerSeat.south, 0),
+          isFalse,
+        );
+        expect(
+          controller.canReturnTablePlayFromMeld(PlayerSeat.south, 1),
+          isFalse,
+        );
+        expect(
+          controller.controlActionIdsFor(PlayerSeat.south),
+          isNot(contains(ClassicHareegActionIds.returnOpeningMelds)),
+        );
+
+        // A regular save keeps the opening too: nothing to roll back, and
+        // the joker exists exactly once.
+        final restored = ClassicHareegGameController.fromSnapshot(
+          ClassicHareegMatchSnapshot.fromJson(
+            controller.toSnapshot(savedAt: DateTime.utc(2026, 12, 7)).toJson(),
+          ),
+        );
+        expect(restored.tableMeldsFor(PlayerSeat.south), hasLength(2));
+        expect(restored.openingState.hasOpened(PlayerSeat.south), isTrue);
+        final jokerCopies = [
+          ...restored.handFor(PlayerSeat.south),
+          for (final meld in restored.tableMeldsFor(PlayerSeat.south))
+            ...meld.cards,
+        ].where((card) => card.id == joker.id);
+        expect(jokerCopies, hasLength(1));
+      });
+
       test('rolls back on a regular save like other turn plays', () {
         final original = openThisTurn();
         final wire = ClassicHareegMatchSnapshot.fromJson(

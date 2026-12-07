@@ -115,6 +115,19 @@ class ClassicHareegTurnJournal {
     _turnOpening = null;
   }
 
+  /// Makes every table play of this turn so far permanent: none of it can be
+  /// taken back, and a save no longer rolls it back. A joker swap calls this:
+  /// the swap rewrites a meld in place and moves the joker to hand, and the
+  /// journal cannot undo it, so taking back plays around it would leave the
+  /// swapped meld on the table and hand its cards (joker included) back too.
+  /// Plays made after the swap are recorded, and reversible, as usual.
+  void lockTablePlays() {
+    _openingMelds.clear();
+    _turnMelds.clear();
+    _coverPlays.clear();
+    _turnOpening = null;
+  }
+
   /// Whether [targetCards] physically match one of the melds of this turn's
   /// completed opening.
   bool isTurnOpeningMeld(List<HareegCard> targetCards) {

@@ -1397,6 +1397,9 @@ class ClassicHareegGameController {
       _consumePendingDiscard();
       _turnJournal.clearConsumedPendingDiscard();
     }
+    // A swap can't be taken back, so neither can the plays it may have
+    // changed: everything played so far this turn becomes permanent.
+    _turnJournal.lockTablePlays();
     return const ApplyActionResult.success('Joker replaced.');
   }
 
