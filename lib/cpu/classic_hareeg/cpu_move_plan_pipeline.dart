@@ -238,7 +238,10 @@ class CpuMovePlanPipeline {
       if (action.descriptor.kind != ClassicHareegActionKind.placeCover) {
         continue;
       }
-      if (policy.shouldHoldCover(observation, action)) {
+      // A cover that leaves one card is a finish (the last card is the final
+      // discard): no hold posture outranks going out.
+      if (!coverSetsUpFinish(observation.ownHand, action) &&
+          policy.shouldHoldCover(observation, action)) {
         // A held cover passes over only THIS candidate — another legal cover
         // (e.g. a freshly drawn lay-off) may still be the right play. Keying
         // the whole branch off the first advertised cover made the move
@@ -423,6 +426,30 @@ HareegCard? handCardById(List<HareegCard> hand, String cardId) {
     }
   }
   return null;
+}
+
+/// Whether playing [cover] leaves at most one card in [hand], so the turn can
+/// end on that card as the final discard: a finish, not a lay-off.
+bool coverSetsUpFinish(List<HareegCard> hand, CpuLegalAction cover) {
+  return hand.length - cover.descriptor.cardIds.length <= 1;
+}
+
+/// Whether a seat holding [cardsHeld] cards between turns could still finish
+/// on a Fifty. The claim must use the taken card and every held card but the
+/// final discard: three cards leave room for that, two only with a joker (the
+/// joker covers first and the taken card covers next to it), one never.
+bool fiftyReachableWith(int cardsHeld, {required bool holdsJoker}) {
+  return cardsHeld >= 3 || (cardsHeld == 2 && holdsJoker);
+}
+
+/// [fiftyReachableWith] for a seat that holds [hand] now and will discard one
+/// card (never a joker, which only goes out as the final discard) to end the
+/// turn instead of finishing.
+bool fiftyReachableAfterHolding(List<HareegCard> hand) {
+  return fiftyReachableWith(
+    hand.length - 1,
+    holdsJoker: hand.any((card) => card.isJoker),
+  );
 }
 
 /// True when the CPU seat owns the Fifty claim window and actually has a
