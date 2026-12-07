@@ -119,6 +119,12 @@ CpuObservation test surface design.
 Rows 1-9: split across `PriorityCpuMovePlanner` (Beginner/Casual columns) and
 `SkilledCpuMovePlanner` / `ExpertCpuMovePlanner` (right two columns).
 
+Row 1's split reaches the table only because a CPU meld action names its
+melds (`play-meld:a,b,c|d,e,f`): the rules engine reads a plain selection as
+one meld whenever it makes one, which once joined a planned 6–9 + 10–K back
+into a single run with two open ends instead of four. Beginner takes the
+engine's offered melds, so it can still open with a long run whole.
+
 Rows 10-11: implemented in the Skilled and Expert planners. No new
 infrastructure was needed beyond what `CpuObservation` already exposes.
 
