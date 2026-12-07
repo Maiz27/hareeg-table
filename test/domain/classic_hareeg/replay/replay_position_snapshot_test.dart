@@ -142,6 +142,64 @@ void main() {
   );
 
   test(
+    'legacy save made after an opening completed this turn is still recovered',
+    () async {
+      // Review finding: before HT-73 an opening completed this turn was
+      // permanent, so the old rollback kept it on the table and rolled back
+      // only the plays after it. The replayed position now un-opens on
+      // rollback, so those saves stopped matching and were never repaired.
+      final recorder = MatchRecorder();
+      final game = scenario(recorder);
+      final spadeRun = [
+        for (final rank in [
+          CardRank.eight,
+          CardRank.nine,
+          CardRank.ten,
+          CardRank.jack,
+          CardRank.queen,
+          CardRank.king,
+        ])
+          ScenarioCards.card(rank, CardSuit.spades),
+      ];
+      expect(game.south.playMeld(spadeRun).isSuccess, isTrue);
+      expect(
+        game.controller.openingState.hasOpened(PlayerSeat.south),
+        isTrue,
+      );
+      expect(game.south.playMeld(meld).isSuccess, isTrue);
+
+      // What the old rollback wrote: the opening stays, the 8-9-10♦ returns.
+      final positionJson = game.controller.toPositionSnapshot().toJson();
+      final journal = Map<String, Object?>.of(
+        positionJson['turnJournal']! as Map<String, Object?>,
+      )..remove('turnOpening');
+      final legacyJson =
+          ClassicHareegGameController.fromSnapshot(
+              ClassicHareegMatchSnapshot.fromJson({
+                ...positionJson,
+                'turnJournal': journal,
+              }),
+            ).toSnapshot().toJson()
+            ..remove('roundSeedAlgorithm')
+            ..remove('turnJournal');
+      expect(
+        (legacyJson['tableMelds']! as Map<String, Object?>)['south'],
+        hasLength(1),
+      );
+      final old = MatchCheckpoint(
+        matchId: 'm-position-cccccccc',
+        snapshot: ClassicHareegMatchSnapshot.fromJson(legacyJson),
+        recorderState: recorder.toState(),
+      );
+
+      final recovered = await recoverRecordedPosition(old);
+
+      expect(recovered, isNotNull);
+      expect(recovered!.tableMelds[PlayerSeat.south], hasLength(2));
+    },
+  );
+
+  test(
     'old rollback checkpoint is recovered only when it agrees with the transcript',
     () async {
       final recorder = MatchRecorder();

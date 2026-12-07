@@ -38,25 +38,47 @@ Future<ClassicHareegMatchSnapshot?> recoverRecordedPosition(
       outcome.timeline.matchWinner != null) {
     return null;
   }
-  final controller = ClassicHareegGameController.fromSnapshot(
-    position,
-    now: () => outcome.timeline.frames.last.clock,
-  );
+  ClassicHareegMatchSnapshot rolledBack(ClassicHareegMatchSnapshot from) {
+    return ClassicHareegGameController.fromSnapshot(
+      from,
+      now: () => outcome.timeline.frames.last.clock,
+    ).toSnapshot();
+  }
+
   Map<String, Object?> normalized(ClassicHareegMatchSnapshot snapshot) =>
       snapshot.toJson()
         ..remove('savedAt')
         ..remove('fiftyWindowOpenedAt')
         ..remove('roundSeedAlgorithm')
         ..remove('turnJournal');
+  final savedState = jsonEncode(normalized(saved));
   // Codec key order is canonical; every state field other than the replay's
   // synthetic clock and newly introduced metadata is included in the guard.
-  if (jsonEncode(normalized(controller.toSnapshot())) !=
-      jsonEncode(normalized(saved))) {
+  if (jsonEncode(normalized(rolledBack(position))) != savedState &&
+      jsonEncode(normalized(rolledBack(_withoutTurnOpening(position)))) !=
+          savedState) {
     return null;
   }
   return ClassicHareegMatchSnapshot.fromJson({
     ...position.toJson(),
     'savedAt': saved.savedAt.toIso8601String(),
     'fiftyWindowOpenedAt': saved.fiftyWindowOpenedAt?.toIso8601String(),
+  });
+}
+
+/// [position] as the rollback before HT-73 saw it: an opening completed this
+/// turn was already permanent, so a save kept it on the table and only rolled
+/// back the plays after it. Legacy saves were written that way.
+ClassicHareegMatchSnapshot _withoutTurnOpening(
+  ClassicHareegMatchSnapshot position,
+) {
+  final json = position.toJson();
+  final journal = json['turnJournal'];
+  if (journal is! Map<String, Object?> || !journal.containsKey('turnOpening')) {
+    return position;
+  }
+  return ClassicHareegMatchSnapshot.fromJson({
+    ...json,
+    'turnJournal': {...journal}..remove('turnOpening'),
   });
 }
