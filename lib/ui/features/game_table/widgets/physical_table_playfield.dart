@@ -12,6 +12,8 @@ import '../../../../l10n/app_strings.dart';
 import '../../../core/cards/card_theme.dart';
 import '../coach/coach_highlighting.dart';
 import '../table_flight_geometry.dart' show resolveStockPileRect;
+import '../table_meld_drop_resolver.dart';
+import '../table_view_scale.dart';
 import 'opponent_seat_rails.dart';
 import 'seat_plate.dart';
 import 'seat_meld_lane.dart';
@@ -81,6 +83,7 @@ class PhysicalTablePlayfield extends StatelessWidget {
     required this.activeSeats,
     this.southFlashCardId,
     this.coachHighlighting = CoachHighlighting.none,
+    this.onTapMeld,
     this.revealedHands = const <PlayerSeat, List<HareegCard>>{},
     this.onExpandRevealedHand,
     this.seatScores = const <PlayerSeat, int>{},
@@ -263,6 +266,9 @@ class PhysicalTablePlayfield extends StatelessWidget {
   /// south hand, the top discard (pickup), the stock (draw), and the table
   /// melds (cover). Defaults to [CoachHighlighting.none] (nothing rings).
   final CoachHighlighting coachHighlighting;
+
+  /// Tap-to-place on a meld; see [SeatMeldLane.onTapPlace].
+  final TableMeldTapPlaceHandler? onTapMeld;
 
   /// Opponent hands to render face up, keyed by seat.
   ///
@@ -482,6 +488,7 @@ class PhysicalTablePlayfield extends StatelessWidget {
           onAcceptMeld: onPlayCardOnMeld,
           canRetractMeld: canRetractMeld,
           onRetractMeld: onRetractMeld,
+          onTapPlace: onTapMeld,
           onCardLongPress: onCardLongPress,
           quarterTurns: quarterTurns,
           coachHighlighting: coachHighlighting,
@@ -491,7 +498,7 @@ class PhysicalTablePlayfield extends StatelessWidget {
         // ON the pile gets routed (the previous wide field rectangle was
         // hidden behind the pile's tap gesture detector and the drop
         // candidate never reached it).
-        return Stack(
+        final table = Stack(
           fit: StackFit.expand,
           clipBehavior: Clip.none,
           children: [
@@ -709,6 +716,14 @@ class PhysicalTablePlayfield extends StatelessWidget {
               ),
             ),
           ],
+        );
+        // Covers reach a meld from anywhere over it, even where another
+        // layer (south lane, hand band, controls) is painted on top.
+        return TableMeldDropResolver(
+          dragCardSize: handCardSize * TableViewScale.of(context),
+          canAccept: canPlayCardOnMeld,
+          onAccept: onPlayCardOnMeld,
+          child: table,
         );
       },
     );

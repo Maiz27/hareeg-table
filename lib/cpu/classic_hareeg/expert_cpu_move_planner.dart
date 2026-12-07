@@ -71,6 +71,7 @@ class ExpertCpuMovePlanner implements CpuMovePlanner {
   /// punishable seat is (the +3 may eliminate them).
   static bool holdsNormalFinishForFifty(CpuObservation observation) {
     if (observation.finishingPartition() == null ||
+        !fiftyReachableAfterHolding(observation) ||
         observation.stockCount < _fiftyHoldStockFloor ||
         handPipValue(observation.ownHand) <= _fiftyHoldHandValueFloor) {
       return false;
@@ -260,9 +261,11 @@ class _ExpertCpuPlanPolicy implements CpuPlanPolicy {
       return null;
     }
 
-    // A cover that empties the hand wins the round outright — never hold a
-    // finish, for a Fifty or anything else.
-    if (observation.ownHand.length == cardIds.length) {
+    // A cover that leaves one card is a finish: that card goes out as the
+    // final discard. Never hold a finish, for a Fifty or anything else — not
+    // even to keep a joker (a seat holding a lone joker plus one card goes
+    // out by laying the joker anywhere it fits and discarding the other).
+    if (coverSetsUpFinish(observation.ownHand, cover)) {
       return null;
     }
 
@@ -283,6 +286,7 @@ class _ExpertCpuPlanPolicy implements CpuPlanPolicy {
     if (observation.ownHasOpened() &&
         observation.ownHand.length <=
             ExpertCpuMovePlanner._fiftyHoldCoverHandMax &&
+        fiftyReachableAfterHolding(observation) &&
         observation.stockCount >= ExpertCpuMovePlanner._fiftyHoldStockFloor &&
         _remainingHandDevelops(observation.ownHand, card.id)) {
       return CoverHoldReason.fiftyDevelopment;

@@ -23,9 +23,10 @@ void main() {
 
       expect(TableMotion.fastCpuReadPause.inMilliseconds, greaterThan(0));
       expect(TableMotion.fastCpuActionGap.inMilliseconds, greaterThan(0));
+      // A CPU draw has to be seen travelling from the pile to the seat.
       expect(
         TableMotion.fastCpuFlight.inMilliseconds,
-        greaterThanOrEqualTo(140),
+        greaterThanOrEqualTo(300),
       );
       expect(fastCycle.inMilliseconds, greaterThanOrEqualTo(2200));
       expect(fastCycle, lessThan(normalCycle));

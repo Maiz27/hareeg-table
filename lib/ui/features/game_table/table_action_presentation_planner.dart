@@ -221,6 +221,19 @@ abstract final class ClassicHareegActionPresentationPlanner {
           targetMeldIndex: action.coverTarget!.meldIndex,
           allowFaceDownFallback: true,
         ),
+      // The replacing card flies onto the meld; the joker's trip back to the
+      // seat's hand plays once the swap has applied (see the table screen).
+      ClassicHareegActionKind.replaceJoker
+          when action.jokerReplacementTarget != null =>
+        TableActionFlightPlan(
+          source: TableActionFlightSource.handCard,
+          destination: TableActionFlightDestination.tableMeld,
+          seat: seat,
+          cardId: action.jokerReplacementTarget!.cardId,
+          targetSeat: action.jokerReplacementTarget!.targetSeat,
+          targetMeldIndex: action.jokerReplacementTarget!.meldIndex,
+          allowFaceDownFallback: true,
+        ),
       _ => null,
     };
   }

@@ -1192,12 +1192,19 @@ class ClassicHareegGameController {
     } else {
       _turnJournal.recordOpeningMelds(resolved.melds);
       if (eligibility.opensPlayer) {
+        final previousOpeningState = _openingState;
         _openingState = ClassicHareegOpeningRules.applyOpening(
           state: _openingState,
           seat: _currentSeat,
           melds: _turnJournal.openingMeldsView,
         );
-        _turnJournal.commitOpeningMelds();
+        _turnJournal.commitOpeningMelds(
+          previousOpeningState: previousOpeningState,
+          consumedPendingDiscard:
+              pending != null && uniqueIds.contains(pending.id)
+              ? pending
+              : null,
+        );
         _syncUnlockedBenchmarkWithTable();
       }
     }
@@ -1390,6 +1397,9 @@ class ClassicHareegGameController {
       _consumePendingDiscard();
       _turnJournal.clearConsumedPendingDiscard();
     }
+    // A swap can't be taken back, so neither can the plays it may have
+    // changed: everything played so far this turn becomes permanent.
+    _turnJournal.lockTablePlays();
     return const ApplyActionResult.success('Joker replaced.');
   }
 

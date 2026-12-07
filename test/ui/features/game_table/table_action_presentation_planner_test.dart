@@ -132,6 +132,27 @@ void main() {
       expect(plan.flight, isNull);
     });
 
+    test('cpu joker replacement flies the replacing card onto the meld', () {
+      const cardId = 'deck-3-seven-hearts';
+      final actionId = ClassicHareegActionIds.replaceJokerActionId(
+        targetSeat: PlayerSeat.north,
+        meldIndex: 1,
+        cardId: cardId,
+      );
+
+      final plan = ClassicHareegActionPresentationPlanner.forCpuAction(
+        seat: PlayerSeat.east,
+        actionId: actionId,
+      );
+
+      expect(plan.flight?.seat, PlayerSeat.east);
+      expect(plan.flight?.source, TableActionFlightSource.handCard);
+      expect(plan.flight?.destination, TableActionFlightDestination.tableMeld);
+      expect(plan.flight?.cardId, cardId);
+      expect(plan.flight?.targetSeat, PlayerSeat.north);
+      expect(plan.flight?.targetMeldIndex, 1);
+    });
+
     test('cpu cover flies hand card to the target meld with face-down fallback', () {
       const firstCardId = 'deck-3-seven-hearts';
       final coverAction = ClassicHareegActionIds.placeCoverActionId(

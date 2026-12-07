@@ -546,6 +546,60 @@ void main() {
     });
   });
 
+  test('a Fifty needs three kept cards, or two with a chain starter', () {
+    // The taken card is never a cover (a cover cannot be discarded) and the
+    // finish ends on a final discard. Two kept cards only work when one goes
+    // on the table first and the taken card covers next to it: a joker, or a
+    // cover the seat kept (owner example: keep 9♣ beside a 6-7-8♣ run and
+    // 4♥, take a discarded 10♣, cover 9♣ then 10♣, throw 4♥). One never.
+    expect(fiftyReachableWith(3, holdsChainStarter: false), isTrue);
+    expect(fiftyReachableWith(2, holdsChainStarter: true), isTrue);
+    expect(fiftyReachableWith(2, holdsChainStarter: false), isFalse);
+    expect(fiftyReachableWith(1, holdsChainStarter: true), isFalse);
+
+    final clubRun = [
+      card(CardRank.six, CardSuit.clubs),
+      card(CardRank.seven, CardSuit.clubs),
+      card(CardRank.eight, CardSuit.clubs),
+    ];
+    _FakeCpuObservation holding(List<HareegCard> hand) => _FakeCpuObservation(
+      legalActionIds: const [],
+      ownHand: hand,
+      stockCount: 20,
+      openingState: opened(),
+      tableMelds: {
+        PlayerSeat.west: [PlacedMeld.fromCards(clubRun)],
+      },
+    );
+    final joker = HareegCard.joker(deckIndex: 90, jokerIndex: 0);
+    final nineClubs = card(CardRank.nine, CardSuit.clubs);
+    final fourHearts = card(CardRank.four, CardSuit.hearts);
+    final twoHearts = card(CardRank.two, CardSuit.hearts);
+    final kingSpades = card(CardRank.king, CardSuit.spades);
+
+    // Holding means discarding one card now, so these are the hands of three
+    // the seat has mid-turn, keeping two.
+    expect(
+      fiftyReachableAfterHolding(holding([nineClubs, fourHearts, twoHearts])),
+      isTrue,
+      reason: 'keeps the 9♣ cover beside 4♥ or 2♥',
+    );
+    expect(
+      fiftyReachableAfterHolding(holding([joker, fourHearts, twoHearts])),
+      isTrue,
+    );
+    expect(
+      fiftyReachableAfterHolding(holding([kingSpades, fourHearts, twoHearts])),
+      isFalse,
+      reason: 'two plain cards left, nothing to lay first',
+    );
+    expect(
+      fiftyReachableAfterHolding(holding([joker, nineClubs])),
+      isFalse,
+      reason: 'one card left',
+    );
+  });
+
   group('Expert cover posture (endgame Fifty-hold)', () {
     final westRun = [
       card(CardRank.seven, CardSuit.spades),
@@ -613,15 +667,84 @@ void main() {
       expect(_choose(CpuDifficulty.expert, observation), coverAction);
     });
 
+    test(
+      'goes out with a lone joker: lays it anywhere, discards the other',
+      () {
+        // Playtest report (round 1, East at entries 18 and 26): holding a joker
+        // and one other card, the joker cover leaves one card for the final
+        // discard, so it is a finish. The joker guard held it twice and the
+        // seat discarded instead, passing up the round.
+        final joker = HareegCard.joker(deckIndex: 90, jokerIndex: 0);
+        final kingHearts = card(CardRank.king, CardSuit.hearts);
+        final coverAction = ClassicHareegActionIds.placeCoverActionId(
+          targetSeat: PlayerSeat.west,
+          meldIndex: 0,
+          cardIds: [joker.id],
+        );
+        final observation = _FakeCpuObservation(
+          legalActionIds: [coverAction, discardAction(kingHearts)],
+          ownHand: [joker, kingHearts],
+          stockCount: 20,
+          openingState: opened(),
+          tableMelds: {
+            PlayerSeat.west: [PlacedMeld.fromCards(westRun)],
+          },
+        );
+
+        for (final tier in CpuDifficulty.values) {
+          expect(_choose(tier, observation), coverAction, reason: tier.name);
+        }
+        expect(
+          ExpertCpuMovePlanner.coverHoldReasonFor(
+            observation,
+            CpuLegalAction(
+              actionId: coverAction,
+              descriptor: ClassicHareegActionIds.describe(coverAction),
+            ),
+          ),
+          isNull,
+        );
+      },
+    );
+
+    test(
+      'goes out by covering beside a joker it keeps as the final discard',
+      () {
+        // Joker plus a card that fits a meld: covering with the card leaves the
+        // joker, which may go out as the final discard. The Fifty-development
+        // hold read the lone joker as a "developing" hand and held the cover.
+        final joker = HareegCard.joker(deckIndex: 90, jokerIndex: 0);
+        final tenSpades = card(CardRank.ten, CardSuit.spades);
+        final coverAction = ClassicHareegActionIds.placeCoverActionId(
+          targetSeat: PlayerSeat.west,
+          meldIndex: 0,
+          cardIds: [tenSpades.id],
+        );
+        final observation = _FakeCpuObservation(
+          legalActionIds: [coverAction, discardAction(tenSpades)],
+          ownHand: [joker, tenSpades],
+          stockCount: 20,
+          openingState: opened(),
+          tableMelds: {
+            PlayerSeat.west: [PlacedMeld.fromCards(westRun)],
+          },
+        );
+
+        expect(_choose(CpuDifficulty.expert, observation), coverAction);
+      },
+    );
+
     test('holds a non-finishing cover for a Fifty while the hand develops', () {
       // Issue C: opened, few cards, deep stock, a developing pair. The cover
       // extends the seat's OWN set (not a run end, so only the new Fifty-hold
       // posture — never the legacy own-run-end hold — can cause the hold).
       // Covering sheds an extra card and kills the Fifty; Expert instead holds
-      // the cover and discards the loose 5, keeping the 9-pair to draw a Fifty.
+      // the cover and discards a loose card, keeping three cards (the 9-pair
+      // and one more) so a Fifty is still reachable.
       final fiveSpades = card(CardRank.five, CardSuit.spades);
       final nineHearts = card(CardRank.nine, CardSuit.hearts);
       final nineDiamonds = card(CardRank.nine, CardSuit.diamonds);
+      final twoClubs = card(CardRank.two, CardSuit.clubs);
       final ownFiveSet = [
         card(CardRank.five, CardSuit.hearts),
         card(CardRank.five, CardSuit.clubs),
@@ -638,8 +761,9 @@ void main() {
           discardAction(fiveSpades),
           discardAction(nineHearts),
           discardAction(nineDiamonds),
+          discardAction(twoClubs),
         ],
-        ownHand: [fiveSpades, nineHearts, nineDiamonds],
+        ownHand: [fiveSpades, nineHearts, nineDiamonds, twoClubs],
         stockCount: 40,
         openingState: opened(),
         tableMelds: {
@@ -647,11 +771,11 @@ void main() {
         },
       );
 
-      // Holds the cover (does not play it) and sheds the loose 5, not a 9.
-      expect(
-        _choose(CpuDifficulty.expert, observation),
-        discardAction(fiveSpades),
-      );
+      // Holds the cover (does not play it) and sheds a loose card, not a 9.
+      final held = _choose(CpuDifficulty.expert, observation);
+      expect(held, isNot(coverAction));
+      expect(held, isNot(discardAction(nineHearts)));
+      expect(held, isNot(discardAction(nineDiamonds)));
     });
 
     test('a held cover does not blind the seat to other playable covers', () {
@@ -712,6 +836,8 @@ void main() {
       // cover to keep developing the run.
       final aceSpades = card(CardRank.ace, CardSuit.spades);
       final loose = card(CardRank.four, CardSuit.hearts);
+      // A third card, so the cover is not a finish (that is never held).
+      final looseToo = card(CardRank.nine, CardSuit.clubs);
       final ownRun = [
         card(CardRank.ten, CardSuit.spades),
         card(CardRank.jack, CardSuit.spades),
@@ -725,7 +851,7 @@ void main() {
       );
       final observation = _FakeCpuObservation(
         legalActionIds: [coverAction, discardAction(aceSpades)],
-        ownHand: [aceSpades, loose],
+        ownHand: [aceSpades, loose, looseToo],
         stockCount: 40,
         openingState: opened(),
         tableMelds: {

@@ -216,6 +216,7 @@ class SouthSideControls extends StatelessWidget {
             message: context.strings.takeBackMelds,
             child: _IconTablePill(
               icon: Icons.undo_rounded,
+              label: context.strings.undoTablePlays,
               compact: compact,
               onTap: onReturnOpeningMelds,
             ),
@@ -263,11 +264,16 @@ class _TablePill extends StatelessWidget {
 class _IconTablePill extends StatelessWidget {
   const _IconTablePill({
     required this.icon,
+    required this.label,
     required this.compact,
     required this.onTap,
   });
 
   final IconData icon;
+
+  /// Visible caption beside the icon; a tooltip alone is undiscoverable on
+  /// touch screens.
+  final String label;
   final bool compact;
   final VoidCallback onTap;
 
@@ -280,7 +286,24 @@ class _IconTablePill extends StatelessWidget {
         onTap: onTap,
         child: _TablePill(
           compact: compact,
-          child: Icon(icon, size: compact ? 16 : 18),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: compact ? 15 : 17),
+                const SizedBox(width: 3),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: compact ? 11 : 12,
+                    fontWeight: FontWeight.w800,
+                    height: 1,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -62,6 +62,9 @@ class AppStrings {
   String get discard => _v('discard');
   String get drawStock => _v('drawStock');
   String get takeBackMelds => _v('takeBackMelds');
+
+  /// Short label on the take-back pill beside the hand.
+  String get undoTablePlays => _v('undoTablePlays');
   String get settingsTitle => _v('settingsTitle');
   String get helpTitle => _v('helpTitle');
   String get helpIntro => _v('helpIntro');
@@ -1554,6 +1557,15 @@ class AppStrings {
         : '${seatLabel(seat)} declared joker as $name.';
   }
 
+  /// Note shown when a CPU seat picks up the top discard. [identity] is null
+  /// for a joker.
+  String seatTookDiscard(PlayerSeat seat, CardIdentity? identity) {
+    final name = identity == null ? joker : cardName(identity);
+    return isRtl
+        ? '${seatLabel(seat)} أخذ $name من الأرض.'
+        : '${seatLabel(seat)} took the $name from the discard.';
+  }
+
   String youDeclaredJoker(CardIdentity identity) {
     final name = cardName(identity);
     return isRtl ? 'أعلنت الجوكر كـ $name.' : 'You declared joker as $name.';
@@ -1642,6 +1654,23 @@ class AppStrings {
   String eliminatedInRound(int round) {
     return isRtl ? 'خرج في الجولة $round' : 'Eliminated in round $round';
   }
+
+  /// Heading of the end-of-match round-by-round table.
+  String get roundByRound => isRtl ? 'جولة بجولة' : 'Round by round';
+
+  /// Round column header and round labels in the breakdown.
+  String roundShort(int round) => isRtl ? 'ج$round' : 'R$round';
+
+  /// Totals row of the breakdown.
+  String get matchTotal => isRtl ? 'المجموع' : 'Total';
+
+  /// Marker for a drawn round in the breakdown.
+  String get roundDrawShort => isRtl ? 'تعادل' : 'Draw';
+
+  /// Note when a resumed older save carries no records for its first rounds.
+  String earlierRoundsNotRecorded(int firstRecorded) => isRtl
+      ? 'الجولات قبل الجولة $firstRecorded لم تُسجَّل.'
+      : 'Rounds before round $firstRecorded were not recorded.';
 
   String roundsPlayed(int rounds) {
     if (isRtl) {
@@ -1837,6 +1866,7 @@ const _englishValues = {
   'discard': 'Discard',
   'drawStock': 'Draw Stock',
   'takeBackMelds': 'Take Back Melds',
+  'undoTablePlays': 'Undo',
   'settingsTitle': 'Settings',
   'helpTitle': 'Classic Hareeg rules',
   'helpIntro':
@@ -2608,6 +2638,7 @@ const _arabicValues = {
   'discard': 'ساحة الرمي',
   'drawStock': 'اسحب ورقة من الكومة',
   'takeBackMelds': 'استرجع أوراق الطاولة إلى يدك',
+  'undoTablePlays': 'تراجع',
   'settingsTitle': 'الإعدادات',
   'helpTitle': 'القوانين والتعليم',
   'helpIntro':

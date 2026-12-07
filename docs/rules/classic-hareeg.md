@@ -149,7 +149,9 @@ Fifty is a timed claim by the immediate next player after a discard.
 
 - Only the immediate next player may claim Fifty.
 - The discarded card must be used as part of a legal finishing sequence.
-- It may be used in hand melds, table covers, or chained covers.
+- A card that is a cover cannot be discarded normally, so the claimed discard is never a cover when it is taken. It is used in a meld with cards from the claimant's hand, or as a chained cover that the claimant's own plays this turn open up (for example, a joker laid as a cover lets the discard cover next to it).
+- The finish still ends on a final discard, so a Fifty needs at least three cards in hand, or two when one of them can go on the table first and open a chain: a joker, or a cover the player kept. For example, holding 9C (a cover on a 6C-7C-8C run) and 4H, a discarded 10C makes a Fifty: cover 9C, cover 10C beside it, discard 4H. One card in hand can never make a Fifty.
+- A player may keep a cover in hand instead of laying it (for a run they are building, or as a Fifty chain starter); they just cannot discard it.
 - The discarded card does not need to be immediately playable as the first action, as long as the full finishing sequence is legal.
 - Default timer: 4 seconds.
 - Custom timer range: 2-6 seconds.

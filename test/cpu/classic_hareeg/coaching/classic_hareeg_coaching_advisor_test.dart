@@ -1031,16 +1031,18 @@ void main() {
     );
 
     test('holds for a Fifty rather than covering away a card (Issue C)', () {
-      // Opened, 3 cards, deep stock, a developing diamond run (8♦-10♦). 10♠
+      // Opened, 4 cards, deep stock, a developing diamond run (8♦-10♦). 10♠
       // could cover north's spade run, but covering sheds a card and kills the
-      // Fifty, so the brain holds. The coach must NOT push the cover; it shows
-      // the brain's actual move (a discard) instead.
+      // Fifty, so the brain holds (holding still leaves three cards, enough
+      // for a Fifty). The coach must NOT push the cover; it shows the brain's
+      // actual move (a discard) instead.
       final eightDiamonds = _c(CardRank.eight, CardSuit.diamonds);
       final tenDiamonds = _c(CardRank.ten, CardSuit.diamonds);
       final tenSpades = _c(CardRank.ten, CardSuit.spades);
+      final twoClubs = _c(CardRank.two, CardSuit.clubs);
       final scenario = ClassicHareegScenario.deal(
         setup: _coachingSetup(),
-        southHand: [eightDiamonds, tenDiamonds, tenSpades],
+        southHand: [eightDiamonds, tenDiamonds, tenSpades, twoClubs],
         tableMelds: {
           PlayerSeat.north: [
             _meld([

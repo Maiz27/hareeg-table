@@ -24,6 +24,7 @@ import '../../../../domain/classic_hareeg/reporting/classic_hareeg_match_report.
 import '../../../../data/persistence/match_history_repository.dart';
 import '../../../../domain/classic_hareeg/history/match_history_outcomes.dart';
 import '../../../../domain/classic_hareeg/history/match_id.dart';
+import '../../../../domain/classic_hareeg/history/match_round_record.dart';
 import '../../../../domain/classic_hareeg/history/match_terminal_facts.dart';
 import '../../../../domain/classic_hareeg/reporting/match_recorder.dart';
 import '../../../../l10n/app_strings.dart';
@@ -308,6 +309,7 @@ class _GameTableScreenState extends State<GameTableScreen>
     isMounted: () => mounted,
   );
   final List<_CardFlight> _activeFlights = [];
+  _CpuJokerReturn? _pendingCpuJokerReturn;
   late final MeldFlightController _meldFlight;
   DealChoreography? _dealChoreography;
   bool _pendingDealBuild = false;
@@ -324,6 +326,10 @@ class _GameTableScreenState extends State<GameTableScreen>
   bool _archiveSaveFailed = false;
   bool _retryingArchive = false;
   final Map<PlayerSeat, int> _matchEliminatedRoundBySeat = {};
+
+  /// How each finished round of this match scored, for the end screen.
+  /// Travels with the checkpoint so a resumed match keeps its earlier rounds.
+  List<MatchRoundRecord> _matchRoundRecords = const [];
 
   /// Durable checkpoint for this match, carried across saves.
   MatchCheckpoint? _checkpoint;
@@ -452,6 +458,7 @@ class _GameTableScreenState extends State<GameTableScreen>
     if (resumed != null) {
       _checkpoint = resumed;
       _matchEliminatedRoundBySeat.addAll(resumed.eliminationRounds);
+      _matchRoundRecords = resumed.roundRecords;
       _coachWasEnabled = resumed.coachWasEnabled;
     }
     _controller = practice != null
@@ -1116,6 +1123,7 @@ class _GameTableScreenState extends State<GameTableScreen>
               onPlayCardOnTable: (card) => unawaited(_dropCardToTable(card)),
               onPlayCardOnMeld: (card, target) =>
                   unawaited(_dropCardToMeld(card, target)),
+              onTapMeld: _tapPlaceOnMeld,
               onRetractMeld: (owner, meldIndex) => unawaited(
                 _runHumanAction(
                   ClassicHareegActionIds.returnTablePlayActionId(
@@ -1571,6 +1579,7 @@ class _GameTableScreenState extends State<GameTableScreen>
                       result: _matchOverPresentation!.result,
                       progress: _matchOverPresentation!.progress,
                       roundsPlayed: _controller.roundNumber,
+                      roundRecords: _matchRoundRecords,
                       eliminatedRound: Map<PlayerSeat, int>.unmodifiable(
                         _matchEliminatedRoundBySeat,
                       ),
@@ -1702,6 +1711,28 @@ class _GameTableScreenState extends State<GameTableScreen>
     await _runTableInteraction(
       _tableInteraction(null).resolveMeldDropTarget(card, target),
     );
+  }
+
+  /// Tap-to-place: with card(s) selected in the hand, tapping a meld plays
+  /// them there (cover or joker replacement) when that is legal, the same
+  /// move a drag onto the meld makes. Returns false so the tap zooms the meld
+  /// when nothing is selected or the selection does not fit.
+  bool _tapPlaceOnMeld(PlayerSeat owner, int meldIndex) {
+    if (!_canAcceptHumanInput) return false;
+    final hand = _southHandInteraction();
+    if (!hand.hasSelection) return false;
+    final firstId = hand.selectedCardIds.first;
+    final card = hand.orderedCards.where((c) => c.id == firstId).firstOrNull;
+    if (card == null) return false;
+    final resolution = _tableInteraction(hand).resolveMeldDropTarget(
+      card,
+      TableMeldDropTarget(owner: owner, meldIndex: meldIndex),
+    );
+    final actionId = resolution.actionId;
+    if (actionId == null) return false;
+    // A tap has no drag, so let the card fly from the hand to the meld.
+    unawaited(_runHumanAction(actionId));
+    return true;
   }
 
   Future<void> _runTableInteraction(
@@ -1872,6 +1903,78 @@ class _GameTableScreenState extends State<GameTableScreen>
     _cues.withdrawFeedbackIf(_jokerCueMessage(cue));
   }
 
+  /// The joker a CPU replacement is about to take off a meld, captured
+  /// before the swap applies (the meld changes once it does).
+  _CpuJokerReturn? _cpuJokerReturnFor(
+    PlayerSeat seat,
+    ClassicHareegActionDescriptor descriptor,
+  ) {
+    final target = descriptor.jokerReplacementTarget;
+    if (descriptor.kind != ClassicHareegActionKind.replaceJoker ||
+        target == null) {
+      return null;
+    }
+    final replacement = _cardInHand(seat, target.cardId)?.identity;
+    final melds = _controller.tableMeldsFor(target.targetSeat);
+    if (replacement == null || target.meldIndex >= melds.length) return null;
+    final joker = melds[target.meldIndex].cards
+        .where(
+          (card) => card.isJoker && card.representedIdentity == replacement,
+        )
+        .firstOrNull;
+    if (joker == null) return null;
+    return (
+      seat: seat,
+      joker: joker,
+      meldSeat: target.targetSeat,
+      meldIndex: target.meldIndex,
+    );
+  }
+
+  /// Flies a joker a CPU just took off a meld back to that CPU's hand, so a
+  /// swap reads as "card on, joker off" instead of the joker vanishing.
+  Future<void> _playCpuJokerReturnFlight(_CpuJokerReturn jokerReturn) async {
+    if (!mounted) return;
+    final serial = _flightSerial + 1;
+    _flightSerial = serial;
+    final flight = _CardFlight(
+      serial: serial,
+      card: jokerReturn.joker.withoutRepresentation(),
+      begin: TableFlightAnchors.seatLane(jokerReturn.meldSeat),
+      beginMeldSlot: TableMeldFlightSlot(
+        seat: jokerReturn.meldSeat,
+        index: jokerReturn.meldIndex,
+        laneMeldCardCounts: [
+          for (final meld in _controller.tableMeldsFor(jokerReturn.meldSeat))
+            meld.cards.length,
+        ],
+      ),
+      end: TableFlightAnchors.seatHand(jokerReturn.seat),
+      endHandSlot: _lastHandSlotForSeat(jokerReturn.seat),
+      duration: _cpuFlightDuration,
+      curve: Curves.easeInOutCubic,
+    );
+    setState(() => _activeFlights.add(flight));
+    await Future<void>.delayed(_cpuFlightDuration);
+    if (!mounted) return;
+    setState(() => _activeFlights.remove(flight));
+  }
+
+  /// Names the card a CPU picked up from the discard pile on the feedback
+  /// line: a pickup tells the player what that seat is collecting, and the
+  /// card is gone from the pile a moment later.
+  void _announceCpuPickup(PlayerSeat seat, HareegCard card) {
+    final text = context.strings.seatTookDiscard(
+      seat,
+      card.isJoker ? null : card.identity,
+    );
+    _cues.replaceFeedback(
+      TableFeedbackMessage(text: text, isError: false),
+      // The long dwell error notes use: long enough to read the card name.
+      autoDismissAfter: _scaledDelay(_errorFeedbackDuration),
+    );
+  }
+
   /// Plays a stock→seat / discard→seat / seat→discard card-flight for a CPU
   /// action so the human can see which seat acted and where the card went.
   Future<void> _playFlightForCpuAction(PlayerSeat seat, String actionId) async {
@@ -1884,7 +1987,19 @@ class _GameTableScreenState extends State<GameTableScreen>
       seat: seat,
       actionId: actionId,
     );
-    final flight = _flightForPlan(plan.flight, duration: _cpuFlightDuration);
+    _pendingCpuJokerReturn = _cpuJokerReturnFor(seat, descriptor);
+    // Read before the flight: the pile changes once the action applies.
+    final takenDiscard = descriptor.kind == ClassicHareegActionKind.takeDiscard
+        ? _controller.topDiscard
+        : null;
+    final flight = _flightForPlan(
+      plan.flight,
+      duration: _cpuFlightDuration,
+      curve: Curves.easeInOutCubic,
+    );
+    if (takenDiscard != null) {
+      _announceCpuPickup(seat, takenDiscard);
+    }
     if (flight == null) {
       unawaited(_playSound(plan.sound));
       return;
@@ -2246,13 +2361,20 @@ class _GameTableScreenState extends State<GameTableScreen>
         ensureFiftyTicker: _ensureFiftyTicker,
         persistAndMaybeFinish: _persistAndMaybeFinish,
         postActionDwell: _postActionDwell,
-        onActionApplied: (decision, applyResult) => _notifySandboxAction(
-          seat: decision.seat,
-          isHuman: false,
-          actionId: decision.actionId,
-          succeeded: applyResult.isSuccess,
-          legalActionIds: decision.legalActionIds,
-        ),
+        onActionApplied: (decision, applyResult) {
+          final jokerReturn = _pendingCpuJokerReturn;
+          _pendingCpuJokerReturn = null;
+          if (jokerReturn != null && applyResult.isSuccess) {
+            unawaited(_playCpuJokerReturnFlight(jokerReturn));
+          }
+          _notifySandboxAction(
+            seat: decision.seat,
+            isHuman: false,
+            actionId: decision.actionId,
+            succeeded: applyResult.isSuccess,
+            legalActionIds: decision.legalActionIds,
+          );
+        },
       ),
     );
   }
@@ -2448,6 +2570,18 @@ class _GameTableScreenState extends State<GameTableScreen>
   /// and reaches no repository because it holds none.
   Future<bool> _persistAndMaybeFinish() async {
     final persistencePlan = _advanceProgression();
+    final finishedRound = persistencePlan?.roundResultPresentation;
+    if (finishedRound != null) {
+      _matchRoundRecords = withRoundRecord(
+        _matchRoundRecords,
+        MatchRoundRecord.fromScores(
+          round: _controller.roundNumber,
+          result: finishedRound.result,
+          previousScores: finishedRound.previousScores,
+          scores: finishedRound.progress.scores,
+        ),
+      );
+    }
     // Practice drives the table from a lesson script and has its own
     // completion overlay, so the round-result / next-round pipeline would
     // fight it. Replay review advances nothing by itself.
@@ -2697,6 +2831,7 @@ class _GameTableScreenState extends State<GameTableScreen>
           eliminationRounds: Map<PlayerSeat, int>.of(
             _matchEliminatedRoundBySeat,
           ),
+          roundRecords: _matchRoundRecords,
         )
         .withCoachEnabled(_coachWasEnabled);
     _checkpoint = updated;
@@ -2747,6 +2882,7 @@ class _GameTableScreenState extends State<GameTableScreen>
     final setup = _controller.setup;
     _stopCuesAndDeal();
     _matchEliminatedRoundBySeat.clear();
+    _matchRoundRecords = const [];
 
     // A rematch is a *new* match, so every match-lifetime fact has to go with
     // the old one. Carrying the id and checkpoint over would save the rematch

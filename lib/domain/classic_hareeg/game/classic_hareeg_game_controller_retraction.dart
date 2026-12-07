@@ -37,45 +37,18 @@ extension _TablePlayRetraction on ClassicHareegGameController {
       return ApplyActionResult.failure(plan.message);
     }
 
-    final stagedMelds = List<PlacedMeld>.of(plan.openingMelds);
+    final openingMelds = List<PlacedMeld>.of(plan.openingMelds);
     final turnMeldPlays = List<_TurnMeldPlay>.of(plan.meldPlays);
     final coverPlays = List<_TurnCoverPlay>.of(plan.coverPlays);
-    if (stagedMelds.isNotEmpty) {
-      final tableMelds = _tableMelds[_currentSeat] ?? <PlacedMeld>[];
-      for (final staged in stagedMelds.reversed) {
-        final index = tableMelds.lastIndexWhere((meld) {
-          return samePhysicalCards(meld.cards, staged.cards);
-        });
-        if (index != -1) {
-          tableMelds.removeAt(index);
-        }
-      }
-    }
-    if (turnMeldPlays.isNotEmpty) {
-      final tableMelds = _tableMelds[_currentSeat] ?? <PlacedMeld>[];
-      for (final play in turnMeldPlays.reversed) {
-        final index = tableMelds.lastIndexWhere((meld) {
-          return samePhysicalCards(meld.cards, play.meld.cards);
-        });
-        if (index != -1) {
-          tableMelds.removeAt(index);
-        }
-      }
-    }
+    final turnOpening = plan.turnOpening;
 
-    for (final meld in stagedMelds) {
-      _returnCardsToHand(meld.cards);
-      _turnJournal.removeFinishMeldMatching(meld);
-    }
-    for (final play in turnMeldPlays) {
-      _returnCardsToHand(play.meld.cards);
-      _turnJournal.removeFinishMeldMatching(play.meld);
-    }
-
-    HareegCard? restoredPending = _turnJournal.consumedPendingDiscard;
-    for (final play in turnMeldPlays.reversed) {
-      restoredPending = play.consumedPendingDiscard ?? restoredPending;
-    }
+    // Covers first, newest to oldest: their recorded indices still point at
+    // the melds they covered while every meld of the turn is on the table,
+    // and reverting them restores the meld cards the removals below match.
+    // A taken discard none of these plays used is still pending and stays
+    // so; otherwise the play that consumed it hands it back as pending.
+    HareegCard? restoredPending =
+        _pendingDiscard ?? _turnJournal.consumedPendingDiscard;
     for (final play in coverPlays.reversed) {
       final targetMelds = _tableMeldsAt(play.targetSeat, play.meldIndex);
       if (targetMelds != null) {
@@ -86,14 +59,49 @@ extension _TablePlayRetraction on ClassicHareegGameController {
       restoredPending = play.consumedPendingDiscard ?? restoredPending;
     }
 
+    final ownMelds = _tableMelds[_currentSeat] ?? <PlacedMeld>[];
+    for (final play in turnMeldPlays.reversed) {
+      final index = ownMelds.lastIndexWhere((meld) {
+        return samePhysicalCards(meld.cards, play.meld.cards);
+      });
+      if (index != -1) {
+        ownMelds.removeAt(index);
+      }
+      restoredPending = play.consumedPendingDiscard ?? restoredPending;
+    }
+    for (final meld in openingMelds.reversed) {
+      final index = ownMelds.lastIndexWhere((candidate) {
+        return samePhysicalCards(candidate.cards, meld.cards);
+      });
+      if (index != -1) {
+        ownMelds.removeAt(index);
+      }
+    }
+
+    for (final meld in openingMelds) {
+      _returnCardsToHand(meld.cards);
+      _turnJournal.removeFinishMeldMatching(meld);
+    }
+    for (final play in turnMeldPlays) {
+      _returnCardsToHand(play.meld.cards);
+      _turnJournal.removeFinishMeldMatching(play.meld);
+    }
     for (final play in coverPlays) {
       _returnCardsToHand(play.coverMeld.cards);
+    }
+
+    if (turnOpening != null) {
+      // Un-open: the seat goes back to the opening state it started the
+      // opening from, including the benchmark it would have set.
+      _openingState = turnOpening.previousOpeningState;
+      restoredPending = turnOpening.consumedPendingDiscard ?? restoredPending;
     }
 
     _turnJournal
       ..drainOpeningMelds()
       ..drainTurnMelds()
       ..drainCoverPlays()
+      ..clearTurnOpening()
       ..clearConsumedPendingDiscard();
     _syncUnlockedBenchmarkWithTable(allowLower: true);
     _pendingDiscard = restoredPending;
@@ -118,6 +126,8 @@ extension _TablePlayRetraction on ClassicHareegGameController {
         _applyReturnTurnMeld(target, plan.meldPlays.single),
       ClassicHareegTablePlayRetractionScenario.specificOpeningMeld =>
         _applyReturnOpeningMeld(target, plan.stagedOpeningIndex!),
+      ClassicHareegTablePlayRetractionScenario.turnOpening =>
+        _applyReturnOpeningMelds(),
       _ => ApplyActionResult.failure(plan.message),
     };
   }

@@ -44,7 +44,7 @@ engine must never see UI types and the UI never re-derives rule behavior.
 | `blocksIllegalMoves` | `bool` | coaching/standard `true`, strict/table `false`. |
 | `mistakePenaltyPoints` | `int` | 0, 0, 3, 17. |
 | `removesPlayerOnMistake` | `bool` | only `table`. |
-| `allowsTablePlayRetraction` | `bool` | true except for `table`. |
+| `allowsTablePlayRetraction` | `bool` | true except for `table`. Covers this turn's melds, covers, and an opening completed this turn: taking back any meld of that opening un-opens the seat and returns every table play of the turn (the journal's `turnOpening` record). Staged openings that have not reached the requirement stay reversible on every tier. |
 | `fiftyClaimNeedsFinishProofForAdvertise` | `bool` | true only when `blocksIllegalMoves`. |
 | `cpuMistakesAllowed` | `bool` | **true only on `table`.** Revised in HT-27: Strict reverts mistakes (a CPU pursuing a mistake would re-loop), so the only tier where CPUs may incur penalties is Table. HT-36 added the runtime enforcement in `cpuActionIdsFor`. |
 
