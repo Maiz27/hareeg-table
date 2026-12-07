@@ -62,6 +62,9 @@ class AppStrings {
   String get discard => _v('discard');
   String get drawStock => _v('drawStock');
   String get takeBackMelds => _v('takeBackMelds');
+
+  /// Short label on the take-back pill beside the hand.
+  String get undoTablePlays => _v('undoTablePlays');
   String get settingsTitle => _v('settingsTitle');
   String get helpTitle => _v('helpTitle');
   String get helpIntro => _v('helpIntro');
@@ -1837,6 +1840,7 @@ const _englishValues = {
   'discard': 'Discard',
   'drawStock': 'Draw Stock',
   'takeBackMelds': 'Take Back Melds',
+  'undoTablePlays': 'Undo',
   'settingsTitle': 'Settings',
   'helpTitle': 'Classic Hareeg rules',
   'helpIntro':
@@ -2608,6 +2612,7 @@ const _arabicValues = {
   'discard': 'ساحة الرمي',
   'drawStock': 'اسحب ورقة من الكومة',
   'takeBackMelds': 'استرجع أوراق الطاولة إلى يدك',
+  'undoTablePlays': 'تراجع',
   'settingsTitle': 'الإعدادات',
   'helpTitle': 'القوانين والتعليم',
   'helpIntro':
