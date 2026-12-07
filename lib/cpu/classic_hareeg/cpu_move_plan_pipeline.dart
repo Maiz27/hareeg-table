@@ -435,20 +435,45 @@ bool coverSetsUpFinish(List<HareegCard> hand, CpuLegalAction cover) {
 }
 
 /// Whether a seat holding [cardsHeld] cards between turns could still finish
-/// on a Fifty. The claim must use the taken card and every held card but the
-/// final discard: three cards leave room for that, two only with a joker (the
-/// joker covers first and the taken card covers next to it), one never.
-bool fiftyReachableWith(int cardsHeld, {required bool holdsJoker}) {
-  return cardsHeld >= 3 || (cardsHeld == 2 && holdsJoker);
+/// on a Fifty. The taken card is never a cover (a cover cannot be discarded),
+/// and the finish must end on a final discard, so: three cards leave room for
+/// a meld with the taken card; two only with a chain starter, a joker or a
+/// kept cover that goes on the table first so the taken card covers next to
+/// it; one never.
+bool fiftyReachableWith(int cardsHeld, {required bool holdsChainStarter}) {
+  return cardsHeld >= 3 || (cardsHeld == 2 && holdsChainStarter);
 }
 
-/// [fiftyReachableWith] for a seat that holds [hand] now and will discard one
-/// card (never a joker, which only goes out as the final discard) to end the
-/// turn instead of finishing.
-bool fiftyReachableAfterHolding(List<HareegCard> hand) {
+/// [fiftyReachableWith] for [observation]'s seat, which holds its hand now and
+/// will discard one card to end the turn instead of finishing. That discard
+/// is never a joker or a cover (neither may be discarded normally), so a
+/// chain starter in hand is still there when the claim window opens.
+bool fiftyReachableAfterHolding(CpuObservation observation) {
+  final hand = observation.ownHand;
   return fiftyReachableWith(
     hand.length - 1,
-    holdsJoker: hand.any((card) => card.isJoker),
+    holdsChainStarter: holdsFiftyChainStarter(observation),
+  );
+}
+
+/// Whether [observation]'s seat holds a card it could lay first to open a
+/// chained cover for a taken discard: a joker, or a card that is a cover on
+/// the table right now. Only an opened seat can lay covers.
+bool holdsFiftyChainStarter(CpuObservation observation) {
+  if (!observation.ownHasOpened()) {
+    return false;
+  }
+  final tableMelds = [
+    for (final melds in observation.tableMelds.values)
+      for (final meld in melds) meld.cards,
+  ];
+  return observation.ownHand.any(
+    (card) =>
+        card.isJoker ||
+        ClassicHareegCoverRules.isAnyCover(
+          tableMelds: tableMelds,
+          candidate: card,
+        ),
   );
 }
 

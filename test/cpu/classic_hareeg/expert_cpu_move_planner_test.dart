@@ -546,21 +546,58 @@ void main() {
     });
   });
 
-  test('a Fifty needs three held cards, or two with a joker, never one', () {
-    // Between turns the seat must use the taken card and every held card
-    // but the final discard: with two plain cards or one card there is no
-    // Fifty to wait for, so holding a finish for one only gives the round away.
-    expect(fiftyReachableWith(3, holdsJoker: false), isTrue);
-    expect(fiftyReachableWith(2, holdsJoker: true), isTrue);
-    expect(fiftyReachableWith(2, holdsJoker: false), isFalse);
-    expect(fiftyReachableWith(1, holdsJoker: true), isFalse);
-    // Now holding joker + 2 (it discards a plain card, keeps the joker).
+  test('a Fifty needs three kept cards, or two with a chain starter', () {
+    // The taken card is never a cover (a cover cannot be discarded) and the
+    // finish ends on a final discard. Two kept cards only work when one goes
+    // on the table first and the taken card covers next to it: a joker, or a
+    // cover the seat kept (owner example: keep 9♣ beside a 6-7-8♣ run and
+    // 4♥, take a discarded 10♣, cover 9♣ then 10♣, throw 4♥). One never.
+    expect(fiftyReachableWith(3, holdsChainStarter: false), isTrue);
+    expect(fiftyReachableWith(2, holdsChainStarter: true), isTrue);
+    expect(fiftyReachableWith(2, holdsChainStarter: false), isFalse);
+    expect(fiftyReachableWith(1, holdsChainStarter: true), isFalse);
+
+    final clubRun = [
+      card(CardRank.six, CardSuit.clubs),
+      card(CardRank.seven, CardSuit.clubs),
+      card(CardRank.eight, CardSuit.clubs),
+    ];
+    _FakeCpuObservation holding(List<HareegCard> hand) => _FakeCpuObservation(
+      legalActionIds: const [],
+      ownHand: hand,
+      stockCount: 20,
+      openingState: opened(),
+      tableMelds: {
+        PlayerSeat.west: [PlacedMeld.fromCards(clubRun)],
+      },
+    );
     final joker = HareegCard.joker(deckIndex: 90, jokerIndex: 0);
+    final nineClubs = card(CardRank.nine, CardSuit.clubs);
+    final fourHearts = card(CardRank.four, CardSuit.hearts);
     final twoHearts = card(CardRank.two, CardSuit.hearts);
-    final fiveClubs = card(CardRank.five, CardSuit.clubs);
-    expect(fiftyReachableAfterHolding([joker, twoHearts, fiveClubs]), isTrue);
-    expect(fiftyReachableAfterHolding([joker, twoHearts]), isFalse);
-    expect(fiftyReachableAfterHolding([twoHearts, fiveClubs]), isFalse);
+    final kingSpades = card(CardRank.king, CardSuit.spades);
+
+    // Holding means discarding one card now, so these are the hands of three
+    // the seat has mid-turn, keeping two.
+    expect(
+      fiftyReachableAfterHolding(holding([nineClubs, fourHearts, twoHearts])),
+      isTrue,
+      reason: 'keeps the 9♣ cover beside 4♥ or 2♥',
+    );
+    expect(
+      fiftyReachableAfterHolding(holding([joker, fourHearts, twoHearts])),
+      isTrue,
+    );
+    expect(
+      fiftyReachableAfterHolding(holding([kingSpades, fourHearts, twoHearts])),
+      isFalse,
+      reason: 'two plain cards left, nothing to lay first',
+    );
+    expect(
+      fiftyReachableAfterHolding(holding([joker, nineClubs])),
+      isFalse,
+      reason: 'one card left',
+    );
   });
 
   group('Expert cover posture (endgame Fifty-hold)', () {
@@ -739,24 +776,6 @@ void main() {
       expect(held, isNot(coverAction));
       expect(held, isNot(discardAction(nineHearts)));
       expect(held, isNot(discardAction(nineDiamonds)));
-
-      // Three cards only: holding leaves two plain cards, and no Fifty can be
-      // made from those, so there is nothing to wait for — shed the cover.
-      final shortHand = _FakeCpuObservation(
-        legalActionIds: [
-          coverAction,
-          discardAction(fiveSpades),
-          discardAction(nineHearts),
-          discardAction(nineDiamonds),
-        ],
-        ownHand: [fiveSpades, nineHearts, nineDiamonds],
-        stockCount: 40,
-        openingState: opened(),
-        tableMelds: {
-          PlayerSeat.east: [PlacedMeld.fromCards(ownFiveSet)],
-        },
-      );
-      expect(_choose(CpuDifficulty.expert, shortHand), coverAction);
     });
 
     test('a held cover does not blind the seat to other playable covers', () {

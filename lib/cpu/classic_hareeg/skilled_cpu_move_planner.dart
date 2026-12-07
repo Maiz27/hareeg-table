@@ -125,7 +125,7 @@ class _SkilledCpuPlanPolicy implements CpuPlanPolicy {
   @override
   bool shouldHoldNormalFinishForFifty(CpuObservation observation) {
     if (_nearElimination(observation) ||
-        !fiftyReachableAfterHolding(observation.ownHand) ||
+        !fiftyReachableAfterHolding(observation) ||
         observation.stockCount < SkilledCpuMovePlanner._fiftyHoldStockFloor ||
         handPipValue(observation.ownHand) <=
             SkilledCpuMovePlanner._fiftyHoldHandValueFloor ||
