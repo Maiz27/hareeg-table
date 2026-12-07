@@ -45,7 +45,10 @@ extension _TablePlayRetraction on ClassicHareegGameController {
     // Covers first, newest to oldest: their recorded indices still point at
     // the melds they covered while every meld of the turn is on the table,
     // and reverting them restores the meld cards the removals below match.
-    HareegCard? restoredPending = _turnJournal.consumedPendingDiscard;
+    // A taken discard none of these plays used is still pending and stays
+    // so; otherwise the play that consumed it hands it back as pending.
+    HareegCard? restoredPending =
+        _pendingDiscard ?? _turnJournal.consumedPendingDiscard;
     for (final play in coverPlays.reversed) {
       final targetMelds = _tableMeldsAt(play.targetSeat, play.meldIndex);
       if (targetMelds != null) {
