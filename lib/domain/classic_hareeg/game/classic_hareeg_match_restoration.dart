@@ -63,6 +63,11 @@ abstract final class ClassicHareegMatchRestoration {
           entry.key: List<HareegCard>.of(entry.value),
       },
       seed: snapshot.seed,
+      // A save from before match seeds were kept still knows it on its first
+      // round, where the round seed is the match seed.
+      matchSeed:
+          snapshot.matchSeed ??
+          (snapshot.roundNumber == 1 ? snapshot.seed : null),
       stock: List<HareegCard>.of(snapshot.stock),
       discardPile: List<HareegCard>.of(snapshot.discardPile),
       tableMelds: {
@@ -185,6 +190,7 @@ class ClassicHareegRestoredMatchState {
     required this.turnSource,
     DiscardHistory? discardHistory,
     this.turnJournal,
+    this.matchSeed,
     this.roundSeedAlgorithm = RoundSeedAlgorithm.exact32,
     this.pendingDiscard,
     this.previousDiscardSeat,
@@ -212,6 +218,9 @@ class ClassicHareegRestoredMatchState {
 
   /// Seed used to shuffle the restored round, when known.
   final int? seed;
+
+  /// Seed the match's first round was dealt with, when known.
+  final int? matchSeed;
 
   /// Detached live stock.
   final List<HareegCard> stock;

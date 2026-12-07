@@ -131,6 +131,7 @@ ClassicHareegMatchSnapshot decodeMatchSnapshotV1(Map<String, Object?> json) {
               )),
     hands: hands,
     seed: asJsonInt(json['seed']),
+    matchSeed: asJsonInt(json['matchSeed']),
     stock: _cardsFromJson(stockJson),
     discardPile: _cardsFromJson(discardJson),
     tableMelds: _tableMeldsFromJson(tableMeldsJson),
@@ -218,6 +219,7 @@ Map<String, Object?> encodeMatchSnapshotV1(
     },
     'setup': snapshot.setup.toJson(),
     'seed': snapshot.seed,
+    if (snapshot.matchSeed != null) 'matchSeed': snapshot.matchSeed,
     'hands': {
       for (final entry in snapshot.hands.entries)
         entry.key.name: entry.value.map((card) => card.toJson()).toList(),

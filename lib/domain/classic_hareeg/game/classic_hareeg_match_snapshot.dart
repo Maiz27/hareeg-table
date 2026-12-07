@@ -42,6 +42,7 @@ class ClassicHareegMatchSnapshot {
     required this.turnPhase,
     required this.savedAt,
     this.seed,
+    this.matchSeed,
     this.tableMelds = const {},
     this.pendingDiscard,
     this.openingState,
@@ -96,6 +97,14 @@ class ClassicHareegMatchSnapshot {
   /// This is v1-additive. Older saves do not contain the seed, so reports for
   /// those restored matches include a null seed instead of inventing one.
   final int? seed;
+
+  /// Seed the match's first round was dealt with, carried into every later
+  /// round. Match-wide choices that must replay the same way (each CPU's
+  /// temperament) derive from it.
+  ///
+  /// This is v1-additive. Older saves do not contain it; restoring one on its
+  /// first round recovers it from [seed], otherwise it stays null.
+  final int? matchSeed;
 
   /// Exact-position discard attribution, including an intentionally absent one.
   /// [turnJournal] distinguishes exact saves from legacy geometric inference.
