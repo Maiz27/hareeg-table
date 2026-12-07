@@ -1469,6 +1469,157 @@ class AppStrings {
         : 'Represents $represented for melds, covers, and scoring.';
   }
 
+  /// Button on a setup choice that opens its side-by-side guide.
+  String get setupGuideButton => isRtl ? 'ما الفرق؟' : "What's the difference?";
+
+  /// Marks the option currently chosen in a setup guide.
+  String get setupGuideSelected => isRtl ? 'المختار' : 'Selected';
+
+  String get cpuDifficultyGuideTitle =>
+      isRtl ? 'مستويات المنافسين' : 'Opponent difficulty';
+
+  String get cpuDifficultyGuideIntro => isRtl
+      ? 'كل المنافسين يلعبون بالقوانين نفسها. ما يتغير هو ما ينتبهون له. اختر مستوى لتلعب ضده.'
+      : 'Every opponent plays by the same rules. What changes is how much '
+            'they notice. Tap a level to play against it.';
+
+  /// One-line summary of a [CpuDifficulty], shown under the choice and in
+  /// the guide.
+  String cpuDifficultyTagline(CpuDifficulty difficulty) {
+    if (isRtl) {
+      return switch (difficulty) {
+        CpuDifficulty.beginner => 'يتعلم اللعبة. يلعب أول حركة قانونية يراها.',
+        CpuDifficulty.casual =>
+          'لاعب مرتاح. يأخذ المجموعات الواضحة ونادرًا ما يقرأ يدك.',
+        CpuDifficulty.skilled =>
+          'لاعب متمكن. يتذكر الرميات الأخيرة ويتجنب تغذية خصومه.',
+        CpuDifficulty.expert =>
+          'لاعب حاد. يراقب ما تجمعه، ويحمي الجوكر، ويراهن على الخمسين.',
+      };
+    }
+    return switch (difficulty) {
+      CpuDifficulty.beginner =>
+        'Learning the game. Plays the first legal move it sees.',
+      CpuDifficulty.casual =>
+        'A relaxed player. Takes the obvious melds, rarely reads you.',
+      CpuDifficulty.skilled =>
+        'A solid player. Remembers recent discards and avoids feeding you.',
+      CpuDifficulty.expert =>
+        'A sharp player. Watches what you collect, guards jokers, bets on '
+            'Fifties.',
+    };
+  }
+
+  /// What a [CpuDifficulty] actually does differently, for the guide.
+  List<String> cpuDifficultyTraits(CpuDifficulty difficulty) {
+    if (isRtl) {
+      return switch (difficulty) {
+        CpuDifficulty.beginner => const [
+          'يسحب دائمًا من الكومة ولا يأخذ رميتك.',
+          'يفوّت قرابة نصف فرص الخمسين.',
+          'ينهي الجولة فور ما يستطيع.',
+        ],
+        CpuDifficulty.casual => const [
+          'يأخذ رميتك إذا صنعت له مجموعة.',
+          'يفوّت نحو ربع فرص الخمسين.',
+          'يلاحظ أحيانًا الأوراق التي نفدت.',
+        ],
+        CpuDifficulty.skilled => const [
+          'لا يرمي ما التقطه خصم للتو.',
+          'يفوّت فرصة خمسين واحدة من كل عشر.',
+          'يزن انتظار الخمسين، بحذر أكثر من الخبير.',
+        ],
+        CpuDifficulty.expert => const [
+          'لا يغذي اللاعب التالي بما يجمعه.',
+          'نادرًا ما يفوّت خمسين (3٪).',
+          'يزن انتظار الخمسين حسب طبعه: بعضهم جريء وبعضهم حذر.',
+        ],
+      };
+    }
+    return switch (difficulty) {
+      CpuDifficulty.beginner => const [
+        'Always draws from the stock, never takes your discard.',
+        'Misses almost half of its Fifty chances.',
+        'Goes out the moment it can.',
+      ],
+      CpuDifficulty.casual => const [
+        'Takes your discard when it makes a meld.',
+        'Misses about a quarter of its Fifty chances.',
+        'Sometimes notices which cards are dead.',
+      ],
+      CpuDifficulty.skilled => const [
+        'Won’t throw what an opponent just picked up.',
+        'Misses one Fifty chance in ten.',
+        'Weighs holding out for a Fifty, more carefully than Expert.',
+      ],
+      CpuDifficulty.expert => const [
+        'Won’t feed the next seat what it is collecting.',
+        'Almost never misses a Fifty (3%).',
+        'Weighs holding out for a Fifty by temperament: some opponents are '
+            'daring, some cautious.',
+      ],
+    };
+  }
+
+  String get tableStrictnessGuideTitle =>
+      isRtl ? 'صرامة الطاولة' : 'Table strictness';
+
+  String get tableStrictnessGuideIntro => isRtl
+      ? 'القوانين نفسها في كل مستوى. ما يتغير هو ماذا يحدث عند الخطأ. اختر مستوى لتلعب به.'
+      : 'The rules are the same at every tier. What changes is what happens '
+            'when someone makes a mistake. Tap a tier to play with it.';
+
+  /// What a [TableStrictness] tier does with mistakes, hints and the Fifty
+  /// button, for the guide.
+  List<String> tableStrictnessTraits(TableStrictness tier) {
+    if (isRtl) {
+      return switch (tier) {
+        TableStrictness.coaching => const [
+          'الأخطاء: تُمنع قبل أن تحدث.',
+          'التلميحات: المدرب يقترح حركتك ويشرح السبب.',
+          'زر الخمسين: يظهر فقط حين تكون الخمسين حقيقية.',
+        ],
+        TableStrictness.standard => const [
+          'الأخطاء: تُمنع قبل أن تحدث.',
+          'التلميحات: لا شيء.',
+          'زر الخمسين: يظهر فقط حين تكون الخمسين حقيقية.',
+        ],
+        TableStrictness.strict => const [
+          'الأخطاء: تمر وتكلف +3، وتبقى في الجولة.',
+          'التلميحات: لا شيء.',
+          'زر الخمسين: يظهر في كل نافذة، والادعاء الخاطئ يكلف +3.',
+        ],
+        TableStrictness.table => const [
+          'الأخطاء: تمر وتكلف +17، وتخرج من بقية الجولة.',
+          'التلميحات: لا شيء.',
+          'زر الخمسين: يظهر في كل نافذة، والادعاء الخاطئ يكلف +17.',
+        ],
+      };
+    }
+    return switch (tier) {
+      TableStrictness.coaching => const [
+        'Mistakes: blocked before they happen.',
+        'Hints: the coach suggests your move and says why.',
+        'Fifty button: shows only when a Fifty is real.',
+      ],
+      TableStrictness.standard => const [
+        'Mistakes: blocked before they happen.',
+        'Hints: none.',
+        'Fifty button: shows only when a Fifty is real.',
+      ],
+      TableStrictness.strict => const [
+        'Mistakes: allowed, and cost +3. You stay in the round.',
+        'Hints: none.',
+        'Fifty button: shows every window. A wrong claim costs +3.',
+      ],
+      TableStrictness.table => const [
+        'Mistakes: allowed, cost +17, and you sit out the rest of the round.',
+        'Hints: none.',
+        'Fifty button: shows every window. A wrong claim costs +17.',
+      ],
+    };
+  }
+
   String representedJokerGuided(String represented) {
     return isRtl
         ? 'يمثل $represented في المجموعات والتكميلات والتسجيل. عرض الذاكرة يكشفه لفترة قصيرة ثم يخفيه.'
