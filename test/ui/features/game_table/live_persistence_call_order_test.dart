@@ -73,10 +73,12 @@ bool _isTerminalSave(String e) => _isSave(e) && e.contains('terminal=true');
 bool _isAbandon(String e) => e.startsWith('match.abandonActiveMatch');
 bool _isArchive(String e) => e.startsWith('history.archiveCompletedMatch');
 bool _isArchiveFailure(String e) => _isArchive(e) && e.contains('failed');
-bool _isArchivePublished(String e) => _isArchive(e) && e.contains('-> published');
+bool _isArchivePublished(String e) =>
+    _isArchive(e) && e.contains('-> published');
 bool _isRecoveryPublished(String e) =>
     e.startsWith('history.recoverPendingArchive') && e.contains('-> published');
-bool _isSaveAtRound(String e, int round) => _isSave(e) && e.contains('round=$round,');
+bool _isSaveAtRound(String e, int round) =>
+    _isSave(e) && e.contains('round=$round,');
 
 /// Index of the first entry matching [test], or -1.
 int _indexWhere(List<String> trace, bool Function(String) test) {
@@ -121,8 +123,13 @@ String? _validateRoundCrossing(List<String> trace) {
   if (!trace.any((e) => _isSaveAtRound(e, 1))) {
     return 'expected a round-1 save before the crossing';
   }
-  if (!trace.any((e) => _isSaveAtRound(e, 2))) {
+  final crossed = _indexWhere(trace, (e) => _isSaveAtRound(e, 2));
+  if (crossed < 0) {
     return 'no round-2 save: the round never actually crossed';
+  }
+  if (trace.skip(crossed).any((e) => _isSaveAtRound(e, 1))) {
+    return 'a round-1 save landed after the round-2 save and would overwrite '
+        'the next-round checkpoint';
   }
   if (trace.any(_isArchive)) {
     return 'a continuing match must not archive';
@@ -131,7 +138,11 @@ String? _validateRoundCrossing(List<String> trace) {
 }
 
 String? _validateAbandon(List<String> trace) {
-  if (!trace.any(_isAbandon)) return 'expected abandonActiveMatch';
+  final abandoned = _indexWhere(trace, _isAbandon);
+  if (abandoned < 0) return 'expected abandonActiveMatch';
+  if (trace.skip(abandoned).any(_isSave)) {
+    return 'a save after the abandon would bring the match back as active';
+  }
   if (trace.any(_isArchive)) {
     return 'an abandoned match must never be archived';
   }
@@ -178,11 +189,23 @@ String? _validateArchiveRetry(List<String> trace) {
 
 final _scenarios = <_Scenario>[
   _Scenario('opening', _openingScenario, _validateOpening),
-  _Scenario('ordinary-action', _ordinaryActionScenario, _validateOrdinaryAction),
+  _Scenario(
+    'ordinary-action',
+    _ordinaryActionScenario,
+    _validateOrdinaryAction,
+  ),
   _Scenario('round-crossing', _roundCrossingScenario, _validateRoundCrossing),
   _Scenario('leave-abandon', _leaveAbandonScenario, _validateAbandon),
-  _Scenario('terminal-save-before-archive', _terminalScenario, _validateTerminal),
-  _Scenario('archive-failure-retry', _archiveFailureScenario, _validateArchiveRetry),
+  _Scenario(
+    'terminal-save-before-archive',
+    _terminalScenario,
+    _validateTerminal,
+  ),
+  _Scenario(
+    'archive-failure-retry',
+    _archiveFailureScenario,
+    _validateArchiveRetry,
+  ),
 ];
 
 // --- recording wrappers ---------------------------------------------------
@@ -268,7 +291,8 @@ String _outcomeLabel(MatchArchivePublishOutcome outcome) => switch (outcome) {
 /// private `_archiveLocked` (`match_history_repository.dart:513-537`), so the
 /// app makes exactly one public call to retry — `recoverPendingArchive` — and
 /// its *result* is the publication. Logging a second public
-/// `archiveCompletedMatch` would put a call in the oracle that no caller makes.
+/// `archiveCompletedMatch` would put a call in the trace that no caller makes,
+/// and `_validateArchiveRetry` would then check a retry production never runs.
 ///
 /// Archive and recovery entries are written after the call completes, because
 /// the outcome is part of the record; saves are written at invocation. The two
@@ -481,7 +505,10 @@ Future<List<String>> _openingScenario(WidgetTester t) => _drive(t, _snapshot());
 Future<List<String>> _ordinaryActionScenario(WidgetTester t) {
   return _drive(
     t,
-    _snapshot(southHand: _finishingHand, openingState: _opened(PlayerSeat.south)),
+    _snapshot(
+      southHand: _finishingHand,
+      openingState: _opened(PlayerSeat.south),
+    ),
     act: (tester) async {
       // One ordinary discard, without finishing: drop a single card on the
       // pile while three others remain in hand.
