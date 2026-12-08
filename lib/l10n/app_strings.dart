@@ -203,6 +203,9 @@ class AppStrings {
   String get normalMotion => _v('normalMotion');
   String get fastMotion => _v('fastMotion');
   String get reducedMotion => _v('reducedMotion');
+  String get normalMotionHint => _v('normalMotionHint');
+  String get fastMotionHint => _v('fastMotionHint');
+  String get reducedMotionHint => _v('reducedMotionHint');
   String get sandlineLounge => _v('sandlineLounge');
   String get darkFelt => _v('darkFelt');
   String get lightWood => _v('lightWood');
@@ -2306,6 +2309,10 @@ const _englishValues = {
   'normalMotion': 'Normal motion',
   'fastMotion': 'Fast motion',
   'reducedMotion': 'Reduced motion',
+  'normalMotionHint': 'Cards travel across the table at an easy pace.',
+  'fastMotionHint': 'Quicker card moves and shorter pauses between turns.',
+  'reducedMotionHint':
+      'Cards fade in where they land instead of travelling. Pauses stay normal.',
   'sandlineLounge': 'Sandline Lounge',
   'darkFelt': 'Dark felt',
   'lightWood': 'Light wood',
@@ -3054,11 +3061,15 @@ const _arabicValues = {
   'houseRules': 'قوانين البيت/الجلسة',
   'edit': 'تعديل الإعدادات',
   'normal': 'سرعة عادية',
-  'fast': 'سريع جداً',
-  'reduced': 'بدون حركات (توفير طاقة)',
+  'fast': 'سريع',
+  'reduced': 'حركة أقل',
   'normalMotion': 'حركة عادية طبيعية',
   'fastMotion': 'حركة متسارعة',
-  'reducedMotion': 'حركات مصغرة وموفرة',
+  'reducedMotion': 'حركة أقل',
+  'normalMotionHint': 'تنتقل الأوراق عبر الطاولة بإيقاع مريح.',
+  'fastMotionHint': 'حركة أسرع للأوراق وانتظار أقصر بين الأدوار.',
+  'reducedMotionHint':
+      'تظهر الأوراق في مكانها بدل أن تنتقل إليه، ويبقى الانتظار بين الأدوار عادياً.',
   'sandlineLounge': 'صالون الرمال',
   'darkFelt': 'مخمل داكن كلاسيكي',
   'lightWood': 'خشب مصقول فاتح',

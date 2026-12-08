@@ -12,6 +12,15 @@ String motionSpeedLabel(MotionSpeed speed, AppStrings strings) {
   };
 }
 
+/// One line on what a motion speed changes, shown under the picker.
+String motionSpeedHint(MotionSpeed speed, AppStrings strings) {
+  return switch (speed) {
+    MotionSpeed.normal => strings.normalMotionHint,
+    MotionSpeed.fast => strings.fastMotionHint,
+    MotionSpeed.reduced => strings.reducedMotionHint,
+  };
+}
+
 /// Localized name of an app language.
 String appLanguageLabel(AppLanguage language, AppStrings strings) {
   return switch (language) {
