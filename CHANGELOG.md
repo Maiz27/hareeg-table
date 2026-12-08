@@ -1,5 +1,53 @@
 # Changelog
 
+## [1.0.0-alpha.14](https://github.com/Maiz27/hareeg-table/compare/v1.0.0-alpha.13...v1.0.0-alpha.14) (2026-12-08)
+
+
+### Features
+
+* **coach:** state the odds behind a Fifty hold ([cc5d5ad](https://github.com/Maiz27/hareeg-table/commit/cc5d5ad28b2a2039e433a466cdc7d29b604a90a5))
+* **cpu:** weigh holding a finish for a Fifty by temperament ([f47758f](https://github.com/Maiz27/hareeg-table/commit/f47758fea84a1615bcd627ca3739557fbbbb542a))
+* **cpu:** weigh holding a finish for a Fifty by temperament ([01e1fcd](https://github.com/Maiz27/hareeg-table/commit/01e1fcd4be12231031de60fef872a0dcb43a29f0))
+* **match:** keep the match seed across rounds ([268accf](https://github.com/Maiz27/hareeg-table/commit/268accfc6a6fb609d6eb877b26d1ddc1741a826d))
+* **settings:** say what each motion speed does ([5e1348d](https://github.com/Maiz27/hareeg-table/commit/5e1348d440bd0ae40c203e2125ff2a484a20fd86))
+* **setup:** explain what each difficulty and strictness tier changes ([ff24a87](https://github.com/Maiz27/hareeg-table/commit/ff24a8700ab24fd40bb6401834b2648b365ece7a))
+* **table:** break the match down round by round at match over ([897a1c0](https://github.com/Maiz27/hareeg-table/commit/897a1c004efffa19bdf4079c7f797217eaee800d))
+* **table:** label the take-back pill ([fb46dc9](https://github.com/Maiz27/hareeg-table/commit/fb46dc9e0aad58fdb699e422245ea8691f2d0be2))
+* **table:** name the card a CPU picks up from the discard ([cc1c81e](https://github.com/Maiz27/hareeg-table/commit/cc1c81e34db189c000a4e15fe45d02f79cee4ff9))
+* **table:** show both cards of a CPU joker swap ([d292265](https://github.com/Maiz27/hareeg-table/commit/d2922657d8f89aa8a8e5d197da5b5e181ebb952b))
+* **table:** tap a selected card onto a meld to play it ([6876871](https://github.com/Maiz27/hareeg-table/commit/6876871f8c382cd30b190758d95ecde23c4879c4))
+
+
+### Bug Fixes
+
+* **coach:** teach the Fifty hold and long-run split as the CPU plays them ([d401398](https://github.com/Maiz27/hareeg-table/commit/d40139884ae3917c5d662a5625dc7d0a11bf641b))
+* **cpu:** count a kept cover as a Fifty chain starter ([01626fe](https://github.com/Maiz27/hareeg-table/commit/01626fe19fa6e5df54ba35e100b1626a0176b51a))
+* **cpu:** judge a Fifty hold against the table its plays leave ([d7d49e4](https://github.com/Maiz27/hareeg-table/commit/d7d49e4b140b32e3fa1133d154ef2a37a199734d))
+* **cpu:** keep a Fifty plan playable and cautious seats out of elimination ([3a1c10b](https://github.com/Maiz27/hareeg-table/commit/3a1c10bbb8af3ca118db3de12c63202202307cc9))
+* **cpu:** lay a long run split the way the CPU planned it ([811bd78](https://github.com/Maiz27/hareeg-table/commit/811bd78d89174ca37ab045001702a20ec60b924b))
+* **cpu:** let the live CPU weigh every cover ([d3fdee7](https://github.com/Maiz27/hareeg-table/commit/d3fdee7ea05b207fb03236d8dff45912b6bdd9d0))
+* **cpu:** never hold a cover that sets up the final discard ([c9b4848](https://github.com/Maiz27/hareeg-table/commit/c9b484843aa2d00b016b0b45b829022ca509826f))
+* **cpu:** search as deep for a discard's meld as the meld planner does ([e3c8a3c](https://github.com/Maiz27/hareeg-table/commit/e3c8a3c1793bee1114f9d27581e5c9246b4aee34))
+* **game:** keep an opening completed this turn reversible ([2e0c248](https://github.com/Maiz27/hareeg-table/commit/2e0c24899a4dc1cf1f8080a209bcf3b979a84d45))
+* **game:** keep an unused taken discard pending when taking back plays ([3cf1521](https://github.com/Maiz27/hareeg-table/commit/3cf152194f472abacca34da852ae09053ce63cdc))
+* **game:** lock the turn's table plays in on a joker swap ([092f329](https://github.com/Maiz27/hareeg-table/commit/092f329edf5751e2cbdf1b7b088b872228ab096b))
+* **history:** still recover legacy saves made after a same-turn opening ([16a077d](https://github.com/Maiz27/hareeg-table/commit/16a077d1e5784cd3686b1b016c14037bcd8167ab))
+* **history:** still recover round-1 saves from before match seeds ([7e656f4](https://github.com/Maiz27/hareeg-table/commit/7e656f4998b69b7be5ebc6e4faa27e4d21bc154f))
+* **motion:** keep fast readable and make reduced motion fade in place ([0496057](https://github.com/Maiz27/hareeg-table/commit/04960578116cfffc317320523bc5a92e1ff4ed86))
+* **motion:** keep reading times and fades true to reduced motion ([8e9866e](https://github.com/Maiz27/hareeg-table/commit/8e9866ea0d416d9acb8d4f84372056e7c76ee944))
+* **replay:** keep the match seed on every replay frame ([2182857](https://github.com/Maiz27/hareeg-table/commit/21828572c4a15528bbfa780c20da657682790d30))
+* **setup:** keep the guide button from crowding out the choice title ([4ee95e8](https://github.com/Maiz27/hareeg-table/commit/4ee95e8df1080e24dae52aa2436214fd073167c5))
+* **setup:** say Skilled and Expert avoid a fed discard only when they can ([e8a1380](https://github.com/Maiz27/hareeg-table/commit/e8a138041d184007207f303eeb9fdaab47a9c52c))
+* **setup:** say the CPU reads only the visible table ([d3f8e39](https://github.com/Maiz27/hareeg-table/commit/d3f8e39eb50306cb28ca93b78141a38fcc8ba7ed))
+* **table:** focus a tapped meld above the whole table ([34173ed](https://github.com/Maiz27/hareeg-table/commit/34173ed6971429da58db407d7e74dd058461ff9a))
+* **table:** ignore melds clipped out of view when resolving drops ([7f22e1e](https://github.com/Maiz27/hareeg-table/commit/7f22e1ee9aa264ab36ab0711fa64bc51439d3c87))
+* **table:** let CPU card flights travel visibly ([8f4f228](https://github.com/Maiz27/hareeg-table/commit/8f4f228e2f0f3ffe9a4268cf880b51a7cfbedd41))
+* **table:** list every legal cover on the action surface ([5315d6f](https://github.com/Maiz27/hareeg-table/commit/5315d6f6a693c57c9187b8db0a41ab2b15a5fe53))
+* **table:** opening take-back, visible CPU draws, meld focus ([4a03cf9](https://github.com/Maiz27/hareeg-table/commit/4a03cf95502dfda9d0719b0e33027383f143dfca))
+* **table:** stop a full hand that fits from scrolling ([f3a672d](https://github.com/Maiz27/hareeg-table/commit/f3a672deb6f6756bfa8fceea0e0b0291292ced6e))
+* **table:** stop a hand that fits from scrolling ([98f3390](https://github.com/Maiz27/hareeg-table/commit/98f3390dae99ad669561269ff83581fd5e45b05f))
+* **table:** take a cover dropped anywhere over a meld ([0e83a2d](https://github.com/Maiz27/hareeg-table/commit/0e83a2d895336e7c22ee090fc9988fd38178b888))
+
 ## [1.0.0-alpha.13](https://github.com/Maiz27/hareeg-table/compare/v1.0.0-alpha.12...v1.0.0-alpha.13) (2026-10-22)
 
 
