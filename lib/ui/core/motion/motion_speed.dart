@@ -3,22 +3,31 @@ import 'package:flutter/material.dart';
 /// Player-selectable motion speed used for table animations.
 ///
 /// `normal` runs at the durations listed in `docs/design/design-contract.md`.
-/// `fast` multiplies durations by 0.6. `reduced` drops to 0.35 and replaces
-/// easing curves with a linear ramp to honour vestibular-sensitivity needs.
+/// `fast` trims animations and the pauses between moves to three quarters:
+/// quicker, still readable. `reduced` is for players who motion bothers:
+/// cards fade in where they land instead of travelling, curves go linear,
+/// idle pulses stop, and the pauses between moves stay at normal length so
+/// every move can still be followed.
 enum MotionSpeed {
   /// Default speed.
-  normal(1.0),
+  normal(1.0, pace: 1.0),
 
   /// Quick-but-still-animated speed.
-  fast(0.6),
+  fast(0.75, pace: 0.75),
 
-  /// Reduced motion: very short tweens, linear curves, no idle pulses.
-  reduced(0.35);
+  /// Reduced motion: cards fade in place, linear curves, no idle pulses,
+  /// normal pacing.
+  reduced(0.6, pace: 1.0);
 
-  const MotionSpeed(this.multiplier);
+  const MotionSpeed(this.multiplier, {required this.pace});
 
-  /// Duration multiplier vs. the design-doc normal value.
+  /// Animation duration multiplier vs. the design-doc normal value. Reduced
+  /// motion's fades are shorter than the travel they replace.
   final double multiplier;
+
+  /// Multiplier for the pauses between moves (a CPU's read pause, the beat
+  /// after a meld), which give the player time to see each move.
+  final double pace;
 
   /// Restores the enum from its persisted name.
   static MotionSpeed fromName(String? name) {
@@ -55,9 +64,15 @@ class MotionSettings {
   /// Convenience flag.
   bool get reduced => effectiveSpeed == MotionSpeed.reduced;
 
-  /// Scales a base duration by the effective multiplier.
+  /// Scales an animation's base duration by the effective multiplier.
   Duration scale(Duration base) {
     final ms = (base.inMilliseconds * effectiveSpeed.multiplier).round();
+    return Duration(milliseconds: ms);
+  }
+
+  /// Scales a pause between moves by the effective pace.
+  Duration pace(Duration base) {
+    final ms = (base.inMilliseconds * effectiveSpeed.pace).round();
     return Duration(milliseconds: ms);
   }
 
@@ -75,6 +90,12 @@ class MotionSettings {
   @override
   int get hashCode => Object.hash(speed, osReducedMotion);
 }
+
+/// Opacity of a reduced-motion card that fades in where it lands, at
+/// animation progress [value] (0..1): fully shown by 40% so the card reads
+/// for the rest of the beat.
+double reducedMotionFadeIn(double value) =>
+    (value / 0.4).clamp(0.0, 1.0).toDouble();
 
 /// Inherited motion scope.
 ///
