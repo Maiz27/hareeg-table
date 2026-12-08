@@ -12,8 +12,17 @@ String motionSpeedLabel(MotionSpeed speed, AppStrings strings) {
   };
 }
 
-/// One line on what a motion speed changes, shown under the picker.
-String motionSpeedHint(MotionSpeed speed, AppStrings strings) {
+/// One line on what a motion speed changes, shown under the picker. When the
+/// device asks for reduced motion ([osReducedMotion]) that wins over any pick,
+/// so the line says so instead.
+String motionSpeedHint(
+  MotionSpeed speed,
+  AppStrings strings, {
+  bool osReducedMotion = false,
+}) {
+  if (osReducedMotion && speed != MotionSpeed.reduced) {
+    return strings.osReducedMotionHint;
+  }
   return switch (speed) {
     MotionSpeed.normal => strings.normalMotionHint,
     MotionSpeed.fast => strings.fastMotionHint,

@@ -206,6 +206,7 @@ class AppStrings {
   String get normalMotionHint => _v('normalMotionHint');
   String get fastMotionHint => _v('fastMotionHint');
   String get reducedMotionHint => _v('reducedMotionHint');
+  String get osReducedMotionHint => _v('osReducedMotionHint');
   String get sandlineLounge => _v('sandlineLounge');
   String get darkFelt => _v('darkFelt');
   String get lightWood => _v('lightWood');
@@ -2332,6 +2333,9 @@ const _englishValues = {
   'fastMotionHint': 'Quicker card moves and shorter pauses between turns.',
   'reducedMotionHint':
       'Cards fade in where they land instead of travelling. Pauses stay normal.',
+  'osReducedMotionHint':
+      'Your device asks for less motion, so cards fade in where they land '
+      'whatever you pick here.',
   'sandlineLounge': 'Sandline Lounge',
   'darkFelt': 'Dark felt',
   'lightWood': 'Light wood',
@@ -3089,6 +3093,8 @@ const _arabicValues = {
   'fastMotionHint': 'حركة أسرع للأوراق وانتظار أقصر بين الأدوار.',
   'reducedMotionHint':
       'تظهر الأوراق في مكانها بدل أن تنتقل إليه، ويبقى الانتظار بين الأدوار عادياً.',
+  'osReducedMotionHint':
+      'جهازك مضبوط على حركة أقل، فتظهر الأوراق في مكانها مهما اخترت هنا.',
   'sandlineLounge': 'صالون الرمال',
   'darkFelt': 'مخمل داكن كلاسيكي',
   'lightWood': 'خشب مصقول فاتح',

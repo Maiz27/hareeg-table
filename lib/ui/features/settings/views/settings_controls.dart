@@ -311,7 +311,14 @@ class MotionSpeedPicker extends StatelessWidget {
       children: [
         picker,
         const SizedBox(height: LoungeTokens.space2),
-        Text(motionSpeedHint(value, strings), style: LoungeTokens.bodyMuted),
+        Text(
+          motionSpeedHint(
+            value,
+            strings,
+            osReducedMotion: MotionScope.of(context).osReducedMotion,
+          ),
+          style: LoungeTokens.bodyMuted,
+        ),
       ],
     );
   }

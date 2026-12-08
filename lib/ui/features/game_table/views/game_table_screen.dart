@@ -1803,7 +1803,7 @@ class _GameTableScreenState extends State<GameTableScreen>
   void _scheduleRevertFlash(String? revertedCardId) {
     _cues.scheduleRevertFlash(
       revertedCardId,
-      dwell: _scaledDelay(_revertFlashDuration),
+      dwell: _pacedDelay(_revertFlashDuration),
     );
   }
 

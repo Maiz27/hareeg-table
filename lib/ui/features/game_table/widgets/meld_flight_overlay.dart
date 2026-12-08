@@ -101,7 +101,7 @@ class MeldFlightOverlay extends StatelessWidget {
           return TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
             duration: flight.duration,
-            curve: Curves.easeOutCubic,
+            curve: MotionScope.of(context).curve(Curves.easeOutCubic),
             builder: (context, value, _) {
               final v = value.clamp(0.0, 1.0).toDouble();
               // Reduced motion: the set fades in, fanned so each card reads,

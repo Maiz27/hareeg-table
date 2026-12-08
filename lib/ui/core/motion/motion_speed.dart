@@ -65,16 +65,10 @@ class MotionSettings {
   bool get reduced => effectiveSpeed == MotionSpeed.reduced;
 
   /// Scales an animation's base duration by the effective multiplier.
-  Duration scale(Duration base) {
-    final ms = (base.inMilliseconds * effectiveSpeed.multiplier).round();
-    return Duration(milliseconds: ms);
-  }
+  Duration scale(Duration base) => base * effectiveSpeed.multiplier;
 
   /// Scales a pause between moves by the effective pace.
-  Duration pace(Duration base) {
-    final ms = (base.inMilliseconds * effectiveSpeed.pace).round();
-    return Duration(milliseconds: ms);
-  }
+  Duration pace(Duration base) => base * effectiveSpeed.pace;
 
   /// Returns the curve to use for a given base curve, swapping to linear in
   /// reduced mode so easing does not introduce additional movement.

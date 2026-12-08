@@ -233,9 +233,15 @@ class PauseOverlay extends StatelessWidget {
                     onMotionSpeedChanged(selection.first),
               ),
               const SizedBox(height: LoungeTokens.space2),
-              Text(
-                motionSpeedHint(motionSpeed, strings),
-                style: LoungeTokens.bodyMuted,
+              Builder(
+                builder: (context) => Text(
+                  motionSpeedHint(
+                    motionSpeed,
+                    strings,
+                    osReducedMotion: MotionScope.of(context).osReducedMotion,
+                  ),
+                  style: LoungeTokens.bodyMuted,
+                ),
               ),
             ],
           ),
