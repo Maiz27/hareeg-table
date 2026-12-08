@@ -43,6 +43,8 @@ dependencies:
   web: ^1.1.1
   package_info_plus: ^10.2.2
   url_launcher: ^6.3.3
+  material_ui: ^1.13.0
+  cupertino_ui: ^1.1.8
 
 dev_dependencies:
   flutter_test:

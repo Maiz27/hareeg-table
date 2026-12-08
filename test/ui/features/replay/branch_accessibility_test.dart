@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/domain/classic_hareeg/models/player_seat.dart';
@@ -11,6 +11,7 @@ import 'package:hareeg_table/ui/features/game_table/widgets/physical_table_playf
 import 'package:hareeg_table/ui/features/replay/widgets/branch_entry_sheet.dart';
 
 import '../../../support/branch_sandbox_harness.dart';
+import '../../../support/tooltip_finder.dart';
 
 /// B63, exhaustively: every interactive element the branch feature adds, at
 /// every contracted size, in both languages.
@@ -394,13 +395,13 @@ void main() {
           await sweep(tester, [
             _button(strings.branchStudyHandClose),
           ], where: 'study hand sheet');
-          await tester.tap(find.byTooltip(strings.branchStudyHandClose));
+          await tester.tap(find.tooltip(strings.branchStudyHandClose));
           await tester.pumpAndSettle();
 
           // 3. The pause panel, including the coach toggle an eligible sandbox
           //    offers.
           await resize(tester, const Size(844, 390));
-          await tester.tap(find.byTooltip(strings.pauseTable));
+          await tester.tap(find.tooltip(strings.pauseTable));
           await tester.pumpAndSettle();
           await sweep(tester, [
             _button(strings.close),

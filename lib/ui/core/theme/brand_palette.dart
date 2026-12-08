@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The raw Hareeg Table brand palette: every colour the app may paint, named
 /// by what it is, not by what it is for.

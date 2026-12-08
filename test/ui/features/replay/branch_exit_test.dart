@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/app/app_orientation.dart';
 import 'package:hareeg_table/domain/classic_hareeg/game/classic_hareeg_round.dart';
@@ -20,6 +20,7 @@ import 'package:hareeg_table/ui/features/replay/widgets/replay_transport.dart';
 import '../../../support/branch_sandbox_harness.dart';
 import '../../../support/completed_match_fixture.dart';
 import '../../../support/test_fixtures.dart';
+import '../../../support/tooltip_finder.dart';
 
 /// Leaving a sandbox: one policy, four routes, and nothing left behind.
 late MatchActionTranscript _transcript;
@@ -72,7 +73,7 @@ void main() {
   final strings = AppStrings.english;
 
   Future<void> pauseLeave(WidgetTester tester) async {
-    await tester.tap(find.byTooltip(strings.pauseTable));
+    await tester.tap(find.tooltip(strings.pauseTable));
     await tester.pumpAndSettle();
     await tester.tap(find.text(strings.branchExitSandbox));
     await tester.pumpAndSettle();
@@ -186,9 +187,9 @@ void main() {
       await tester.pump();
       await tester.tapAt(Offset(rect.left + 6, rect.center.dy));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip(strings.scores));
+      await tester.tap(find.tooltip(strings.scores));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip(strings.close));
+      await tester.tap(find.tooltip(strings.close));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('branch-exit')));
@@ -409,7 +410,7 @@ void main() {
       );
 
       await assertNoDurableAffordance('mid-play');
-      await tester.tap(find.byTooltip(strings.pauseTable));
+      await tester.tap(find.tooltip(strings.pauseTable));
       await tester.pumpAndSettle();
       await assertNoDurableAffordance('paused');
       await tester.tap(find.text(strings.branchResume));
@@ -537,7 +538,7 @@ void main() {
       );
 
       clock.advance(const Duration(minutes: 5));
-      await tester.tap(find.byTooltip(strings.pauseTable));
+      await tester.tap(find.tooltip(strings.pauseTable));
       await tester.pumpAndSettle();
       await tester.tap(find.text(strings.branchRestart));
       await tester.pumpAndSettle(const Duration(seconds: 30));
@@ -675,7 +676,7 @@ void main() {
 
     Future<void> step(WidgetTester tester, String tooltip, int times) async {
       for (var i = 0; i < times; i++) {
-        await tester.tap(find.byTooltip(tooltip));
+        await tester.tap(find.tooltip(tooltip));
         await tester.pumpAndSettle(const Duration(seconds: 30));
       }
     }

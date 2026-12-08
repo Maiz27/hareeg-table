@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../cpu/classic_hareeg/coaching/coaching_insight.dart';
 import '../../../core/theme/lounge_tokens.dart';

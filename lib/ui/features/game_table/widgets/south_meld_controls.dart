@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../domain/classic_hareeg/game/classic_hareeg_table_play_planner.dart'
     show ClassicHareegMeldSuggestion;

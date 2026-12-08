@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/cpu/classic_hareeg/coaching/analysis_coach_settings.dart';
 import 'package:hareeg_table/domain/classic_hareeg/history/match_history_outcomes.dart';
@@ -11,6 +11,7 @@ import 'package:hareeg_table/ui/features/replay/views/match_replay_screen.dart';
 import '../../../support/branch_sandbox_harness.dart';
 import '../../../support/completed_match_fixture.dart';
 import '../../../support/test_fixtures.dart';
+import '../../../support/tooltip_finder.dart';
 
 /// The sandbox coach is inherited, session-only, and reset by a restart.
 ///
@@ -44,7 +45,7 @@ void main() {
   Finder toggle() => find.byKey(const ValueKey('branch-coach-toggle'));
 
   Future<void> openPause(WidgetTester tester) async {
-    await tester.tap(find.byTooltip(AppStrings.english.pauseTable));
+    await tester.tap(find.tooltip(AppStrings.english.pauseTable));
     await tester.pumpAndSettle();
   }
 
@@ -187,7 +188,7 @@ void main() {
           await tester.tap(find.byKey(const ValueKey('branch-entry-blind')));
           await tester.pumpAndSettle(const Duration(seconds: 60));
 
-          await tester.tap(find.byTooltip(AppStrings.english.pauseTable));
+          await tester.tap(find.tooltip(AppStrings.english.pauseTable));
           await tester.pumpAndSettle();
 
           expect(

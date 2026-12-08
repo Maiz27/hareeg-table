@@ -28,7 +28,7 @@
 // target device until you install the normal build again.
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hareeg_table/cpu/classic_hareeg/cpu_observation.dart';
 import 'package:hareeg_table/cpu/classic_hareeg/cpu_strategy.dart';
 import 'package:hareeg_table/data/persistence/app_repositories.dart';

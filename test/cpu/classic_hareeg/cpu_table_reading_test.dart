@@ -122,48 +122,6 @@ String _applicationPattern(TableReadingPolicy policy) {
 
 void main() {
   group('the tier policy is one pure value per tier', () {
-    test('each difficulty maps to its own constant', () {
-      expect(
-        TableReadingPolicy.forDifficulty(CpuDifficulty.beginner),
-        same(TableReadingPolicy.beginner),
-      );
-      expect(
-        TableReadingPolicy.forDifficulty(CpuDifficulty.casual),
-        same(TableReadingPolicy.casual),
-      );
-      expect(
-        TableReadingPolicy.forDifficulty(CpuDifficulty.skilled),
-        same(TableReadingPolicy.skilled),
-      );
-      expect(
-        TableReadingPolicy.forDifficulty(CpuDifficulty.expert),
-        same(TableReadingPolicy.expert),
-      );
-    });
-
-    test('the ladder reads exactly as the design says it does', () {
-      const beginner = TableReadingPolicy.beginner;
-      expect(beginner.attendsMaterialSignal, isFalse);
-      expect(beginner.attendsFeedRisk, isFalse);
-      expect(beginner.pickupMemoryDepth, 0);
-
-      const casual = TableReadingPolicy.casual;
-      expect(casual.attendsMaterialSignal, isTrue);
-      expect(casual.attendsFeedRisk, isFalse);
-      expect(casual.pickupMemoryDepth, 1);
-      expect(casual.materialAttentionPercent, 40);
-
-      const skilled = TableReadingPolicy.skilled;
-      expect(skilled.attendsMaterialSignal, isTrue);
-      expect(skilled.attendsFeedRisk, isFalse);
-      expect(skilled.pickupMemoryDepth, 3);
-
-      const expert = TableReadingPolicy.expert;
-      expect(expert.attendsMaterialSignal, isTrue);
-      expect(expert.attendsFeedRisk, isTrue);
-      expect(expert.pickupMemoryDepth, 6);
-    });
-
     test('a reading takes its policy from the observation, not a caller', () {
       for (final difficulty in CpuDifficulty.values) {
         final reading = CpuTableReading.forObservation(

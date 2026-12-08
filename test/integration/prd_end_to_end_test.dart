@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/app/app_routes.dart';
 import 'package:hareeg_table/app/hareeg_table_app.dart';
@@ -24,6 +24,7 @@ import 'package:hareeg_table/ui/features/replay/widgets/replay_transport.dart';
 
 import '../support/branch_sandbox_harness.dart';
 import '../support/test_fixtures.dart';
+import '../support/tooltip_finder.dart';
 
 /// The whole PRD, walked once: a match ends, becomes history, becomes
 /// statistics, becomes a replay, becomes a sandbox — and the sandbox changes
@@ -175,7 +176,7 @@ void main() {
   /// the absence of both stand-ins — "nothing to review" (this frame is not a
   /// move) and "nothing worth flagging" (it is, and the coach was silent).
   Future<void> assertAnalysisProducesAResult(WidgetTester tester) async {
-    await tester.tap(find.byTooltip(strings.replayCoachTitle));
+    await tester.tap(find.tooltip(strings.replayCoachTitle));
     await tester.pumpAndSettle(const Duration(seconds: 30));
 
     AnalysisCoachPanel panel() => tester.widget<AnalysisCoachPanel>(
@@ -192,7 +193,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 30));
     expect(panel().settings.verbosity, AnalysisVerbosity.narrateAll);
 
-    final next = find.byTooltip(strings.replayNext);
+    final next = find.tooltip(strings.replayNext);
     final nextButton = find.ancestor(
       of: next,
       matching: find.byType(ReplayTransportButton),
@@ -237,7 +238,7 @@ void main() {
     var back = 0;
     while (tester.widget<TableChromeButton>(control).onPressed == null) {
       expect(back, lessThan(20), reason: 'no branchable frame to walk from');
-      await tester.tap(find.byTooltip(strings.replayPrevious));
+      await tester.tap(find.tooltip(strings.replayPrevious));
       await tester.pumpAndSettle(const Duration(seconds: 30));
       back += 1;
     }

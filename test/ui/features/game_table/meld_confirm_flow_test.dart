@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/app/app_routes.dart';
 import 'package:hareeg_table/app/hareeg_table_app.dart';
@@ -12,6 +12,7 @@ import 'package:hareeg_table/domain/classic_hareeg/rules/opening_rules.dart';
 import 'package:hareeg_table/ui/core/cards/showcase_card_fan.dart';
 
 import '../../../support/test_fixtures.dart';
+import '../../../support/tooltip_finder.dart';
 
 /// L2 regression for HT-28: the meld-suggestion chip rack is the human's
 /// meld-confirm surface and must appear for every strictness tier. The rack
@@ -61,7 +62,7 @@ void main() {
         // (b) The bottom-right rail CTA is enabled in parallel and points at
         // the same play. We verify via its tooltip — the tooltip is only
         // attached when the CTA is tappable (see `_MeldCtaButton.isCta`).
-        expect(find.byTooltip('Play selected meld'), findsOneWidget);
+        expect(find.tooltip('Play selected meld'), findsOneWidget);
 
         // (c) Tapping the chip plays the meld on the live table. Active saves
         // preserve that position and its reversible journal, in step with the

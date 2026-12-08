@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/app/app_routes.dart';
 import 'package:hareeg_table/app/hareeg_table_app.dart';
@@ -9,6 +9,7 @@ import 'package:hareeg_table/ui/features/learning/views/practice_checklist_scree
 import 'package:hareeg_table/ui/features/splash/views/splash_screen.dart';
 
 import '../../../support/test_fixtures.dart';
+import '../../../support/tooltip_finder.dart';
 
 void main() {
   ShowcaseCardFan.disableLoopingMotionForTesting = true;
@@ -128,7 +129,7 @@ void main() {
     await tester.pumpWidget(_testApp(learning: learning));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Rules / Help'));
+    await tester.tap(find.tooltip('Rules / Help'));
     await tester.pumpAndSettle();
     expect(find.text('New to Hareeg?'), findsOneWidget);
 
@@ -199,7 +200,7 @@ void main() {
     await tester.pumpWidget(_testApp(learning: learning));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Rules / Help'));
+    await tester.tap(find.tooltip('Rules / Help'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Guided practice'));
     await tester.pumpAndSettle();

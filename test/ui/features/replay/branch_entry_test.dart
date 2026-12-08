@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/domain/classic_hareeg/history/match_history_outcomes.dart';
@@ -18,6 +18,7 @@ import 'package:hareeg_table/ui/features/replay/widgets/analysis_coach_panel.dar
 import '../../../support/branch_sandbox_harness.dart';
 import '../../../support/completed_match_fixture.dart';
 import '../../../support/test_fixtures.dart';
+import '../../../support/tooltip_finder.dart';
 
 /// Entering a sandbox: the chooser, the refusal, and what each one produces.
 late MatchActionTranscript _transcript;
@@ -198,9 +199,9 @@ void main() {
 
       // Step onto a played move first, so the section opens with something in
       // it rather than as an empty rectangle.
-      await tester.tap(find.byTooltip(AppStrings.english.replayNext));
+      await tester.tap(find.tooltip(AppStrings.english.replayNext));
       await tester.pumpAndSettle(const Duration(seconds: 30));
-      await tester.tap(find.byTooltip(AppStrings.english.replayCoachTitle));
+      await tester.tap(find.tooltip(AppStrings.english.replayCoachTitle));
       await tester.pumpAndSettle(const Duration(seconds: 30));
       expect(
         find.descendant(
@@ -288,16 +289,16 @@ void main() {
       await pumpReplay(tester);
 
       // Jump to the end, where the match has a winner.
-      await tester.tap(find.byTooltip(AppStrings.english.replayLast));
+      await tester.tap(find.tooltip(AppStrings.english.replayLast));
       await tester.pumpAndSettle(const Duration(seconds: 60));
 
       // Disabled, and its label says what changed rather than leaving a dead
       // control the player has to guess about.
       expect(
-        find.byTooltip(AppStrings.english.branchUnavailableComplete),
+        find.tooltip(AppStrings.english.branchUnavailableComplete),
         findsOneWidget,
       );
-      expect(find.byTooltip(AppStrings.english.branchStart), findsNothing);
+      expect(find.tooltip(AppStrings.english.branchStart), findsNothing);
 
       // Tapping it does nothing: no chooser, no sandbox.
       await tester.tap(branchControl(), warnIfMissed: false);

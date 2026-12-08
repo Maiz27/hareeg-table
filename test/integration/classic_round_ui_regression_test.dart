@@ -9,6 +9,7 @@ import 'package:hareeg_table/ui/core/cards/card_view.dart';
 import 'package:hareeg_table/ui/core/cards/showcase_card_fan.dart';
 
 import '../support/test_fixtures.dart';
+import '../support/tooltip_finder.dart';
 
 /// Drives a representative Classic Hareeg round through the rebuilt UI to
 /// catch regressions in the bind between [GameTableScreen] and
@@ -41,14 +42,14 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 700));
 
     // Score overlay opens + closes.
-    await tester.tap(find.byTooltip('Scores'));
+    await tester.tap(find.tooltip('Scores'));
     await tester.pumpAndSettle();
     expect(find.text('Match scores'), findsOneWidget);
-    await tester.tap(find.byTooltip('Close'));
+    await tester.tap(find.tooltip('Close'));
     await tester.pumpAndSettle();
 
     // Pause overlay opens + closes.
-    await tester.tap(find.byTooltip('Pause'));
+    await tester.tap(find.tooltip('Pause'));
     await tester.pumpAndSettle();
     expect(find.text('Motion speed'), findsOneWidget);
     await tester.tap(find.text('Resume table').last);

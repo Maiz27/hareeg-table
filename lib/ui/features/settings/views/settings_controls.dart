@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/persistence/preferences_repository.dart';
 import '../../../../domain/classic_hareeg/models/classic_hareeg_setup.dart';

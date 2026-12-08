@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../domain/classic_hareeg/replay/replay_review_state.dart';
 import '../../../../l10n/app_strings.dart';
