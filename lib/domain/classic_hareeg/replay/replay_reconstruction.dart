@@ -543,6 +543,7 @@ class ReplayReconstruction {
       turnPhase: snapshot.turnPhase,
       savedAt: snapshot.savedAt,
       seed: snapshot.seed,
+      matchSeed: snapshot.matchSeed,
       tableMelds: frozenMelds(),
       pendingDiscard: snapshot.pendingDiscard,
       // `OpeningState` keeps the set it is handed, so passing it through would
