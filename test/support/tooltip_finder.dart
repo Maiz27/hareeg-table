@@ -7,7 +7,10 @@ import 'package:material_ui/material_ui.dart';
 /// `Tooltip` class from `package:flutter/material.dart`. The app now builds
 /// `material_ui`'s `Tooltip`, a different class, so a tooltip with
 /// `excludeFromSemantics: true` (no semantics tooltip to fall back on) is
-/// never found. This matches both, and otherwise behaves like `byTooltip`.
+/// never found. This applies the same matching to `material_ui`'s `Tooltip`
+/// and to `RawTooltip`, and otherwise behaves like `byTooltip`. It does not
+/// match a `flutter/material` `Tooltip` built with `excludeFromSemantics`;
+/// use `find.byTooltip` for those.
 extension MaterialUiTooltipFinder on CommonFinders {
   Finder tooltip(Pattern message, {bool skipOffstage = true}) {
     bool matches(String text) =>
