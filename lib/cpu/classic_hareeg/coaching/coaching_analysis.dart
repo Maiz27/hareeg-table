@@ -126,6 +126,9 @@ class _CoachingAnalysis {
 
   Map<String, CoverHoldReason> _computeCoverHoldReasons() {
     final reasons = <String, CoverHoldReason>{};
+    if (legalCovers.isEmpty) return reasons;
+    // Weigh the endgame bet once, not once per cover.
+    final endgame = ExpertCpuMovePlanner.endgameChoiceFor(_observation);
     for (final cover in legalCovers) {
       final reason = ExpertCpuMovePlanner.coverHoldReasonFor(
         _observation,
@@ -133,6 +136,7 @@ class _CoachingAnalysis {
           actionId: cover.actionId,
           descriptor: ClassicHareegActionIds.describe(cover.actionId),
         ),
+        endgame: endgame,
       );
       if (reason != null) {
         reasons[cover.cardId] = reason;

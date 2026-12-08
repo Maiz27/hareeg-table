@@ -90,12 +90,6 @@ class ExpertCpuMovePlanner implements CpuMovePlanner {
     return best != null && best.holdsForFifty ? best : null;
   }
 
-  /// Whether Expert would HOLD a normal finish to chase a Fifty instead (see
-  /// [fiftyHoldOverFinish]).
-  static bool holdsNormalFinishForFifty(CpuObservation observation) {
-    return fiftyHoldOverFinish(observation) != null;
-  }
-
   /// The only seat a Fifty claimed by [observation]'s seat can punish: the
   /// active seat immediately before it in turn order, whose discard the claim
   /// would take. Null in the degenerate no-opponents state.
@@ -107,12 +101,27 @@ class ExpertCpuMovePlanner implements CpuMovePlanner {
   /// Why Expert would HOLD [cover] in hand instead of playing it, or null when
   /// it plays the cover. Public so the coaching advisor narrates the same hold
   /// the brain plays (the policy's boolean hook delegates to the same check).
+  ///
+  /// Pass [endgame] (from [endgameChoiceFor]) when asking about several
+  /// covers of one observation, so the bet is weighed once.
   static CoverHoldReason? coverHoldReasonFor(
     CpuObservation observation,
-    CpuLegalAction cover,
-  ) {
-    return const _ExpertCpuPlanPolicy().coverHoldReasonFor(observation, cover);
+    CpuLegalAction cover, {
+    EndgameKnown? endgame,
+  }) {
+    return const _ExpertCpuPlanPolicy().coverHoldReasonFor(
+      observation,
+      cover,
+      endgame: endgame,
+    );
   }
+
+  /// Expert's weighed endgame choice for [observation], as its plan reads it.
+  static EndgameKnown endgameChoiceFor(CpuObservation observation) => (
+    choice: const CpuMovePlanPipeline(
+      _ExpertCpuPlanPolicy(),
+    ).endgameChoice(observation),
+  );
 
   static const _freshStockCount = 30;
   static const _benchmarkTarget = 75;
@@ -230,11 +239,6 @@ class _ExpertCpuPlanPolicy implements CpuPlanPolicy {
   }
 
   @override
-  bool shouldHoldNormalFinishForFifty(CpuObservation observation) {
-    return ExpertCpuMovePlanner.holdsNormalFinishForFifty(observation);
-  }
-
-  @override
   EndgameBetProfile? endgameBetProfile(CpuObservation observation) {
     return ExpertCpuMovePlanner.endgameBetProfile;
   }
@@ -253,8 +257,12 @@ class _ExpertCpuPlanPolicy implements CpuPlanPolicy {
   }
 
   @override
-  bool shouldHoldCover(CpuObservation observation, CpuLegalAction cover) {
-    return coverHoldReasonFor(observation, cover) != null;
+  bool shouldHoldCover(
+    CpuObservation observation,
+    CpuLegalAction cover, {
+    EndgameKnown? endgame,
+  }) {
+    return coverHoldReasonFor(observation, cover, endgame: endgame) != null;
   }
 
   /// Why Expert would hold [cover] in hand instead of playing it, or null when
@@ -264,8 +272,9 @@ class _ExpertCpuPlanPolicy implements CpuPlanPolicy {
   /// because…") instead of going silent about a visibly coverable card.
   CoverHoldReason? coverHoldReasonFor(
     CpuObservation observation,
-    CpuLegalAction cover,
-  ) {
+    CpuLegalAction cover, {
+    EndgameKnown? endgame,
+  }) {
     final cardIds = cover.descriptor.cardIds;
     if (cardIds.length != 1) {
       // Multi-card covers are not reasoned about here; preserve the prior
@@ -296,8 +305,10 @@ class _ExpertCpuPlanPolicy implements CpuPlanPolicy {
     // Endgame Fifty hold: the weighed bet keeps this card in hand to wait for
     // a Fifty (as part of the Fifty shape, or as the chain starter that lets
     // the thrown card cover beside it).
-    final endgame = CpuMovePlanPipeline(this).endgameChoice(observation);
-    if (endgame != null && endgame.holdsForFifty && endgame.keeps(card.id)) {
+    final choice = endgame != null
+        ? endgame.choice
+        : CpuMovePlanPipeline(this).endgameChoice(observation);
+    if (choice != null && choice.holdsForFifty && choice.keeps(card.id)) {
       return CoverHoldReason.fiftyDevelopment;
     }
 

@@ -203,7 +203,7 @@ void main() {
       expect(facts.calls, ['can-return', 'discard']);
     });
 
-    test('action CPU surface exposes one high-value action per category', () {
+    test('action CPU surface exposes one meld and swap, and every cover', () {
       final facts = _facts(
         firstPlayMeldActionId: 'play-first',
         replaceJokerActionIds: ['replace-a', 'replace-b'],
@@ -219,7 +219,9 @@ void main() {
       expect(plan.actionIds, [
         'play-first',
         'replace-a',
+        // Which card goes on which meld is a choice the planner weighs.
         'cover-a',
+        'cover-b',
         'discard-a',
         'discard-b',
       ]);

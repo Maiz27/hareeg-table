@@ -17,6 +17,11 @@ export '../../domain/classic_hareeg/analysis/partial_hand_groups.dart'
     show PartialGroupKind, PartialHandGroup, cardsCanMeldTogether;
 export 'fifty_hold_bet.dart';
 
+/// An endgame choice a caller already weighed: [choice] is
+/// [CpuMovePlanPipeline.endgameChoice]'s answer, null included. A null
+/// record means it has not been weighed.
+typedef EndgameKnown = ({EndgameKeepOption? choice});
+
 /// Legal action paired with its decoded descriptor.
 ///
 /// The pipeline decodes legal action ids once and hands the resulting list to
@@ -72,11 +77,6 @@ abstract interface class CpuPlanPolicy {
   /// True when the CPU should take the top discard during the draw phase.
   bool shouldTakeDiscard(CpuObservation observation);
 
-  /// True when a normal finish should be held back in favour of a Fifty setup.
-  ///
-  /// Consulted only when [endgameKeepOption] returns null.
-  bool shouldHoldNormalFinishForFifty(CpuObservation observation);
-
   /// How this tier weighs the endgame ([FiftyHoldBet]); null when it does not
   /// weigh it and just goes out when it can.
   EndgameBetProfile? endgameBetProfile(CpuObservation observation);
@@ -87,8 +87,16 @@ abstract interface class CpuPlanPolicy {
   bool gateJokerReplacement(CpuObservation observation);
 
   /// True when the cover branch should pass over [cover] (e.g. when the cover
-  /// is more valuable in hand than on the table).
-  bool shouldHoldCover(CpuObservation observation, CpuLegalAction cover);
+  /// is more valuable in hand than on the table). A hold keeps the card in
+  /// hand, so the pipeline then passes over every cover that uses it.
+  ///
+  /// [endgame] is the plan's already weighed [endgameChoice], so a policy
+  /// that reads it does not weigh the bet again for each cover.
+  bool shouldHoldCover(
+    CpuObservation observation,
+    CpuLegalAction cover, {
+    EndgameKnown? endgame,
+  });
 
   /// Builds a comparator for safe-discard candidates.
   ///
@@ -236,40 +244,46 @@ class CpuMovePlanPipeline {
       }
     }
 
-    final holdForFifty =
-        endgame == null && policy.shouldHoldNormalFinishForFifty(observation);
-    if (!holdForFifty) {
-      final meldAction = bestMeldAction(observation);
-      if (meldAction != null) {
+    final meldAction = bestMeldAction(observation);
+    if (meldAction != null) {
+      return ClassicHareegCpuMovePlan(
+        scenario: ClassicHareegCpuMoveScenario.meldPlay,
+        actionId: meldAction,
+      );
+    }
+    if (policy.allowAnyLegalMeldFallback(observation)) {
+      final legalMeld = _firstMeldAction(actions);
+      if (legalMeld != null) {
         return ClassicHareegCpuMovePlan(
           scenario: ClassicHareegCpuMoveScenario.meldPlay,
-          actionId: meldAction,
+          actionId: legalMeld.actionId,
         );
-      }
-      if (policy.allowAnyLegalMeldFallback(observation)) {
-        final legalMeld = _firstMeldAction(actions);
-        if (legalMeld != null) {
-          return ClassicHareegCpuMovePlan(
-            scenario: ClassicHareegCpuMoveScenario.meldPlay,
-            actionId: legalMeld.actionId,
-          );
-        }
       }
     }
 
-    for (final action in actions) {
-      if (action.descriptor.kind != ClassicHareegActionKind.placeCover) {
-        continue;
-      }
-      // A cover that leaves one card is a finish (the last card is the final
-      // discard): no hold posture outranks going out.
+    // Every cover is listed (each card on each meld it fits), and a hold is
+    // about the card, not the meld: a card held for one target stays in hand
+    // whatever else it fits. Settle the held cards first so the result does
+    // not depend on which target the surface lists first.
+    final covers = [
+      for (final action in actions)
+        if (action.descriptor.kind == ClassicHareegActionKind.placeCover)
+          action,
+    ];
+    final knownEndgame = (choice: endgame);
+    final heldCardIds = <String>{
+      for (final action in covers)
+        // A cover that leaves one card is a finish (the last card is the
+        // final discard): no hold posture outranks going out.
+        if (!coverSetsUpFinish(observation.ownHand, action) &&
+            policy.shouldHoldCover(observation, action, endgame: knownEndgame))
+          ...action.descriptor.cardIds,
+    };
+    for (final action in covers) {
+      // A held card passes over only the covers that use it; another legal
+      // cover (e.g. a freshly drawn lay-off) may still be the right play.
       if (!coverSetsUpFinish(observation.ownHand, action) &&
-          policy.shouldHoldCover(observation, action)) {
-        // A held cover passes over only THIS candidate — another legal cover
-        // (e.g. a freshly drawn lay-off) may still be the right play. Keying
-        // the whole branch off the first advertised cover made the move
-        // order-dependent: a held joker cover listed first blinded the seat
-        // to every other cover on the surface for a full turn.
+          action.descriptor.cardIds.any(heldCardIds.contains)) {
         continue;
       }
       return ClassicHareegCpuMovePlan(
@@ -352,9 +366,37 @@ class CpuMovePlanPipeline {
           );
         }
       }
+      // A cover goes where the plan put it: the same card may fit another
+      // meld, and only the planned one may leave the next card a place.
+      // Its cards are the planned cover's next cards still in hand (a cover
+      // already laid this turn has left the hand).
+      bool followsPlannedCover(CpuLegalAction action) {
+        final target = action.descriptor.coverTarget;
+        final ids = action.descriptor.cardIds;
+        if (target == null || ids.isEmpty) return false;
+        for (final cover in option.covers) {
+          if (cover.targetSeat != target.targetSeat ||
+              cover.meldIndex != target.meldIndex) {
+            continue;
+          }
+          final remaining = [
+            for (final card in cover.cards)
+              if (handIds.contains(card.id)) card.id,
+          ];
+          // The engine orders a multi-card cover itself, so compare the
+          // planned next cards as a set.
+          if (ids.length <= remaining.length &&
+              ids.toSet().containsAll(remaining.take(ids.length))) {
+            return true;
+          }
+        }
+        return false;
+      }
+
       for (final action in actions) {
         if (action.descriptor.kind == ClassicHareegActionKind.placeCover &&
-            laysOnlyPlanned(action)) {
+            laysOnlyPlanned(action) &&
+            (option.covers.isEmpty || followsPlannedCover(action))) {
           return ClassicHareegCpuMovePlan(
             scenario: ClassicHareegCpuMoveScenario.cover,
             actionId: action.actionId,
@@ -617,49 +659,6 @@ HareegCard? handCardById(List<HareegCard> hand, String cardId) {
 /// end on that card as the final discard: a finish, not a lay-off.
 bool coverSetsUpFinish(List<HareegCard> hand, CpuLegalAction cover) {
   return hand.length - cover.descriptor.cardIds.length <= 1;
-}
-
-/// Whether a seat holding [cardsHeld] cards between turns could still finish
-/// on a Fifty. The taken card is never a cover (a cover cannot be discarded),
-/// and the finish must end on a final discard, so: three cards leave room for
-/// a meld with the taken card; two only with a chain starter, a joker or a
-/// kept cover that goes on the table first so the taken card covers next to
-/// it; one never.
-bool fiftyReachableWith(int cardsHeld, {required bool holdsChainStarter}) {
-  return cardsHeld >= 3 || (cardsHeld == 2 && holdsChainStarter);
-}
-
-/// [fiftyReachableWith] for [observation]'s seat, which holds its hand now and
-/// will discard one card to end the turn instead of finishing. That discard
-/// is never a joker or a cover (neither may be discarded normally), so a
-/// chain starter in hand is still there when the claim window opens.
-bool fiftyReachableAfterHolding(CpuObservation observation) {
-  final hand = observation.ownHand;
-  return fiftyReachableWith(
-    hand.length - 1,
-    holdsChainStarter: holdsFiftyChainStarter(observation),
-  );
-}
-
-/// Whether [observation]'s seat holds a card it could lay first to open a
-/// chained cover for a taken discard: a joker, or a card that is a cover on
-/// the table right now. Only an opened seat can lay covers.
-bool holdsFiftyChainStarter(CpuObservation observation) {
-  if (!observation.ownHasOpened()) {
-    return false;
-  }
-  final tableMelds = [
-    for (final melds in observation.tableMelds.values)
-      for (final meld in melds) meld.cards,
-  ];
-  return observation.ownHand.any(
-    (card) =>
-        card.isJoker ||
-        ClassicHareegCoverRules.isAnyCover(
-          tableMelds: tableMelds,
-          candidate: card,
-        ),
-  );
 }
 
 /// True when the CPU seat owns the Fifty claim window and actually has a

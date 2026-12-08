@@ -123,10 +123,6 @@ class _SkilledCpuPlanPolicy implements CpuPlanPolicy {
     return shouldTakeDiscardForObservationCore(observation);
   }
 
-  // Outside the weighed endgame bet Skilled never passes up a finish.
-  @override
-  bool shouldHoldNormalFinishForFifty(CpuObservation observation) => false;
-
   @override
   EndgameBetProfile? endgameBetProfile(CpuObservation observation) {
     return const EndgameBetProfile(
@@ -138,7 +134,11 @@ class _SkilledCpuPlanPolicy implements CpuPlanPolicy {
   bool gateJokerReplacement(CpuObservation observation) => true;
 
   @override
-  bool shouldHoldCover(CpuObservation observation, CpuLegalAction cover) {
+  bool shouldHoldCover(
+    CpuObservation observation,
+    CpuLegalAction cover, {
+    EndgameKnown? endgame,
+  }) {
     final cardIds = cover.descriptor.cardIds;
     if (cardIds.length != 1) {
       return false;
