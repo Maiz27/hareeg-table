@@ -1550,12 +1550,12 @@ class AppStrings {
           'يلاحظ أحيانًا الأوراق التي نفدت.',
         ],
         CpuDifficulty.skilled => const [
-          'لا يرمي ما التقطه خصم للتو.',
+          'يتجنب رمي ما التقطه خصم للتو إن وجد ورقة أسلم.',
           'يفوّت فرصة خمسين واحدة من كل عشر.',
           'يزن انتظار الخمسين، بحذر أكثر من الخبير.',
         ],
         CpuDifficulty.expert => const [
-          'لا يرمي للاعب التالي ورقة كان يلتقطها من الرميات.',
+          'يتجنب أن يرمي للاعب التالي ورقة كان يلتقطها، إن وجد ورقة أسلم.',
           'نادرًا ما يفوّت خمسين (3٪).',
           'يزن انتظار الخمسين حسب طبعه: بعضهم جريء وبعضهم حذر.',
         ],
@@ -1573,12 +1573,13 @@ class AppStrings {
         'Sometimes notices which cards are dead.',
       ],
       CpuDifficulty.skilled => const [
-        'Won’t throw what an opponent just picked up.',
+        'Avoids throwing what an opponent just picked up, when it has a safer card.',
         'Misses one Fifty chance in ten.',
         'Weighs holding out for a Fifty, more carefully than Expert.',
       ],
       CpuDifficulty.expert => const [
-        'Won’t throw the next player a card they have been picking up.',
+        'Avoids feeding the next player cards they have been picking up, when '
+            'it has a safer card.',
         'Almost never misses a Fifty (3%).',
         'Weighs holding out for a Fifty by temperament: some opponents are '
             'daring, some cautious.',
