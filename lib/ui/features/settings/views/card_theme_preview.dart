@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../domain/classic_hareeg/models/playing_card.dart';
 import '../../../core/cards/card_state.dart';

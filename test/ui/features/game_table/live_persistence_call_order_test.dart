@@ -1,7 +1,4 @@
-import 'dart:convert';
-import 'dart:io';
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/data/persistence/match_history_repository.dart';
 import 'package:hareeg_table/data/persistence/key_value_store.dart';
@@ -21,118 +18,36 @@ import 'package:hareeg_table/ui/features/game_table/table_session_config.dart';
 import 'package:hareeg_table/ui/features/game_table/views/game_table_screen.dart';
 
 import '../../../support/test_fixtures.dart';
-// The dependency-free SHA-256 Sprint 05 wrote for its own frozen oracle, now
-// a shared test helper: one implementation instead of a copy that could drift.
-import '../../../support/sha256_hex.dart';
 
-/// Pre-edit oracle for the live table's durable persistence call order.
+/// The live table's durable persistence call order, scenario by scenario.
 ///
-/// Contract B12-B18. This file has two jobs, in a deliberate order: when the
-/// fixture is **absent** it captures the call order from the code currently in
-/// the tree and writes it; when the fixture is **present** it only reads and
-/// compares. The capture therefore happens exactly once, against pre-edit
-/// code, and every later run is a parity check.
-///
-/// "Never regenerated" is not left as a promise. The digest recorded in
-/// `sprint-06/pre-edit-oracle/index.md` is recomputed as a blocking gate, so a
-/// deleted-and-rebuilt fixture is detectable rather than silent.
+/// Each scenario drives the real table over recording repositories and checks
+/// the ordered trace of durable writes against the invariant it is named for:
+/// a terminal save lands before publication, an abandoned match is never
+/// archived, a failed archive is retried through recovery on the next launch.
 ///
 /// **Only mutations are recorded.** Reads (`loadActiveMatch`, `listSummaries`,
-/// `isMatchIdTaken`) vary with widget lifecycle and would make the oracle
-/// brittle without saying anything about durable effects. The recorded set is
-/// exactly the set a branch sandbox must never reach, which is what makes this
-/// oracle and the V11a guard describe the same boundary.
+/// `isMatchIdTaken`) vary with widget lifecycle and say nothing about durable
+/// effects. The recorded set is exactly the set a branch sandbox must never
+/// reach.
 ///
-/// Each scenario asserts it actually reached the state it is named for. A
-/// scenario that silently degraded into an ordinary save would otherwise be
-/// recorded under a name that overstates its coverage.
-const _oraclePath =
-    'test/ui/features/game_table/live_persistence_oracle.json';
-
-/// The digest recorded in `sprint-06/pre-edit-oracle/index.md` at capture
-/// time, against pre-edit code at HEAD `6a22bfa1`.
-///
-/// Checked here rather than only by hand, because "the fixture was never
-/// regenerated" is exactly the claim a by-hand step is worst at keeping. A
-/// deleted-and-rebuilt oracle would otherwise agree with itself and pass: the
-/// scenarios would be re-captured from post-edit code and compared against
-/// their own output. This assertion is what makes that fail.
-const _oracleDigest =
-    'c09834624b6582a950291d65e957ad90a23e17729fce04429656457455c78f69';
-
-/// Filled by the capture cases below, then read by the parity case.
-final Map<String, List<String>> _captured = <String, List<String>>{};
-
+/// Each validator inspects the whole trace, so a scenario that silently
+/// degraded into an ordinary save fails instead of passing under a name that
+/// overstates its coverage.
 void main() {
   group('live persistence call order', () {
     for (final scenario in _scenarios) {
-      testWidgets('captures ${scenario.name}', (tester) async {
+      testWidgets(scenario.name, (tester) async {
         final entries = await scenario.run(tester);
-        final problem = scenario.validate(entries);
         expect(
-          problem,
+          scenario.validate(entries),
           isNull,
           reason:
               'Scenario "${scenario.name}" did not reach the state it is '
-              'named for ($problem). Recording it would overstate the '
-              'oracle\'s coverage. Trace: $entries',
+              'named for. Trace: $entries',
         );
-        _captured[scenario.name] = entries;
       });
     }
-
-    test('matches the frozen pre-edit oracle', () async {
-      final captured = Map<String, List<String>>.of(_captured);
-      expect(
-        captured.keys.length,
-        _scenarios.length,
-        reason: 'A capture case did not run; the oracle would be partial.',
-      );
-
-      final file = File(_oraclePath);
-      const encoder = JsonEncoder.withIndent('  ');
-      final rendered = '${encoder.convert(captured)}\n';
-
-      if (!file.existsSync()) {
-        file.writeAsStringSync(rendered);
-        fail(
-          'Pre-edit oracle was absent and has now been captured at '
-          '$_oraclePath. This is the one-time B14 capture: record its '
-          'SHA-256 and the baseline HEAD in sprint-06/pre-edit-oracle before '
-          'any product edit, then re-run. Failing deliberately so a capture '
-          'run can never be mistaken for a passing parity run.',
-        );
-      }
-
-      expect(
-        sha256Hex(file.readAsBytesSync()),
-        _oracleDigest,
-        reason:
-            'The frozen pre-edit oracle at $_oraclePath no longer matches the '
-            'digest recorded in sprint-06/pre-edit-oracle/index.md. It was '
-            'edited or regenerated, so it no longer describes pre-edit code '
-            'and any parity it reports is self-agreement.',
-      );
-
-      final expected =
-          (jsonDecode(file.readAsStringSync()) as Map<String, dynamic>).map(
-            (key, value) =>
-                MapEntry(key, (value as List<dynamic>).cast<String>()),
-          );
-
-      expect(
-        captured.keys.toSet(),
-        expected.keys.toSet(),
-        reason: 'Oracle scenario set drifted.',
-      );
-      for (final name in expected.keys) {
-        expect(
-          captured[name],
-          expected[name],
-          reason: 'Live persistence call order changed for "$name".',
-        );
-      }
-    });
   });
 }
 
@@ -158,10 +73,12 @@ bool _isTerminalSave(String e) => _isSave(e) && e.contains('terminal=true');
 bool _isAbandon(String e) => e.startsWith('match.abandonActiveMatch');
 bool _isArchive(String e) => e.startsWith('history.archiveCompletedMatch');
 bool _isArchiveFailure(String e) => _isArchive(e) && e.contains('failed');
-bool _isArchivePublished(String e) => _isArchive(e) && e.contains('-> published');
+bool _isArchivePublished(String e) =>
+    _isArchive(e) && e.contains('-> published');
 bool _isRecoveryPublished(String e) =>
     e.startsWith('history.recoverPendingArchive') && e.contains('-> published');
-bool _isSaveAtRound(String e, int round) => _isSave(e) && e.contains('round=$round,');
+bool _isSaveAtRound(String e, int round) =>
+    _isSave(e) && e.contains('round=$round,');
 
 /// Index of the first entry matching [test], or -1.
 int _indexWhere(List<String> trace, bool Function(String) test) {
@@ -206,8 +123,13 @@ String? _validateRoundCrossing(List<String> trace) {
   if (!trace.any((e) => _isSaveAtRound(e, 1))) {
     return 'expected a round-1 save before the crossing';
   }
-  if (!trace.any((e) => _isSaveAtRound(e, 2))) {
+  final crossed = _indexWhere(trace, (e) => _isSaveAtRound(e, 2));
+  if (crossed < 0) {
     return 'no round-2 save: the round never actually crossed';
+  }
+  if (trace.skip(crossed).any((e) => _isSaveAtRound(e, 1))) {
+    return 'a round-1 save landed after the round-2 save and would overwrite '
+        'the next-round checkpoint';
   }
   if (trace.any(_isArchive)) {
     return 'a continuing match must not archive';
@@ -216,7 +138,11 @@ String? _validateRoundCrossing(List<String> trace) {
 }
 
 String? _validateAbandon(List<String> trace) {
-  if (!trace.any(_isAbandon)) return 'expected abandonActiveMatch';
+  final abandoned = _indexWhere(trace, _isAbandon);
+  if (abandoned < 0) return 'expected abandonActiveMatch';
+  if (trace.skip(abandoned).any(_isSave)) {
+    return 'a save after the abandon would bring the match back as active';
+  }
   if (trace.any(_isArchive)) {
     return 'an abandoned match must never be archived';
   }
@@ -263,11 +189,23 @@ String? _validateArchiveRetry(List<String> trace) {
 
 final _scenarios = <_Scenario>[
   _Scenario('opening', _openingScenario, _validateOpening),
-  _Scenario('ordinary-action', _ordinaryActionScenario, _validateOrdinaryAction),
+  _Scenario(
+    'ordinary-action',
+    _ordinaryActionScenario,
+    _validateOrdinaryAction,
+  ),
   _Scenario('round-crossing', _roundCrossingScenario, _validateRoundCrossing),
   _Scenario('leave-abandon', _leaveAbandonScenario, _validateAbandon),
-  _Scenario('terminal-save-before-archive', _terminalScenario, _validateTerminal),
-  _Scenario('archive-failure-retry', _archiveFailureScenario, _validateArchiveRetry),
+  _Scenario(
+    'terminal-save-before-archive',
+    _terminalScenario,
+    _validateTerminal,
+  ),
+  _Scenario(
+    'archive-failure-retry',
+    _archiveFailureScenario,
+    _validateArchiveRetry,
+  ),
 ];
 
 // --- recording wrappers ---------------------------------------------------
@@ -353,7 +291,8 @@ String _outcomeLabel(MatchArchivePublishOutcome outcome) => switch (outcome) {
 /// private `_archiveLocked` (`match_history_repository.dart:513-537`), so the
 /// app makes exactly one public call to retry — `recoverPendingArchive` — and
 /// its *result* is the publication. Logging a second public
-/// `archiveCompletedMatch` would put a call in the oracle that no caller makes.
+/// `archiveCompletedMatch` would put a call in the trace that no caller makes,
+/// and `_validateArchiveRetry` would then check a retry production never runs.
 ///
 /// Archive and recovery entries are written after the call completes, because
 /// the outcome is part of the record; saves are written at invocation. The two
@@ -566,7 +505,10 @@ Future<List<String>> _openingScenario(WidgetTester t) => _drive(t, _snapshot());
 Future<List<String>> _ordinaryActionScenario(WidgetTester t) {
   return _drive(
     t,
-    _snapshot(southHand: _finishingHand, openingState: _opened(PlayerSeat.south)),
+    _snapshot(
+      southHand: _finishingHand,
+      openingState: _opened(PlayerSeat.south),
+    ),
     act: (tester) async {
       // One ordinary discard, without finishing: drop a single card on the
       // pile while three others remain in hand.

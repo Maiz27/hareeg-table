@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/app/app_routes.dart';
@@ -28,6 +28,7 @@ import 'package:hareeg_table/ui/features/game_table/widgets/physical_table_playf
 import 'package:hareeg_table/ui/features/game_table/widgets/score_overlay.dart';
 
 import '../../../support/test_fixtures.dart';
+import '../../../support/tooltip_finder.dart';
 
 void main() {
   // The home screen's `ShowcaseCardFan` runs a looping idle animation; pin it
@@ -37,8 +38,8 @@ void main() {
   group('Game table widget tests', () {
     testWidgets('table chrome shows score + pause icons', (tester) async {
       await _openTable(tester);
-      expect(find.byTooltip('Scores'), findsOneWidget);
-      expect(find.byTooltip('Pause'), findsOneWidget);
+      expect(find.tooltip('Scores'), findsOneWidget);
+      expect(find.tooltip('Pause'), findsOneWidget);
     });
 
     testWidgets('fresh table stages the opening deal before first turn', (
@@ -73,12 +74,12 @@ void main() {
 
     testWidgets('score button opens the score overlay', (tester) async {
       await _openTable(tester);
-      await tester.tap(find.byTooltip('Scores'));
+      await tester.tap(find.tooltip('Scores'));
       await tester.pumpAndSettle();
       expect(find.byType(ScoreOverlay), findsOneWidget);
       expect(find.text('Match scores'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Close'));
+      await tester.tap(find.tooltip('Close'));
       await tester.pumpAndSettle();
       expect(find.byType(ScoreOverlay), findsNothing);
     });
@@ -88,7 +89,7 @@ void main() {
     ) async {
       await _openTable(tester);
 
-      await tester.tap(find.byTooltip('Scores'));
+      await tester.tap(find.tooltip('Scores'));
       await tester.pumpAndSettle();
       expect(find.byType(ScoreOverlay), findsOneWidget);
 
@@ -96,7 +97,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ScoreOverlay), findsNothing);
 
-      await tester.tap(find.byTooltip('Pause'));
+      await tester.tap(find.tooltip('Pause'));
       await tester.pumpAndSettle();
       expect(find.byType(PauseOverlay), findsOneWidget);
 
@@ -109,7 +110,7 @@ void main() {
       tester,
     ) async {
       await _openTable(tester);
-      await tester.tap(find.byTooltip('Pause'));
+      await tester.tap(find.tooltip('Pause'));
       await tester.pumpAndSettle();
       expect(find.byType(PauseOverlay), findsOneWidget);
       // Strictness is locked at match start, so it does not appear in the
@@ -128,7 +129,7 @@ void main() {
       tester,
     ) async {
       await _openTable(tester);
-      await tester.tap(find.byTooltip('Pause'));
+      await tester.tap(find.tooltip('Pause'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Report table issue'));
@@ -142,7 +143,7 @@ void main() {
       expect(find.text('Copy report'), findsOneWidget);
 
       // Dismissing leaves the table untouched — nothing is exported.
-      await tester.tap(find.byTooltip('Close'));
+      await tester.tap(find.tooltip('Close'));
       await tester.pumpAndSettle();
       expect(find.text('Report this table'), findsNothing);
     });
@@ -172,7 +173,7 @@ void main() {
         setup: _coachingSetup,
         preferencesRepository: preferences,
       );
-      await tester.tap(find.byTooltip('Pause'));
+      await tester.tap(find.tooltip('Pause'));
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(find.text('Table sounds'));
@@ -391,9 +392,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byTooltip('Play selected meld'), findsOneWidget);
+      expect(find.tooltip('Play selected meld'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Play selected meld'));
+      await tester.tap(find.tooltip('Play selected meld'));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('joker-choice-dialog')), findsOneWidget);
@@ -442,9 +443,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byTooltip('Play selected meld'), findsOneWidget);
+        expect(find.tooltip('Play selected meld'), findsOneWidget);
 
-        await tester.tap(find.byTooltip('Play selected meld'));
+        await tester.tap(find.tooltip('Play selected meld'));
         await tester.pumpAndSettle();
 
         expect(
@@ -505,7 +506,7 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.byTooltip('Play selected meld'));
+      await tester.tap(find.tooltip('Play selected meld'));
       await tester.pumpAndSettle();
 
       final dialog = find.byKey(const ValueKey('joker-choice-dialog'));
@@ -559,7 +560,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byTooltip('Play selected meld'), findsNothing);
+      expect(find.tooltip('Play selected meld'), findsNothing);
       expect(find.byKey(const ValueKey('joker-choice-dialog')), findsNothing);
     });
 
@@ -694,7 +695,7 @@ void main() {
 
       await _openTable(tester);
       expect(tester.takeException(), isNull);
-      expect(find.byTooltip('Pause'), findsOneWidget);
+      expect(find.tooltip('Pause'), findsOneWidget);
     });
 
     testWidgets('Pixel 8a landscape uses the readable card-size tier', (
@@ -967,7 +968,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('round-result-overlay')), findsNothing);
-      expect(find.byTooltip('Scores'), findsOneWidget);
+      expect(find.tooltip('Scores'), findsOneWidget);
     });
 
     testWidgets('match result dwells then shows the match-over overlay', (
@@ -1547,7 +1548,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byTooltip('Play selected meld'));
+        await tester.tap(find.tooltip('Play selected meld'));
         await tester.pumpAndSettle();
 
         // Joker choice dialog is open; pick King of Hearts so the joker is
@@ -1787,18 +1788,18 @@ void main() {
         // settles without waiting for the entire round to play out.
         await tester.pump(const Duration(milliseconds: 16));
 
-        expect(find.byTooltip('Skip to next round'), findsOneWidget);
+        expect(find.tooltip('Skip to next round'), findsOneWidget);
 
         // Run the rest of the round (the CPU loop or the fast-forward will
         // both finish it eventually) so the test exits cleanly without
         // pending timers / animations stuck in flight.
-        await tester.tap(find.byTooltip('Skip to next round'));
+        await tester.tap(find.tooltip('Skip to next round'));
         await tester.pumpAndSettle(const Duration(seconds: 5));
 
         // After the rip the controller is past the round boundary — either
         // a new round was dealt or the match-over screen was pushed.
         // Either way the in-round fast-forward button is gone.
-        expect(find.byTooltip('Skip to next round'), findsNothing);
+        expect(find.tooltip('Skip to next round'), findsNothing);
       },
     );
 
@@ -1809,7 +1810,7 @@ void main() {
         // spectator-skip button has no reason to appear there.
         await _openTable(tester);
         await tester.pump(const Duration(milliseconds: 16));
-        expect(find.byTooltip('Skip to next round'), findsNothing);
+        expect(find.tooltip('Skip to next round'), findsNothing);
       },
     );
 
@@ -1975,7 +1976,7 @@ void main() {
       tester,
     ) async {
       await _openTable(tester, setup: _coachingSetup);
-      await tester.tap(find.byTooltip('Pause'));
+      await tester.tap(find.tooltip('Pause'));
       await tester.pumpAndSettle();
       expect(find.text('Coaching tips'), findsOneWidget);
     });

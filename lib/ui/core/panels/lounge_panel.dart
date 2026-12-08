@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../motif/geometric_motif_painter.dart';
 import '../theme/lounge_tokens.dart';

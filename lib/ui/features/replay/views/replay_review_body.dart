@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../cpu/classic_hareeg/coaching/replay_analysis_coach.dart';
 import '../../../../cpu/classic_hareeg/coaching/review_insight.dart';

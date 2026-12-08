@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/app/app_routes.dart';
 import 'package:hareeg_table/app/hareeg_table_app.dart';
@@ -11,6 +11,7 @@ import 'package:hareeg_table/ui/features/updates/widgets/update_available_dialog
 
 import '../../../data/updates/update_test_doubles.dart';
 import '../../../support/test_fixtures.dart';
+import '../../../support/tooltip_finder.dart';
 
 void main() {
   ShowcaseCardFan.disableLoopingMotionForTesting = true;
@@ -199,7 +200,7 @@ void main() {
     final channel = FakeUpdateChannel(release: fakeRelease('v1.0.0-alpha.13'));
     final prefs = await pumpHome(tester, channel: channel);
 
-    await tester.tap(find.byTooltip(strings.updateLater));
+    await tester.tap(find.tooltip(strings.updateLater));
     await tester.pumpAndSettle();
 
     expect(find.byType(UpdateAvailableDialog), findsNothing);

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/cpu/classic_hareeg/coaching/analysis_coach_settings.dart';
 import 'package:hareeg_table/domain/classic_hareeg/history/match_history_outcomes.dart';
@@ -12,6 +12,7 @@ import 'package:hareeg_table/ui/features/replay/widgets/review_table_playfield.d
 
 import '../../../support/completed_match_fixture.dart';
 import '../../../support/test_fixtures.dart';
+import '../../../support/tooltip_finder.dart';
 
 const _matchId = 'm-screen-aaaaaaaa';
 const _slow = Timeout(Duration(minutes: 5));
@@ -59,14 +60,14 @@ Future<void> _pumpShort(WidgetTester tester) async {
 
   // Onto a played move, so the coach has something to say.
   for (var i = 0; i < 6; i++) {
-    await tester.tap(find.byTooltip(AppStrings.english.replayNext));
+    await tester.tap(find.tooltip(AppStrings.english.replayNext));
     await tester.pumpAndSettle();
   }
 }
 
 /// Opens the analysis section from the capsule's Analysis toggle.
 Future<void> _expand(WidgetTester tester) async {
-  await tester.tap(find.byTooltip(AppStrings.english.replayCoachTitle));
+  await tester.tap(find.tooltip(AppStrings.english.replayCoachTitle));
   await tester.pumpAndSettle();
   expect(find.byType(AnalysisCoachPanel), findsOneWidget);
 }
@@ -130,7 +131,7 @@ void main() {
     // collapsed on every step would make that impossible, which is why this
     // is asserted across five frames rather than one.
     for (var i = 0; i < 5; i++) {
-      await tester.tap(find.byTooltip(AppStrings.english.replayNext));
+      await tester.tap(find.tooltip(AppStrings.english.replayNext));
       await tester.pumpAndSettle();
       expect(
         find.byType(AnalysisCoachPanel),
@@ -168,7 +169,7 @@ void main() {
       strings.replayLast,
       strings.replayFirst,
     ]) {
-      await tester.tap(find.byTooltip(tooltip));
+      await tester.tap(find.tooltip(tooltip));
       await tester.pumpAndSettle();
       expect(
         find.byType(AnalysisCoachPanel),
@@ -187,7 +188,7 @@ void main() {
     );
 
     // Only the toggle that opened it closes it.
-    await tester.tap(find.byTooltip(strings.replayCoachTitle));
+    await tester.tap(find.tooltip(strings.replayCoachTitle));
     await tester.pumpAndSettle();
     expect(find.byType(AnalysisCoachPanel), findsNothing);
   });

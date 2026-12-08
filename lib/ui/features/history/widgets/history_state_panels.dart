@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../domain/classic_hareeg/history/match_history_outcomes.dart';
 import '../../../../l10n/app_strings.dart';

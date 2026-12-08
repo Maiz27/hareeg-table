@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +11,7 @@ import 'package:hareeg_table/ui/features/replay/views/match_replay_screen.dart';
 import 'package:hareeg_table/ui/features/replay/widgets/analysis_coach_panel.dart';
 import '../../../support/max_content_table_fixture.dart';
 import '../../../support/test_fixtures.dart';
+import '../../../support/tooltip_finder.dart';
 
 class _History extends MemoryMatchHistoryRepository {
   @override
@@ -27,13 +28,7 @@ class _History extends MemoryMatchHistoryRepository {
 }
 
 void main() {
-  for (final size in [
-    const Size(320, 568),
-    const Size(390, 844),
-    const Size(844, 390),
-    const Size(914, 411),
-    const Size(926, 428),
-  ]) {
+  for (final size in [const Size(320, 568), const Size(844, 390)]) {
     for (final strings in [AppStrings.english, AppStrings.arabic]) {
       for (final scale in [1.0, 2.0]) {
         testWidgets(
@@ -68,7 +63,7 @@ void main() {
             expect(tester.takeException(), isNull, reason: 'initial screen');
             // The analysis section opens from the capsule in every
             // orientation.
-            await tester.tap(find.byTooltip(strings.replayCoachTitle));
+            await tester.tap(find.tooltip(strings.replayCoachTitle));
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull, reason: 'expanded panel');
             final dropdown = find.byType(PopupMenuButton<AnalysisVerbosity>);

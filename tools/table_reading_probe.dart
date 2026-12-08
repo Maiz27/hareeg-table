@@ -25,7 +25,7 @@
 /// ```
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hareeg_table/cpu/classic_hareeg/casual_cpu_move_planner.dart';
 import 'package:hareeg_table/cpu/classic_hareeg/cpu_move_plan.dart';
 import 'package:hareeg_table/cpu/classic_hareeg/cpu_observation.dart';

@@ -17,7 +17,7 @@
 // These tests pin the width that failed, in both locales, and pin that the
 // wide table's spacing is unchanged -- a fix that quietly re-spaced the
 // desktop table would pass an overflow check and still be wrong.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/cpu/classic_hareeg/coaching/coaching_insight.dart';
 import 'package:hareeg_table/l10n/app_strings.dart';
