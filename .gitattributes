@@ -1,0 +1,7 @@
+# Frozen fixtures checked by byte digest: keep them byte-for-byte as committed
+# on every checkout, so a Windows checkout's CRLF conversion cannot fail them.
+#
+# A checkout made before this rule keeps its converted copy until the file is
+# rewritten. Refresh it with (this discards local edits to that file):
+#   git restore --worktree test/ui/features/game_table/live_persistence_oracle.json
+test/ui/features/game_table/live_persistence_oracle.json -text

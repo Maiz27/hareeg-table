@@ -7,6 +7,7 @@ import '../../../../domain/classic_hareeg/models/playing_card.dart';
 import '../../../core/cards/card_state.dart';
 import '../../../core/cards/card_theme.dart';
 import '../../../core/cards/card_view.dart';
+import '../../../core/motion/motion_speed.dart';
 import '../../../core/theme/lounge_tokens.dart';
 import '../table_card_flight_planner.dart';
 import '../table_flight_geometry.dart';
@@ -96,12 +97,52 @@ class MeldFlightOverlay extends StatelessWidget {
           final fanSpread = compact ? 26.0 : 34.0;
           final fanGap = count <= 1 ? 0.0 : fanSpread;
           final fanAngle = compact ? 0.08 : 0.10;
+          final reduced = MotionScope.of(context).reduced;
           return TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
             duration: flight.duration,
-            curve: Curves.easeOutCubic,
+            curve: MotionScope.of(context).curve(Curves.easeOutCubic),
             builder: (context, value, _) {
               final v = value.clamp(0.0, 1.0).toDouble();
+              // Reduced motion: the set fades in, fanned so each card reads,
+              // where it lands, and fades out as the meld takes its place.
+              if (reduced) {
+                final opacity = v < 0.85
+                    ? reducedMotionFadeIn(v)
+                    : (1 - (v - 0.85) / 0.15).clamp(0.0, 1.0).toDouble();
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      left: end.dx,
+                      top: end.dy,
+                      child: Opacity(
+                        opacity: opacity,
+                        child: SizedBox(
+                          width: cardSize.width,
+                          height: cardSize.height,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            alignment: Alignment.center,
+                            children: [
+                              for (var i = 0; i < count; i++)
+                                _fanCard(
+                                  card: flight.cards[i],
+                                  cardSize: cardSize,
+                                  index: i,
+                                  count: count,
+                                  fanGap: fanGap,
+                                  fanAngle: fanAngle,
+                                  fanScale: 1,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              }
               final offset = Offset.lerp(begin, end, v)!;
               final lifted = math.sin(v * math.pi) * arcHeight;
               // Fan flattens as it lands: at v=0 the cards are fully fanned

@@ -100,10 +100,25 @@ class MeldFlightController extends ChangeNotifier {
               const <JokerMeldAssignment>[])
         assignment.jokerId: assignment.identity,
     };
-    final resolved = ClassicHareegTablePlayPlanner.resolveTablePlay(
-      cards,
-      jokerIdentities: jokerIdentities.isEmpty ? null : jokerIdentities,
-    );
+    // A play that names its melds (a long run split for more open ends) is
+    // laid as named, so it flies as named too.
+    final groups = descriptor.meldGroups;
+    final resolved = groups == null || groups.length < 2
+        ? ClassicHareegTablePlayPlanner.resolveTablePlay(
+            cards,
+            jokerIdentities: jokerIdentities.isEmpty ? null : jokerIdentities,
+          )
+        : ClassicHareegTablePlayPlanner.resolveGroupedTablePlay(
+            [
+              for (final group in groups)
+                [
+                  for (final id in group)
+                    ...cards.where((card) => card.id == id),
+                ],
+            ],
+            selectedCount: cards.length,
+            jokerIdentities: jokerIdentities.isEmpty ? null : jokerIdentities,
+          );
     final placedMelds = resolved.result.isValid && resolved.melds.isNotEmpty
         ? resolved.melds
         : <PlacedMeld>[PlacedMeld.fromCards(cards)];

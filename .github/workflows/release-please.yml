@@ -98,7 +98,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
-        run: flutter build apk --release --build-name "${{ steps.release.outputs.version }}" --build-number "${{ github.run_number }}"
+        run: flutter build apk --release --build-name "${{ steps.release.outputs.version }}" --build-number "$(bash .github/scripts/android-version-code.sh)"
 
       - name: Prepare release asset
         if: ${{ steps.release.outputs.release_created == 'true' }}

@@ -61,13 +61,17 @@ final class _ClassicHareegActionApplication {
         final jokerChoice = action.jokerMeldChoice!;
         return _controller._applyPlayMeld(
           jokerChoice.cardIds,
+          groups: action.meldGroups,
           jokerIdentities: {
             for (final assignment in jokerChoice.assignments)
               assignment.jokerId: assignment.identity,
           },
         );
       case ClassicHareegActionKind.playMeld:
-        return _controller._applyPlayMeld(action.cardIds);
+        return _controller._applyPlayMeld(
+          action.cardIds,
+          groups: action.meldGroups,
+        );
       case ClassicHareegActionKind.replaceJoker:
         return _controller._applyReplaceJoker(action.jokerReplacementTarget!);
       case ClassicHareegActionKind.placeCover:

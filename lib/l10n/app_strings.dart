@@ -203,6 +203,10 @@ class AppStrings {
   String get normalMotion => _v('normalMotion');
   String get fastMotion => _v('fastMotion');
   String get reducedMotion => _v('reducedMotion');
+  String get normalMotionHint => _v('normalMotionHint');
+  String get fastMotionHint => _v('fastMotionHint');
+  String get reducedMotionHint => _v('reducedMotionHint');
+  String get osReducedMotionHint => _v('osReducedMotionHint');
   String get sandlineLounge => _v('sandlineLounge');
   String get darkFelt => _v('darkFelt');
   String get lightWood => _v('lightWood');
@@ -904,15 +908,48 @@ class AppStrings {
               '−3 and hits them with +3 — they already sit at $score points.';
   }
 
+  /// Appended to the Fifty-hold hint: the odds the weighed bet saw, so the
+  /// player can judge the gamble instead of taking it on faith.
+  String coachFiftyHoldOdds({
+    required int fiftyPercent,
+    required int caughtPercent,
+    required int cardsKept,
+  }) {
+    return isRtl
+        ? 'حتى دورك القادم: نحو $fiftyPercent٪ أن تأتي الخمسين، ونحو $caughtPercent٪ أن يُنهي أحدهم قبلها فتأخذ +$cardsKept.'
+        : 'Before your next turn: about $fiftyPercent% the Fifty comes, '
+              'about $caughtPercent% someone goes out first and you take '
+              '+$cardsKept.';
+  }
+
   /// Appended to the Fifty-hold hint: the throw that keeps the hold alive and
   /// ends the turn. Names a legal plain discard (a cover-blocked card is never
-  /// recommended here).
-  String coachFiftyHoldDiscardSuffix(CardIdentity? card) {
+  /// recommended here), after any cards the hold lays first ([layFirst]).
+  String coachFiftyHoldDiscardSuffix(
+    CardIdentity? card, {
+    List<CardIdentity?> layFirst = const [],
+  }) {
     final name = card != null ? cardName(card) : coachThisCard;
+    if (layFirst.isNotEmpty) {
+      final laid = [
+        for (final card in layFirst)
+          card != null ? cardName(card) : coachThisCard,
+      ];
+      return isRtl
+          ? 'لمواصلة الانتظار، انزل ${laid.join('، ')} أولًا ثم ارمِ $name.'
+          : 'To keep waiting, lay the ${_listJoin(laid)} first, then throw '
+                'the $name.';
+    }
     return isRtl
         ? 'لمواصلة الانتظار، ارمِ $name.'
         : 'To keep waiting, throw the $name.';
   }
+
+  static String _listJoin(List<String> items) => switch (items.length) {
+    1 => items.single,
+    2 => '${items.first} and ${items.last}',
+    _ => '${items.sublist(0, items.length - 1).join(', ')} and ${items.last}',
+  };
 
   String get coachScoreSelfTitle => isRtl ? 'انتبه لنقاطك' : 'Watch your score';
 
@@ -1453,6 +1490,160 @@ class AppStrings {
     return isRtl
         ? 'يمثل $represented في المجموعات والتكميلات والتسجيل.'
         : 'Represents $represented for melds, covers, and scoring.';
+  }
+
+  /// Button on a setup choice that opens its side-by-side guide.
+  String get setupGuideButton => isRtl ? 'ما الفرق؟' : 'Compare';
+
+  /// Marks the option currently chosen in a setup guide.
+  String get setupGuideSelected => isRtl ? 'المختار' : 'Selected';
+
+  String get cpuDifficultyGuideTitle =>
+      isRtl ? 'مستويات المنافسين' : 'Opponent difficulty';
+
+  String get cpuDifficultyGuideIntro => isRtl
+      ? 'كل المنافسين يلعبون بالقوانين نفسها، ولا يرون إلا ما تراه أنت: الطاولة والرميات وعدد أوراق كل لاعب. ما يتغير هو ما ينتبهون له. اختر مستوى لتلعب ضده.'
+      : 'Every opponent plays by the same rules and sees only what you see: '
+            'the table, the discards, and how many cards each player holds. '
+            'What changes is how much they notice. Tap a level to play '
+            'against it.';
+
+  /// One-line summary of a [CpuDifficulty], shown under the choice and in
+  /// the guide.
+  String cpuDifficultyTagline(CpuDifficulty difficulty) {
+    if (isRtl) {
+      return switch (difficulty) {
+        CpuDifficulty.beginner => 'يتعلم اللعبة. يلعب أول حركة قانونية يراها.',
+        CpuDifficulty.casual =>
+          'لاعب مرتاح. يأخذ المجموعات الواضحة ونادرًا ما يقرأ يدك.',
+        CpuDifficulty.skilled =>
+          'لاعب متمكن. يتذكر الرميات الأخيرة ويتجنب تغذية خصومه.',
+        CpuDifficulty.expert =>
+          'لاعب حاد. يتذكر ما تأخذه من الرميات، ويحمي الجوكر، ويراهن على الخمسين.',
+      };
+    }
+    return switch (difficulty) {
+      CpuDifficulty.beginner =>
+        'Learning the game. Plays the first legal move it sees.',
+      CpuDifficulty.casual =>
+        'A relaxed player. Takes the obvious melds, rarely reads you.',
+      CpuDifficulty.skilled =>
+        'A solid player. Remembers recent discards and avoids feeding you.',
+      CpuDifficulty.expert =>
+        'A sharp player. Remembers which discards you take, guards jokers, '
+            'bets on Fifties.',
+    };
+  }
+
+  /// What a [CpuDifficulty] actually does differently, for the guide.
+  List<String> cpuDifficultyTraits(CpuDifficulty difficulty) {
+    if (isRtl) {
+      return switch (difficulty) {
+        CpuDifficulty.beginner => const [
+          'يسحب دائمًا من الكومة ولا يأخذ رميتك.',
+          'يفوّت قرابة نصف فرص الخمسين.',
+          'ينهي الجولة فور ما يستطيع.',
+        ],
+        CpuDifficulty.casual => const [
+          'يأخذ رميتك إذا صنعت له مجموعة.',
+          'يفوّت نحو ربع فرص الخمسين.',
+          'يلاحظ أحيانًا الأوراق التي نفدت.',
+        ],
+        CpuDifficulty.skilled => const [
+          'يتجنب رمي ما التقطه خصم للتو إن وجد ورقة أسلم.',
+          'يفوّت فرصة خمسين واحدة من كل عشر.',
+          'يزن انتظار الخمسين، بحذر أكثر من الخبير.',
+        ],
+        CpuDifficulty.expert => const [
+          'يتجنب أن يرمي للاعب التالي ورقة كان يلتقطها، إن وجد ورقة أسلم.',
+          'نادرًا ما يفوّت خمسين (3٪).',
+          'يزن انتظار الخمسين حسب طبعه: بعضهم جريء وبعضهم حذر.',
+        ],
+      };
+    }
+    return switch (difficulty) {
+      CpuDifficulty.beginner => const [
+        'Always draws from the stock, never takes your discard.',
+        'Misses almost half of its Fifty chances.',
+        'Goes out the moment it can.',
+      ],
+      CpuDifficulty.casual => const [
+        'Takes your discard when it makes a meld.',
+        'Misses about a quarter of its Fifty chances.',
+        'Sometimes notices which cards are dead.',
+      ],
+      CpuDifficulty.skilled => const [
+        'Avoids throwing what an opponent just picked up, when it has a safer card.',
+        'Misses one Fifty chance in ten.',
+        'Weighs holding out for a Fifty, more carefully than Expert.',
+      ],
+      CpuDifficulty.expert => const [
+        'Avoids feeding the next player cards they have been picking up, when '
+            'it has a safer card.',
+        'Almost never misses a Fifty (3%).',
+        'Weighs holding out for a Fifty by temperament: some opponents are '
+            'daring, some cautious.',
+      ],
+    };
+  }
+
+  String get tableStrictnessGuideTitle =>
+      isRtl ? 'صرامة الطاولة' : 'Table strictness';
+
+  String get tableStrictnessGuideIntro => isRtl
+      ? 'القوانين نفسها في كل مستوى. ما يتغير هو ماذا يحدث عند الخطأ. اختر مستوى لتلعب به.'
+      : 'The rules are the same at every tier. What changes is what happens '
+            'when someone makes a mistake. Tap a tier to play with it.';
+
+  /// What a [TableStrictness] tier does with mistakes, hints and the Fifty
+  /// button, for the guide.
+  List<String> tableStrictnessTraits(TableStrictness tier) {
+    if (isRtl) {
+      return switch (tier) {
+        TableStrictness.coaching => const [
+          'الأخطاء: تُمنع قبل أن تحدث.',
+          'التلميحات: المدرب يقترح حركتك ويشرح السبب.',
+          'زر الخمسين: يظهر فقط حين تكون الخمسين حقيقية.',
+        ],
+        TableStrictness.standard => const [
+          'الأخطاء: تُمنع قبل أن تحدث.',
+          'التلميحات: لا شيء.',
+          'زر الخمسين: يظهر فقط حين تكون الخمسين حقيقية.',
+        ],
+        TableStrictness.strict => const [
+          'الأخطاء: تمر وتكلف +3، وتبقى في الجولة.',
+          'التلميحات: لا شيء.',
+          'زر الخمسين: يظهر في كل نافذة، والادعاء الخاطئ يكلف +3.',
+        ],
+        TableStrictness.table => const [
+          'الأخطاء: تمر وتكلف +17، وتخرج من بقية الجولة.',
+          'التلميحات: لا شيء.',
+          'زر الخمسين: يظهر في كل نافذة، والادعاء الخاطئ يكلف +17.',
+        ],
+      };
+    }
+    return switch (tier) {
+      TableStrictness.coaching => const [
+        'Mistakes: blocked before they happen.',
+        'Hints: the coach suggests your move and says why.',
+        'Fifty button: shows only when a Fifty is real.',
+      ],
+      TableStrictness.standard => const [
+        'Mistakes: blocked before they happen.',
+        'Hints: none.',
+        'Fifty button: shows only when a Fifty is real.',
+      ],
+      TableStrictness.strict => const [
+        'Mistakes: allowed, and cost +3. You stay in the round.',
+        'Hints: none.',
+        'Fifty button: shows every window. A wrong claim costs +3.',
+      ],
+      TableStrictness.table => const [
+        'Mistakes: allowed, cost +17, and you sit out the rest of the round.',
+        'Hints: none.',
+        'Fifty button: shows every window. A wrong claim costs +17.',
+      ],
+    };
   }
 
   String representedJokerGuided(String represented) {
@@ -2139,6 +2330,13 @@ const _englishValues = {
   'normalMotion': 'Normal motion',
   'fastMotion': 'Fast motion',
   'reducedMotion': 'Reduced motion',
+  'normalMotionHint': 'Cards travel across the table at an easy pace.',
+  'fastMotionHint': 'Quicker card moves and shorter pauses between turns.',
+  'reducedMotionHint':
+      'Cards fade in where they land instead of travelling. Pauses stay normal.',
+  'osReducedMotionHint':
+      'Your device asks for less motion, so cards fade in where they land '
+      'whatever you pick here.',
   'sandlineLounge': 'Sandline Lounge',
   'darkFelt': 'Dark felt',
   'lightWood': 'Light wood',
@@ -2887,11 +3085,17 @@ const _arabicValues = {
   'houseRules': 'قوانين البيت/الجلسة',
   'edit': 'تعديل الإعدادات',
   'normal': 'سرعة عادية',
-  'fast': 'سريع جداً',
-  'reduced': 'بدون حركات (توفير طاقة)',
+  'fast': 'سريع',
+  'reduced': 'حركة أقل',
   'normalMotion': 'حركة عادية طبيعية',
   'fastMotion': 'حركة متسارعة',
-  'reducedMotion': 'حركات مصغرة وموفرة',
+  'reducedMotion': 'حركة أقل',
+  'normalMotionHint': 'تنتقل الأوراق عبر الطاولة بإيقاع مريح.',
+  'fastMotionHint': 'حركة أسرع للأوراق وانتظار أقصر بين الأدوار.',
+  'reducedMotionHint':
+      'تظهر الأوراق في مكانها بدل أن تنتقل إليه، ويبقى الانتظار بين الأدوار عادياً.',
+  'osReducedMotionHint':
+      'جهازك مضبوط على حركة أقل، فتظهر الأوراق في مكانها مهما اخترت هنا.',
   'sandlineLounge': 'صالون الرمال',
   'darkFelt': 'مخمل داكن كلاسيكي',
   'lightWood': 'خشب مصقول فاتح',

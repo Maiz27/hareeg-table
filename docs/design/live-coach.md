@@ -58,7 +58,7 @@ Concretely:
   at all — any cover-hold reason suppresses the rider (the held cover is
   narrated by the discard hint instead).
 - The discard floor is the Expert plan's own discard pick.
-- When the brain *declines* a visible finish (`holdsNormalFinishForFifty`),
+- When the brain *declines* a visible finish (`fiftyHoldOverFinish`),
   the coach explains the hold (`fiftyHold`) instead of contradicting it with
   a bare "you can finish".
 - Hold-back warnings narrate `OpponentThreatProfile.primaryThreatFor` — the
@@ -142,16 +142,19 @@ guidance below it.
   still finishes the hand for the normal −1 (the claim-vs-take distinction
   that confused real players). The screen's memo key carries a claim-liveness
   bit so the handover happens the moment the timer lapses.
-- `fiftyHold` explains the Expert posture of holding a finish for a Fifty
-  (deep stock, heavy hand, a worthwhile payoff) — previously the coach
-  silently showed a discard under a visible finish, which read as a bug. The
-  payoff is aimable at exactly one seat: a Fifty's +3 lands on whoever's
-  discard the claim takes, i.e. the active seat immediately BEFORE the
-  claimant (`ExpertCpuMovePlanner.fiftyPunishTarget`). The hold fires when
-  the claimant or that seat is at high-risk score — never for a high scorer
-  elsewhere at the table (a playtest hint implied the wrong seat would pay) —
-  and the hint names that seat plus the hold-sustaining throw, taken from the
-  Expert plan's legal discard so a cover-blocked card is never recommended.
+- `fiftyHold` explains Expert holding a finish for a Fifty — previously the
+  coach silently showed a discard under a visible finish, which read as a
+  bug. The decision is the weighed endgame bet
+  (`ExpertCpuMovePlanner.fiftyHoldOverFinish`, see `FiftyHoldBet` and the
+  opponents ladder row 10), weighed at the balanced temperament for the
+  player. The payoff is aimable at exactly one seat: a Fifty's +3 lands on
+  whoever's discard the claim takes, i.e. the active seat immediately BEFORE
+  the claimant (`ExpertCpuMovePlanner.fiftyPunishTarget`) — never a high
+  scorer elsewhere at the table (a playtest hint implied the wrong seat would
+  pay). The hint names that seat, the odds the bet weighed (the Fifty before
+  the next turn, someone else going out first, and what being caught costs),
+  and the hold-sustaining throw: the bet's own legal discard, so a
+  cover-blocked card is never recommended.
 
 ## Finish detection (engine-plan based)
 

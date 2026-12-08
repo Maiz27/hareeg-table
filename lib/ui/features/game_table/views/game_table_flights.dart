@@ -80,11 +80,28 @@ class _CardFlightOverlay extends StatelessWidget {
             handSlot: flight.endHandSlot,
             meldSlot: flight.endMeldSlot,
           );
+          final reduced = MotionScope.of(context).reduced;
           return TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
             duration: flight.duration,
             curve: MotionScope.of(context).curve(flight.curve),
             builder: (context, value, child) {
+              // Reduced motion: the card fades in where it lands instead of
+              // travelling there.
+              if (reduced) {
+                return Stack(
+                  children: [
+                    Positioned(
+                      left: end.dx,
+                      top: end.dy,
+                      child: Opacity(
+                        opacity: reducedMotionFadeIn(value),
+                        child: child,
+                      ),
+                    ),
+                  ],
+                );
+              }
               final lifted = math.sin(value * math.pi) * 24;
               final offset = Offset.lerp(begin, end, value)!;
               return Stack(
@@ -212,6 +229,22 @@ class _OpeningDealFlightCard extends StatelessWidget {
       handSlot: step.endHandSlot,
     );
     final value = progress.clamp(0.0, 1.0).toDouble();
+    if (MotionScope.of(context).reduced) {
+      return Positioned(
+        left: end.dx,
+        top: end.dy,
+        child: Opacity(
+          opacity: value,
+          child: HareegCardView(
+            theme: theme,
+            card: step.card,
+            size: cardSize,
+            faceDown: step.faceDown,
+            visualState: CardVisualState.selected,
+          ),
+        ),
+      );
+    }
     final dx = end.dx - begin.dx;
     final dy = end.dy - begin.dy;
     final distance = math.sqrt(dx * dx + dy * dy);
@@ -344,8 +377,8 @@ extension _TableFlightPlanning on _GameTableScreenState {
   }
 
   Duration get _meldInterSetDelay => widget.preferences.fastCpuTurns
-      ? _scaledDelay(TableMotion.meldInterSetDelayFast)
-      : _scaledDelay(TableMotion.meldInterSetDelayNormal);
+      ? _pacedDelay(TableMotion.meldInterSetDelayFast)
+      : _pacedDelay(TableMotion.meldInterSetDelayNormal);
 
   Alignment _flightBegin(TableActionFlightPlan plan) {
     return switch (plan.source) {

@@ -3,15 +3,24 @@ import '../../domain/classic_hareeg/game/classic_hareeg_action.dart';
 import '../../domain/classic_hareeg/game/classic_hareeg_fifty_claim_planner.dart';
 import '../../domain/classic_hareeg/game/classic_hareeg_finish_planner.dart';
 import '../../domain/classic_hareeg/game/classic_hareeg_round.dart';
+import '../../domain/classic_hareeg/game/classic_hareeg_table_play_planner.dart';
 import '../../domain/classic_hareeg/game/round_seed_algorithm.dart';
 import '../../domain/classic_hareeg/models/playing_card.dart';
 import '../../domain/classic_hareeg/rules/cover_rules.dart';
+import '../../domain/classic_hareeg/rules/opening_rules.dart';
 import 'cpu_difficulty_profile.dart';
 import 'cpu_move_plan.dart';
 import 'cpu_observation.dart';
+import 'fifty_hold_bet.dart';
 
 export '../../domain/classic_hareeg/analysis/partial_hand_groups.dart'
     show PartialGroupKind, PartialHandGroup, cardsCanMeldTogether;
+export 'fifty_hold_bet.dart';
+
+/// An endgame choice a caller already weighed: [choice] is
+/// [CpuMovePlanPipeline.endgameChoice]'s answer, null included. A null
+/// record means it has not been weighed.
+typedef EndgameKnown = ({EndgameKeepOption? choice});
 
 /// Legal action paired with its decoded descriptor.
 ///
@@ -68,8 +77,9 @@ abstract interface class CpuPlanPolicy {
   /// True when the CPU should take the top discard during the draw phase.
   bool shouldTakeDiscard(CpuObservation observation);
 
-  /// True when a normal finish should be held back in favour of a Fifty setup.
-  bool shouldHoldNormalFinishForFifty(CpuObservation observation);
+  /// How this tier weighs the endgame ([FiftyHoldBet]); null when it does not
+  /// weigh it and just goes out when it can.
+  EndgameBetProfile? endgameBetProfile(CpuObservation observation);
 
   /// True when the joker-replacement branch should fire for this observation.
   ///
@@ -77,8 +87,16 @@ abstract interface class CpuPlanPolicy {
   bool gateJokerReplacement(CpuObservation observation);
 
   /// True when the cover branch should pass over [cover] (e.g. when the cover
-  /// is more valuable in hand than on the table).
-  bool shouldHoldCover(CpuObservation observation, CpuLegalAction cover);
+  /// is more valuable in hand than on the table). A hold keeps the card in
+  /// hand, so the pipeline then passes over every cover that uses it.
+  ///
+  /// [endgame] is the plan's already weighed [endgameChoice], so a policy
+  /// that reads it does not weigh the bet again for each cover.
+  bool shouldHoldCover(
+    CpuObservation observation,
+    CpuLegalAction cover, {
+    EndgameKnown? endgame,
+  });
 
   /// Builds a comparator for safe-discard candidates.
   ///
@@ -214,39 +232,58 @@ class CpuMovePlanPipeline {
       );
     }
 
-    final holdForFifty = policy.shouldHoldNormalFinishForFifty(observation);
-    if (!holdForFifty) {
-      final meldAction = bestMeldAction(observation);
-      if (meldAction != null) {
-        return ClassicHareegCpuMovePlan(
-          scenario: ClassicHareegCpuMoveScenario.meldPlay,
-          actionId: meldAction,
-        );
-      }
-      if (policy.allowAnyLegalMeldFallback(observation)) {
-        final legalMeld = _firstMeldAction(actions);
-        if (legalMeld != null) {
-          return ClassicHareegCpuMovePlan(
-            scenario: ClassicHareegCpuMoveScenario.meldPlay,
-            actionId: legalMeld.actionId,
-          );
-        }
+    // Endgame: weigh every way to end the turn (go out, keep cards for a
+    // Fifty, shed down) and play toward the chosen one. When the chosen shape
+    // cannot be reached through the legal surface, fall through to the
+    // general branches below.
+    final endgame = endgameChoice(observation, actions);
+    if (endgame != null) {
+      final step = endgameStep(observation, actions, endgame);
+      if (step != null) {
+        return step;
       }
     }
 
-    for (final action in actions) {
-      if (action.descriptor.kind != ClassicHareegActionKind.placeCover) {
-        continue;
+    final meldAction = bestMeldAction(observation);
+    if (meldAction != null) {
+      return ClassicHareegCpuMovePlan(
+        scenario: ClassicHareegCpuMoveScenario.meldPlay,
+        actionId: meldAction,
+      );
+    }
+    if (policy.allowAnyLegalMeldFallback(observation)) {
+      final legalMeld = _firstMeldAction(actions);
+      if (legalMeld != null) {
+        return ClassicHareegCpuMovePlan(
+          scenario: ClassicHareegCpuMoveScenario.meldPlay,
+          actionId: legalMeld.actionId,
+        );
       }
-      // A cover that leaves one card is a finish (the last card is the final
-      // discard): no hold posture outranks going out.
+    }
+
+    // Every cover is listed (each card on each meld it fits), and a hold is
+    // about the card, not the meld: a card held for one target stays in hand
+    // whatever else it fits. Settle the held cards first so the result does
+    // not depend on which target the surface lists first.
+    final covers = [
+      for (final action in actions)
+        if (action.descriptor.kind == ClassicHareegActionKind.placeCover)
+          action,
+    ];
+    final knownEndgame = (choice: endgame);
+    final heldCardIds = <String>{
+      for (final action in covers)
+        // A cover that leaves one card is a finish (the last card is the
+        // final discard): no hold posture outranks going out.
+        if (!coverSetsUpFinish(observation.ownHand, action) &&
+            policy.shouldHoldCover(observation, action, endgame: knownEndgame))
+          ...action.descriptor.cardIds,
+    };
+    for (final action in covers) {
+      // A held card passes over only the covers that use it; another legal
+      // cover (e.g. a freshly drawn lay-off) may still be the right play.
       if (!coverSetsUpFinish(observation.ownHand, action) &&
-          policy.shouldHoldCover(observation, action)) {
-        // A held cover passes over only THIS candidate — another legal cover
-        // (e.g. a freshly drawn lay-off) may still be the right play. Keying
-        // the whole branch off the first advertised cover made the move
-        // order-dependent: a held joker cover listed first blinded the seat
-        // to every other cover on the surface for a full turn.
+          action.descriptor.cardIds.any(heldCardIds.contains)) {
         continue;
       }
       return ClassicHareegCpuMovePlan(
@@ -265,6 +302,246 @@ class CpuMovePlanPipeline {
 
     return policy.fallback(observation);
   }
+
+  /// How this tier would end the turn in the endgame ([FiftyHoldBet]), with
+  /// the tier's own discard ranking choosing the card thrown. Null when the
+  /// tier does not weigh the endgame or the bet does not apply.
+  EndgameKeepOption? endgameChoice(
+    CpuObservation observation, [
+    List<CpuLegalAction>? actions,
+  ]) {
+    final profile = policy.endgameBetProfile(observation);
+    if (profile == null || !FiftyHoldBet.appliesTo(observation)) {
+      return null;
+    }
+    return FiftyHoldBet.choose(
+      observation,
+      discardPreference: [
+        for (final candidate in rankedDiscards(
+          observation,
+          actions ?? decodeLegalActions(observation),
+        ))
+          candidate.card.id,
+      ],
+      profile: profile,
+    );
+  }
+
+  /// The next move toward [option]: a meld or cover laying only cards it
+  /// plays, then its discard once nothing else is left to lay. Null when the
+  /// legal surface offers no such move.
+  ClassicHareegCpuMovePlan? endgameStep(
+    CpuObservation observation,
+    List<CpuLegalAction> actions,
+    EndgameKeepOption option,
+  ) {
+    final handIds = {for (final card in observation.ownHand) card.id};
+    final toPlay = {
+      for (final card in option.played)
+        if (handIds.contains(card.id)) card.id,
+    };
+    if (toPlay.isNotEmpty) {
+      bool laysOnlyPlanned(CpuLegalAction action) {
+        final ids = action.descriptor.cardIds;
+        return ids.isNotEmpty && ids.every(toPlay.contains);
+      }
+
+      // A meld must keep the plan playable: the same cards can often be
+      // grouped another way (7♣ 8♣ 9♣ instead of three sevens), which can
+      // leave the rest of the plan nowhere to go. A planned meld always does;
+      // another grouping (the tier's own joker identity, say) only when the
+      // rest of the planned cards still go down after it.
+      final plannedMelds = [
+        for (final meld in option.melds)
+          if (meld.cards.every((card) => handIds.contains(card.id))) meld,
+      ];
+      final plannedKeys = {
+        for (final meld in plannedMelds) _idKey(meld.cards.map((c) => c.id)),
+      };
+      bool keepsPlanPlayable(ClassicHareegActionDescriptor descriptor) {
+        if (option.melds.isEmpty) return true;
+        final groups = descriptor.meldGroups ?? [descriptor.cardIds];
+        if (groups.isNotEmpty &&
+            groups.every((group) => plannedKeys.contains(_idKey(group)))) {
+          return true;
+        }
+        return _planSurvivesMeld(observation, option, descriptor);
+      }
+
+      // The tier's own meld ranking first (its joker identity and partition
+      // preferences), when that meld lays only planned cards.
+      final ranked = bestMeldAction(observation);
+      if (ranked != null) {
+        final descriptor = ClassicHareegActionIds.describe(ranked);
+        final ids = descriptor.cardIds;
+        if (ids.isNotEmpty &&
+            ids.every(toPlay.contains) &&
+            keepsPlanPlayable(descriptor)) {
+          return ClassicHareegCpuMovePlan(
+            scenario: ClassicHareegCpuMoveScenario.meldPlay,
+            actionId: ranked,
+          );
+        }
+      }
+      for (final action in actions) {
+        if (action.descriptor.isMeldPlay &&
+            laysOnlyPlanned(action) &&
+            keepsPlanPlayable(action.descriptor)) {
+          return ClassicHareegCpuMovePlan(
+            scenario: ClassicHareegCpuMoveScenario.meldPlay,
+            actionId: action.actionId,
+          );
+        }
+      }
+      if (plannedMelds.isNotEmpty) {
+        // Nothing offered keeps the plan: lay a planned meld as planned,
+        // jokers as the plan reads them.
+        final meld = plannedMelds.first;
+        return ClassicHareegCpuMovePlan(
+          scenario: ClassicHareegCpuMoveScenario.meldPlay,
+          actionId: playMeldActionId(meld.cards, [
+            for (final card in meld.cards)
+              if (card.isJoker && card.representedIdentity != null)
+                JokerMeldAssignment(
+                  jokerId: card.id,
+                  identity: card.representedIdentity!,
+                ),
+          ]),
+        );
+      }
+      // A cover goes where the plan put it: the same card may fit another
+      // meld, and only the planned one may leave the next card a place.
+      // Its cards are the planned cover's next cards still in hand (a cover
+      // already laid this turn has left the hand).
+      bool followsPlannedCover(CpuLegalAction action) {
+        final target = action.descriptor.coverTarget;
+        final ids = action.descriptor.cardIds;
+        if (target == null || ids.isEmpty) return false;
+        for (final cover in option.covers) {
+          if (cover.targetSeat != target.targetSeat ||
+              cover.meldIndex != target.meldIndex) {
+            continue;
+          }
+          final remaining = [
+            for (final card in cover.cards)
+              if (handIds.contains(card.id)) card.id,
+          ];
+          // The engine orders a multi-card cover itself, so compare the
+          // planned next cards as a set.
+          if (ids.length <= remaining.length &&
+              ids.toSet().containsAll(remaining.take(ids.length))) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      for (final action in actions) {
+        if (action.descriptor.kind == ClassicHareegActionKind.placeCover &&
+            laysOnlyPlanned(action) &&
+            (option.covers.isEmpty || followsPlannedCover(action))) {
+          return ClassicHareegCpuMovePlan(
+            scenario: ClassicHareegCpuMoveScenario.cover,
+            actionId: action.actionId,
+          );
+        }
+      }
+      return null;
+    }
+    for (final action in actions) {
+      if (action.descriptor.isDiscard &&
+          action.descriptor.cardId == option.discard.id) {
+        return ClassicHareegCpuMovePlan(
+          scenario: ClassicHareegCpuMoveScenario.safeDiscard,
+          actionId: action.actionId,
+        );
+      }
+    }
+    return null;
+  }
+
+  /// Whether [option]'s other planned cards still go down, ending on its
+  /// discard, after the meld [descriptor] lays.
+  static bool _planSurvivesMeld(
+    CpuObservation observation,
+    EndgameKeepOption option,
+    ClassicHareegActionDescriptor descriptor,
+  ) {
+    final hand = observation.ownHand;
+    final laid = descriptor.cardIds.toSet();
+    final cards = [
+      for (final id in descriptor.cardIds)
+        ...hand.where((card) => card.id == id),
+    ];
+    final jokerIdentities = {
+      for (final assignment
+          in descriptor.jokerMeldChoice?.assignments ??
+              const <JokerMeldAssignment>[])
+        assignment.jokerId: assignment.identity,
+    };
+    final groups = descriptor.meldGroups;
+    final resolved = groups == null || groups.length < 2
+        ? ClassicHareegTablePlayPlanner.resolveTablePlay(
+            cards,
+            jokerIdentities: jokerIdentities.isEmpty ? null : jokerIdentities,
+          )
+        : ClassicHareegTablePlayPlanner.resolveGroupedTablePlay(
+            [
+              for (final group in groups)
+                [
+                  for (final id in group)
+                    ...cards.where((card) => card.id == id),
+                ],
+            ],
+            selectedCount: cards.length,
+            jokerIdentities: jokerIdentities.isEmpty ? null : jokerIdentities,
+          );
+    if (!resolved.result.isValid) return false;
+    final rest = [
+      for (final card in option.played)
+        if (!laid.contains(card.id) && hand.any((held) => held.id == card.id))
+          card,
+    ];
+    if (rest.isEmpty) return true;
+    // A held card a joker in the new meld stands in for can swap it back
+    // (Q♥ joker-as-K♥ A♥ with the K♥ still in hand), freeing the joker to
+    // go down instead.
+    final newMelds = [for (final meld in resolved.melds) meld.cards.toList()];
+    for (var index = 0; index < rest.length; index += 1) {
+      final card = rest[index];
+      final identity = card.identity;
+      if (identity == null) continue;
+      for (final meld in newMelds) {
+        final slot = meld.indexWhere(
+          (tableCard) =>
+              tableCard.isJoker && tableCard.representedIdentity == identity,
+        );
+        if (slot == -1) continue;
+        final joker = meld[slot];
+        meld[slot] = card;
+        rest[index] = HareegCard.joker(
+          deckIndex: joker.deckIndex,
+          jokerIndex: joker.jokerIndex ?? 0,
+        );
+        break;
+      }
+    }
+    final table = {
+      for (final entry in observation.tableMelds.entries)
+        entry.key: [...entry.value],
+    };
+    table.putIfAbsent(observation.seat, () => []).addAll([
+      for (final meld in newMelds) PlacedMeld.fromCards(meld),
+    ]);
+    return ClassicHareegFinishPlanner(
+          [...rest, option.discard],
+          coverTargets: ClassicHareegFinishCoverTarget.allFrom(table),
+        ).planWithout(option.discard) !=
+        null;
+  }
+
+  static String _idKey(Iterable<String> ids) =>
+      (ids.toList()..sort()).join('|');
 
   /// Decodes legal action ids into structured [CpuLegalAction]s once per plan.
   static List<CpuLegalAction> decodeLegalActions(CpuObservation observation) {
@@ -331,7 +608,62 @@ class CpuMovePlanPipeline {
     if (cards.isEmpty || cards.length >= observation.ownHand.length) {
       return null;
     }
-    return playMeldActionId(cards, partition.jokerAssignments);
+    return playMeldActionId(
+      cards,
+      partition.jokerAssignments,
+      melds: plannedMeldsFor(cards, partition),
+    );
+  }
+
+  /// The partition's melds that [cards] lay, in hand order, when the cards
+  /// are exactly two or more of them and the engine would group them some
+  /// other way; null otherwise.
+  ///
+  /// The rules engine reads a plain selection as one meld whenever it makes
+  /// one, so a long run the partition split (6–9 and 10–K, four open ends
+  /// instead of two) would go down whole unless the action names the split.
+  /// A selection the engine already groups as planned keeps its plain id.
+  static List<List<HareegCard>>? plannedMeldsFor(
+    List<HareegCard> cards,
+    MeldPartition partition,
+  ) {
+    final selected = {for (final card in cards) card.id};
+    final melds = [
+      for (final meld in partition.melds)
+        if (meld.cards.every((card) => selected.contains(card.id)))
+          [
+            for (final card in cards)
+              if (meld.cards.any((placed) => placed.id == card.id)) card,
+          ],
+    ];
+    final covered = melds.fold<int>(0, (total, meld) => total + meld.length);
+    if (melds.length < 2 || covered != selected.length) {
+      return null;
+    }
+    final identities = {
+      for (final assignment in partition.jokerAssignments)
+        if (selected.contains(assignment.jokerId))
+          assignment.jokerId: assignment.identity,
+    };
+    final engine = ClassicHareegTablePlayPlanner.resolveTablePlay(
+      cards,
+      jokerIdentities: identities.isEmpty ? null : identities,
+    );
+    if (engine.result.isValid && _sameGrouping(engine.melds, melds)) {
+      return null;
+    }
+    return melds;
+  }
+
+  static bool _sameGrouping(
+    List<PlacedMeld> engine,
+    List<List<HareegCard>> planned,
+  ) {
+    String key(Iterable<HareegCard> cards) =>
+        (cards.map((card) => card.id).toList()..sort()).join(',');
+    final engineKeys = {for (final meld in engine) key(meld.cards)};
+    return engine.length == planned.length &&
+        planned.every((meld) => engineKeys.contains(key(meld)));
   }
 
   bool _canPlayPartition(CpuObservation observation, MeldPartition partition) {
@@ -352,22 +684,34 @@ class CpuMovePlanPipeline {
   }
 
   /// Builds the canonical play-meld action id for [cards] and [assignments].
+  ///
+  /// With [melds], the action names each meld so the engine lays them as
+  /// planned.
   static String playMeldActionId(
     List<HareegCard> cards,
-    List<JokerMeldAssignment> assignments,
-  ) {
+    List<JokerMeldAssignment> assignments, {
+    List<List<HareegCard>>? melds,
+  }) {
     final cardIds = cards.map((card) => card.id).toList(growable: false);
+    final groups = melds == null
+        ? null
+        : [
+            for (final meld in melds) [for (final card in meld) card.id],
+          ];
     final selectedIds = cardIds.toSet();
     final selectedAssignments = [
       for (final assignment in assignments)
         if (selectedIds.contains(assignment.jokerId)) assignment,
     ];
     if (selectedAssignments.isEmpty) {
-      return ClassicHareegActionIds.playMeldActionId(cardIds);
+      return groups == null
+          ? ClassicHareegActionIds.playMeldActionId(cardIds)
+          : ClassicHareegActionIds.playMeldGroupsActionId(groups);
     }
     return ClassicHareegActionIds.playMeldWithJokerIdentitiesActionId(
       cardIds: cardIds,
       assignments: selectedAssignments,
+      groups: groups,
     );
   }
 
@@ -388,6 +732,15 @@ class CpuMovePlanPipeline {
     CpuObservation observation,
     List<CpuLegalAction> actions,
   ) {
+    final ranked = rankedDiscards(observation, actions);
+    return ranked.isEmpty ? null : ranked.first.action;
+  }
+
+  /// Every legal safe discard, ranked best first by the policy's comparator.
+  List<CpuDiscardCandidate> rankedDiscards(
+    CpuObservation observation,
+    List<CpuLegalAction> actions,
+  ) {
     final candidates = <CpuDiscardCandidate>[];
     for (final action in actions) {
       if (!action.descriptor.isSafeDiscard) {
@@ -403,7 +756,7 @@ class CpuMovePlanPipeline {
       candidates.add(CpuDiscardCandidate(action: action, card: card));
     }
     if (candidates.isEmpty) {
-      return null;
+      return candidates;
     }
 
     final comparator = policy.discardComparator(observation);
@@ -414,7 +767,7 @@ class CpuMovePlanPipeline {
       }
       return left.action.actionId.compareTo(right.action.actionId);
     });
-    return candidates.first.action;
+    return candidates;
   }
 }
 
@@ -432,49 +785,6 @@ HareegCard? handCardById(List<HareegCard> hand, String cardId) {
 /// end on that card as the final discard: a finish, not a lay-off.
 bool coverSetsUpFinish(List<HareegCard> hand, CpuLegalAction cover) {
   return hand.length - cover.descriptor.cardIds.length <= 1;
-}
-
-/// Whether a seat holding [cardsHeld] cards between turns could still finish
-/// on a Fifty. The taken card is never a cover (a cover cannot be discarded),
-/// and the finish must end on a final discard, so: three cards leave room for
-/// a meld with the taken card; two only with a chain starter, a joker or a
-/// kept cover that goes on the table first so the taken card covers next to
-/// it; one never.
-bool fiftyReachableWith(int cardsHeld, {required bool holdsChainStarter}) {
-  return cardsHeld >= 3 || (cardsHeld == 2 && holdsChainStarter);
-}
-
-/// [fiftyReachableWith] for [observation]'s seat, which holds its hand now and
-/// will discard one card to end the turn instead of finishing. That discard
-/// is never a joker or a cover (neither may be discarded normally), so a
-/// chain starter in hand is still there when the claim window opens.
-bool fiftyReachableAfterHolding(CpuObservation observation) {
-  final hand = observation.ownHand;
-  return fiftyReachableWith(
-    hand.length - 1,
-    holdsChainStarter: holdsFiftyChainStarter(observation),
-  );
-}
-
-/// Whether [observation]'s seat holds a card it could lay first to open a
-/// chained cover for a taken discard: a joker, or a card that is a cover on
-/// the table right now. Only an opened seat can lay covers.
-bool holdsFiftyChainStarter(CpuObservation observation) {
-  if (!observation.ownHasOpened()) {
-    return false;
-  }
-  final tableMelds = [
-    for (final melds in observation.tableMelds.values)
-      for (final meld in melds) meld.cards,
-  ];
-  return observation.ownHand.any(
-    (card) =>
-        card.isJoker ||
-        ClassicHareegCoverRules.isAnyCover(
-          tableMelds: tableMelds,
-          candidate: card,
-        ),
-  );
 }
 
 /// True when the CPU seat owns the Fifty claim window and actually has a
@@ -573,7 +883,17 @@ int stableBucket(String value, {required int modulo}) {
 ///
 /// Used by every tier as a shared baseline; Expert adds a thin-stock fallback
 /// on top of this result.
-bool shouldTakeDiscardForObservationCore(CpuObservation observation) {
+///
+/// [searchCap] must be the partition limit the tier's meld planner uses after
+/// the take ([CpuMovePlanPipeline.partitionLimit]). The search after the take
+/// covers the same hand with the same filters, so it then finds every meld
+/// this one found and the seat never takes a card it cannot lay. Too small a
+/// cap misses openings a raised requirement leaves rare: at 70 the only
+/// qualifying partition can sit dozens of nodes deep.
+bool shouldTakeDiscardForObservationCore(
+  CpuObservation observation, {
+  int searchCap = CpuMovePlanPipeline.defaultPartitionLimit,
+}) {
   final discarded = observation.topDiscard;
   if (discarded == null) {
     return false;
@@ -586,7 +906,7 @@ bool shouldTakeDiscardForObservationCore(CpuObservation observation) {
     cards,
     mustUseCardId: discarded.id,
     minTotalValue: openingFloor,
-    safetyCap: 24,
+    safetyCap: searchCap,
   );
   for (final partition in partitions) {
     // A taken discard must be used this turn, and the turn ends on a discard.

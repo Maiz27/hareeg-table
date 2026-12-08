@@ -6,6 +6,7 @@ import '../../../../l10n/app_strings.dart';
 import '../../../core/motion/motion_speed.dart';
 import '../../../core/panels/lounge_panel.dart';
 import '../../../core/theme/lounge_tokens.dart';
+import '../../settings/views/settings_labels.dart';
 import 'seat_plate.dart';
 
 /// Landscape pause overlay.
@@ -208,22 +209,41 @@ class PauseOverlay extends StatelessWidget {
         _OverlaySection(
           icon: Icons.timer_outlined,
           title: strings.motionSpeedLabel,
-          child: SegmentedButton<MotionSpeed>(
-            segments: [
-              ButtonSegment(
-                value: MotionSpeed.normal,
-                label: Text(strings.normal),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SegmentedButton<MotionSpeed>(
+                segments: [
+                  ButtonSegment(
+                    value: MotionSpeed.normal,
+                    label: Text(strings.normal),
+                  ),
+                  ButtonSegment(
+                    value: MotionSpeed.fast,
+                    label: Text(strings.fast),
+                  ),
+                  ButtonSegment(
+                    value: MotionSpeed.reduced,
+                    label: Text(strings.reduced),
+                  ),
+                ],
+                selected: {motionSpeed},
+                showSelectedIcon: false,
+                onSelectionChanged: (selection) =>
+                    onMotionSpeedChanged(selection.first),
               ),
-              ButtonSegment(value: MotionSpeed.fast, label: Text(strings.fast)),
-              ButtonSegment(
-                value: MotionSpeed.reduced,
-                label: Text(strings.reduced),
+              const SizedBox(height: LoungeTokens.space2),
+              Builder(
+                builder: (context) => Text(
+                  motionSpeedHint(
+                    motionSpeed,
+                    strings,
+                    osReducedMotion: MotionScope.of(context).osReducedMotion,
+                  ),
+                  style: LoungeTokens.bodyMuted,
+                ),
               ),
             ],
-            selected: {motionSpeed},
-            showSelectedIcon: false,
-            onSelectionChanged: (selection) =>
-                onMotionSpeedChanged(selection.first),
           ),
         ),
         const SizedBox(height: LoungeTokens.space4),

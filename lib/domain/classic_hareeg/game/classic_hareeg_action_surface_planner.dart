@@ -314,10 +314,10 @@ abstract final class ClassicHareegActionSurfacePlanner {
       if (replace.isNotEmpty) {
         ids.add(replace.first);
       }
-      final cover = facts.coverActionIds(seat);
-      if (cover.isNotEmpty) {
-        ids.add(cover.first);
-      }
+      // Every cover, not just the first: which card goes where is a real
+      // choice (the Fifty bet keeps one cover as a chain starter, Expert
+      // keeps a card that extends its own run).
+      ids.addAll(facts.coverActionIds(seat));
       ids.addAll(facts.discardActionIds(seat));
       return ClassicHareegActionSurfacePlan(
         purpose: purpose,

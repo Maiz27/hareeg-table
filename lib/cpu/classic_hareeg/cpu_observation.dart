@@ -9,6 +9,9 @@ import '../../domain/classic_hareeg/rules/meld_partition.dart';
 import '../../domain/classic_hareeg/rules/meld_partition_enumerator.dart';
 import '../../domain/classic_hareeg/rules/opening_rules.dart';
 import 'cpu_difficulty_profile.dart';
+import 'cpu_temperament.dart';
+
+export 'cpu_temperament.dart' show CpuTemperament;
 
 export '../../domain/classic_hareeg/game/classic_hareeg_discard_history.dart'
     show DiscardHistoryView, EmptyDiscardHistoryView;
@@ -85,6 +88,9 @@ abstract interface class CpuObservation {
   /// instead of declaring an identity dead while a third copy is still live.
   int get deckCopyCount;
 
+  /// Jokers in play at this table (a table setting, like [deckCopyCount]).
+  int get jokerCount;
+
   /// Opening benchmark state for this round.
   OpeningState get openingState;
 
@@ -149,6 +155,9 @@ abstract interface class CpuObservation {
 
   /// Difficulty timing and miss-chance profile.
   CpuDifficultyProfile get difficultyProfile;
+
+  /// How much risk this seat takes on when it bets on a Fifty.
+  CpuTemperament get temperament;
 }
 
 /// Narrow read-only view over candidate meld partitions.
@@ -202,6 +211,7 @@ final class CpuObservationFacts implements CpuObservation {
     Iterable<HareegCard> discardPile = const [],
     this.roundNumber = 1,
     this.deckCopyCount = 2,
+    this.jokerCount = 0,
     this.openingState = const OpeningState(
       baseRequirement: 30,
       currentRequirement: 30,
@@ -227,6 +237,7 @@ final class CpuObservationFacts implements CpuObservation {
     this.partitions = const EmptyMeldPartitionView(),
     MeldPartition? shortestSingleMeld,
     MeldPartition? finishingPartition,
+    this.temperament = CpuTemperament.balanced,
   }) : legalActionIds = List.unmodifiable(legalActionIds),
        ownHand = List.unmodifiable(ownHand),
        discardPile = List.unmodifiable(discardPile),
@@ -286,6 +297,9 @@ final class CpuObservationFacts implements CpuObservation {
 
   @override
   final int deckCopyCount;
+
+  @override
+  final int jokerCount;
 
   @override
   final OpeningState openingState;
@@ -395,6 +409,9 @@ final class CpuObservationFacts implements CpuObservation {
     return CpuDifficultyProfile.forDifficulty(difficulty);
   }
 
+  @override
+  final CpuTemperament temperament;
+
   static Map<PlayerSeat, List<PlacedMeld>> _copyTableMelds(
     Map<PlayerSeat, List<PlacedMeld>> source,
   ) {
@@ -449,11 +466,20 @@ final class LiveCpuObservation implements CpuObservation {
     required this.difficulty,
     MeldPartitionView? partitions,
     DiscardHistoryView? discardHistory,
+    CpuTemperament? temperament,
   }) : legalActionIds = List.unmodifiable(legalActionIds),
        discardHistory = discardHistory ?? controller.discardHistory,
        partitions =
            partitions ??
-           LiveMeldPartitionView(controller: controller, seat: seat);
+           LiveMeldPartitionView(controller: controller, seat: seat),
+       temperament =
+           temperament ??
+           CpuTemperament.forSeat(matchSeed: controller.matchSeed, seat: seat);
+
+  /// How much risk this seat takes on when it bets on a Fifty: the match
+  /// seed's pick unless the caller fixes one (the coach reasons balanced).
+  @override
+  final CpuTemperament temperament;
 
   /// Controller that owns the live game state.
   final ClassicHareegGameController controller;
@@ -513,6 +539,9 @@ final class LiveCpuObservation implements CpuObservation {
 
   @override
   int get deckCopyCount => controller.setup.deckCount;
+
+  @override
+  int get jokerCount => controller.setup.jokerCount;
 
   @override
   OpeningState get openingState => controller.openingState;

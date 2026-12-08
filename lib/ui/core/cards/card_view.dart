@@ -140,7 +140,9 @@ class _HareegCardViewState extends State<HareegCardView>
     final motion = MotionScope.of(context);
     final fadeIn = motion.scale(_fadeInDuration);
     final fadeOut = motion.scale(_fadeOutDuration);
-    final scaledHold = motion.scale(hold);
+    // The hold is reading time (the joker's identity to memorise): it follows
+    // the pace, which reduced motion keeps at normal length.
+    final scaledHold = motion.pace(hold);
     final controller = AnimationController(
       vsync: this,
       duration: fadeIn + scaledHold + fadeOut,

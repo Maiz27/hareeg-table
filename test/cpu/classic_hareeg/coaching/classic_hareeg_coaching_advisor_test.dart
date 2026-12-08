@@ -740,9 +740,10 @@ void main() {
       // Playtest: opened, holding a 5-6-7 club run to play AND a loose J♥ that
       // lays off onto NORTH's 8-9-10 heart run. The lay-off is on the legal
       // cover surface and the brain is not holding it (it extends an opponent's
-      // run, not the seat's own — no own-run hold — and a 6-card hand is too far
-      // from a finish for the Fifty-development hold). The coach surfaces BOTH
-      // in one hint — the meld to play plus the cover — not the meld alone.
+      // run, not the seat's own — no own-run hold — and with North two cards
+      // from going out, keeping the J♥ to chain a Fifty from is a bad bet).
+      // The coach surfaces BOTH in one hint — the meld to play plus the cover
+      // — not the meld alone.
       final coverJack = _c(CardRank.jack, CardSuit.hearts);
       final hand = [
         _c(CardRank.five, CardSuit.clubs),
@@ -757,6 +758,10 @@ void main() {
       final scenario = ClassicHareegScenario.deal(
         setup: _coachingSetup(),
         southHand: hand,
+        northHand: [
+          _c(CardRank.three, CardSuit.diamonds),
+          _c(CardRank.king, CardSuit.clubs),
+        ],
         tableMelds: {
           PlayerSeat.north: [
             _meld([
@@ -1646,26 +1651,29 @@ void main() {
   });
 
   group('fiftyHold', () {
+    // A run of four and junk: South can go out now, or keep the run and wait
+    // for a 6♦ or J♦ from West. Round 2: in the first dealt round a Fifty
+    // pays only −1, so there is never anything to hold for.
     final finishingHand = [
+      _c(CardRank.seven, CardSuit.diamonds),
       _c(CardRank.eight, CardSuit.diamonds),
       _c(CardRank.nine, CardSuit.diamonds),
       _c(CardRank.ten, CardSuit.diamonds),
-      _c(CardRank.five, CardSuit.clubs),
-      _c(CardRank.six, CardSuit.clubs),
-      _c(CardRank.seven, CardSuit.clubs),
       _c(CardRank.two, CardSuit.spades),
     ];
+    // West — the seat that discards immediately before South, the only seat
+    // a Fifty claimed by South can punish — sits at 15 with 14 cards: caught
+    // by a normal finish it lands on 29, but a Fifty's +3 puts it out.
+    const knockoutScore = 15;
 
     test('replaces the finish hint when Expert would hold for a Fifty', () {
-      // Finishing hand, deep stock, heavy pips, and WEST — the seat that
-      // discards immediately before South, the only seat a Fifty claimed by
-      // South can punish — at high-risk score: Expert holds the finish, so
-      // the coach explains the hold instead of contradicting the brain with
-      // "you can win".
+      // Expert's weighed bet holds the finish, so the coach explains the hold
+      // (odds included) instead of contradicting the brain with "you can win".
       final scenario = ClassicHareegScenario.deal(
         setup: _coachingSetup(),
         southHand: finishingHand,
-        scores: const {PlayerSeat.west: 27},
+        scores: const {PlayerSeat.west: knockoutScore},
+        roundNumber: 2,
         currentSeat: PlayerSeat.south,
         turnPhase: TurnPhase.action,
         openingState: ScenarioCards.openedFor(PlayerSeat.south),
@@ -1681,12 +1689,16 @@ void main() {
       expect(insights.first.category, CoachingInsightCategory.fiftyHold);
       expect(hold.subjectSeat, PlayerSeat.west);
       expect(hold.subjectIsSelf, isFalse);
-      expect(hold.subjectValue, 27);
+      expect(hold.subjectValue, knockoutScore);
       // The finish partition still rings so the player sees the choice.
       expect(hold.highlightCardIds, isNotEmpty);
       // The hold names the throw that keeps it alive (playtest: the hint
       // said "hold" but never said how to end the turn) — here the junk 2♠.
       expect(hold.discardCardId, finishingHand.last.id);
+      // And the odds the bet weighed, so the player can judge the gamble.
+      expect(hold.cardsKept, 4);
+      expect(hold.fiftyChancePercent, greaterThan(0));
+      expect(hold.caughtChancePercent, greaterThan(0));
     });
 
     test(
@@ -1699,7 +1711,8 @@ void main() {
         final scenario = ClassicHareegScenario.deal(
           setup: _coachingSetup(),
           southHand: finishingHand,
-          scores: const {PlayerSeat.east: 27},
+          scores: const {PlayerSeat.east: knockoutScore},
+          roundNumber: 2,
           currentSeat: PlayerSeat.south,
           turnPhase: TurnPhase.action,
           openingState: ScenarioCards.openedFor(PlayerSeat.south),
@@ -1718,11 +1731,12 @@ void main() {
       },
     );
 
-    test('names the player when their own score motivates the hold', () {
+    test('names the player when their own score is high', () {
       final scenario = ClassicHareegScenario.deal(
         setup: _coachingSetup(),
         southHand: finishingHand,
-        scores: const {PlayerSeat.south: 26},
+        scores: const {PlayerSeat.south: 26, PlayerSeat.west: knockoutScore},
+        roundNumber: 2,
         currentSeat: PlayerSeat.south,
         turnPhase: TurnPhase.action,
         openingState: ScenarioCards.openedFor(PlayerSeat.south),
@@ -1762,7 +1776,8 @@ void main() {
         tableMelds: {
           PlayerSeat.north: [_meld(tableRun)],
         },
-        scores: const {PlayerSeat.west: 27},
+        scores: const {PlayerSeat.west: knockoutScore},
+        roundNumber: 2,
         currentSeat: PlayerSeat.south,
         turnPhase: TurnPhase.action,
         openingState: const OpeningState(
@@ -1782,66 +1797,11 @@ void main() {
       expect(hold.discardCardId, isNot(coverJack.id));
     });
 
-    test('hold-discard falls back to the safe surface when the plan is a cover', () {
-      // GAP 2 regression: a fiftyHold where the Expert plan's chosen move this
-      // turn is NOT a safe discard. The hand is two complete runs (9-10-J♦,
-      // 5-6-7♣) plus a J♠ that lays off onto NORTH's 8-9-10♠ run. The whole
-      // hand finishes (both runs + the J♠ as the final discard), and the brain
-      // HOLDS that finish for a Fifty (deep stock, heavy pips, West at risk).
-      // With seven cards the Fifty-development cover hold (≤5 cards) does not
-      // apply, so the brain's actual move this turn is the COVER, not a discard
-      // — meaning [expertDiscardId] is null. The hold hint must still carry a
-      // non-null throw off the legal-safe-discard surface, or the presenter
-      // silently drops the "throw this to keep the hold alive" suffix (the gap).
-      // The named throw must never be the cover-blocked J♠.
-      final coverJack = _c(CardRank.jack, CardSuit.spades);
-      final scenario = ClassicHareegScenario.deal(
-        setup: _coachingSetup(),
-        southHand: [
-          _c(CardRank.nine, CardSuit.diamonds),
-          _c(CardRank.ten, CardSuit.diamonds),
-          _c(CardRank.jack, CardSuit.diamonds),
-          _c(CardRank.five, CardSuit.clubs),
-          _c(CardRank.six, CardSuit.clubs),
-          _c(CardRank.seven, CardSuit.clubs),
-          coverJack,
-        ],
-        tableMelds: {
-          PlayerSeat.north: [
-            _meld([
-              _c(CardRank.eight, CardSuit.spades),
-              _c(CardRank.nine, CardSuit.spades),
-              _c(CardRank.ten, CardSuit.spades),
-            ]),
-          ],
-        },
-        scores: const {PlayerSeat.west: 27},
-        currentSeat: PlayerSeat.south,
-        turnPhase: TurnPhase.action,
-        openingState: const OpeningState(
-          baseRequirement: 51,
-          currentRequirement: 51,
-          openedSeats: {PlayerSeat.south, PlayerSeat.north},
-        ),
-      );
-
-      final insights = ClassicHareegCoachingAdvisor.adviseFor(
-        scenario.controller,
-        PlayerSeat.south,
-      );
-
-      final hold = _find(insights, CoachingInsightCategory.fiftyHold);
-      expect(insights.first.category, CoachingInsightCategory.fiftyHold);
-      // The fallback names a real throw off the legal-safe-discard surface —
-      // never the cover-blocked J♠.
-      expect(hold.discardCardId, isNotNull);
-      expect(hold.discardCardId, isNot(coverJack.id));
-    });
-
-    test('plain finish when no one is at high-risk score', () {
+    test('plain finish when the Fifty knocks nobody out', () {
       final scenario = ClassicHareegScenario.deal(
         setup: _coachingSetup(),
         southHand: finishingHand,
+        roundNumber: 2,
         currentSeat: PlayerSeat.south,
         turnPhase: TurnPhase.action,
         openingState: ScenarioCards.openedFor(PlayerSeat.south),

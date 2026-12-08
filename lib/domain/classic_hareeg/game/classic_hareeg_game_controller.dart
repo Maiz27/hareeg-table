@@ -135,6 +135,7 @@ class ClassicHareegGameController {
            entry.key: List<HareegCard>.of(entry.value),
        },
        _seed = round.seed,
+       _matchSeed = round.seed,
        _roundSeedAlgorithm = RoundSeedAlgorithm.exact32,
        _stock = List<HareegCard>.of(round.stock),
        _discardPile = List<HareegCard>.of(round.discardPile),
@@ -225,6 +226,7 @@ class ClassicHareegGameController {
        rules = restored.rules,
        _hands = restored.hands,
        _seed = restored.seed,
+       _matchSeed = restored.matchSeed,
        _roundSeedAlgorithm = restored.roundSeedAlgorithm,
        _stock = restored.stock,
        _discardPile = restored.discardPile,
@@ -294,6 +296,7 @@ class ClassicHareegGameController {
   final MatchRecorder? _recorder;
   final Map<PlayerSeat, List<HareegCard>> _hands;
   final int? _seed;
+  final int? _matchSeed;
   final RoundSeedAlgorithm _roundSeedAlgorithm;
   final List<HareegCard> _stock;
   final List<HareegCard> _discardPile;
@@ -412,6 +415,10 @@ class ClassicHareegGameController {
   /// Seed used to shuffle the current dealt round, when known.
   int? get seed => _seed;
 
+  /// Seed the match's first round was dealt with, when known. Null only for a
+  /// match restored past its first round from a save that predates it.
+  int? get matchSeed => _matchSeed;
+
   /// Round number in which seats were eliminated during this controller's
   /// lifetime.
   Map<PlayerSeat, int> get seatEliminatedRound {
@@ -456,6 +463,7 @@ class ClassicHareegGameController {
       currentStarter: _starter,
       roundNumber: _roundNumber,
       roundSeedAlgorithm: _roundSeedAlgorithm,
+      matchSeed: _matchSeed,
     );
   }
 
@@ -619,6 +627,7 @@ class ClassicHareegGameController {
               entry.key: List<HareegCard>.of(entry.value),
           },
       seed: _seed,
+      matchSeed: _matchSeed,
       stock: List<HareegCard>.of(_stock),
       discardPile: List<HareegCard>.of(_discardPile),
       tableMelds:
@@ -1102,6 +1111,7 @@ class ClassicHareegGameController {
 
   ApplyActionResult _applyPlayMeld(
     List<String> cardIds, {
+    List<List<String>>? groups,
     String? jokerId,
     CardIdentity? jokerIdentity,
     Map<String, CardIdentity>? jokerIdentities,
@@ -1136,12 +1146,26 @@ class ClassicHareegGameController {
 
     final pending = _pendingDiscard;
 
-    final resolved = ClassicHareegTablePlayPlanner.resolveTablePlay(
-      selectedCards,
-      jokerId: jokerId,
-      jokerIdentity: jokerIdentity,
-      jokerIdentities: jokerIdentities,
-    );
+    // A play that names its melds is laid as named: read as one selection,
+    // a run split in two (6–9 and 10–K) would join back into one run.
+    final resolved = groups == null || groups.length < 2
+        ? ClassicHareegTablePlayPlanner.resolveTablePlay(
+            selectedCards,
+            jokerId: jokerId,
+            jokerIdentity: jokerIdentity,
+            jokerIdentities: jokerIdentities,
+          )
+        : ClassicHareegTablePlayPlanner.resolveGroupedTablePlay(
+            [
+              for (final group in groups)
+                [
+                  for (final id in group)
+                    ...selectedCards.where((card) => card.id == id),
+                ],
+            ],
+            selectedCount: selectedCards.length,
+            jokerIdentities: jokerIdentities,
+          );
     if (!resolved.result.isValid) {
       return ApplyActionResult.failure(resolved.result.message);
     }

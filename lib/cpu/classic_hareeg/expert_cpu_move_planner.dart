@@ -19,9 +19,9 @@ enum CoverHoldReason {
   /// on a non-finishing cover.
   jokerGuard,
 
-  /// Endgame Fifty-hold posture: few cards, deep stock, and the remaining
-  /// hand still develops toward a meld — shedding into covers throws the
-  /// Fifty away.
+  /// Endgame Fifty hold: the weighed bet keeps this card to wait for a Fifty,
+  /// as part of the Fifty shape or as the chain starter the thrown card
+  /// covers beside.
   fiftyDevelopment,
 
   /// The card extends the seat's OWN table run at an end: keep developing the
@@ -40,8 +40,10 @@ class ExpertCpuMovePlanner implements CpuMovePlanner {
   const ExpertCpuMovePlanner();
 
   static const _partitionLimit = 256;
-  static const _fiftyHoldStockFloor = 8;
-  static const _fiftyHoldHandValueFloor = 25;
+
+  /// How Expert weighs the endgame bet: the temperament's own risk weight,
+  /// and a joker is laid only to go out.
+  static const endgameBetProfile = EndgameBetProfile(guardsJokers: true);
 
   /// Stock size at or below which Expert switches to its endgame posture
   /// (shed pips into the table, deny pickups). Public so the coaching advisor
@@ -56,32 +58,36 @@ class ExpertCpuMovePlanner implements CpuMovePlanner {
   /// Public for the coaching advisor's score-posture teaching.
   static const eliminationTargetScoreFloor = 28;
 
-  /// Whether Expert would HOLD a normal finish to chase a Fifty instead:
-  /// a finishing partition exists, the stock is deep enough to keep drawing,
-  /// the hand is heavy enough to pay for the gamble, and the Fifty has a
-  /// worthwhile payoff. Public so the coaching advisor can narrate the same
-  /// posture the brain plays instead of contradicting it with a bare "you can
-  /// finish" hint.
+  /// The weighed Fifty hold when Expert would pass up a finish it has this
+  /// turn to chase a Fifty instead, or null when it goes out (or has no finish
+  /// to pass up). Public so the coaching advisor narrates the same decision,
+  /// odds included, instead of contradicting it with a bare "you can finish".
   ///
-  /// Payoff check: a Fifty's +3 can only land on the seat whose discard the
-  /// claimant takes — the active seat immediately BEFORE it in turn order
-  /// ([fiftyPunishTarget]). A high score elsewhere at the table is
-  /// unreachable, so it does not justify the gamble: the hold pays when the
-  /// claimant itself is at high risk (the −3 buys real breathing room) or the
-  /// punishable seat is (the +3 may eliminate them).
-  static bool holdsNormalFinishForFifty(CpuObservation observation) {
-    if (observation.finishingPartition() == null ||
-        !fiftyReachableAfterHolding(observation) ||
-        observation.stockCount < _fiftyHoldStockFloor ||
-        handPipValue(observation.ownHand) <= _fiftyHoldHandValueFloor) {
-      return false;
+  /// The bet ([FiftyHoldBet]) weighs the −3 (and the +3 on [fiftyPunishTarget],
+  /// the only seat a claim can punish) against the chance another seat goes
+  /// out first, under the seat's temperament. Outside the bet's endgame window
+  /// Expert never holds a finish.
+  static EndgameKeepOption? fiftyHoldOverFinish(CpuObservation observation) {
+    const pipeline = CpuMovePlanPipeline(_ExpertCpuPlanPolicy());
+    if (!FiftyHoldBet.appliesTo(observation)) {
+      return null;
     }
-
-    if (observation.ownScore >= highRiskScoreFloor) {
-      return true;
+    final options = FiftyHoldBet.optionsFor(
+      observation,
+      profile: endgameBetProfile,
+      discardPreference: [
+        for (final candidate in pipeline.rankedDiscards(
+          observation,
+          CpuMovePlanPipeline.decodeLegalActions(observation),
+        ))
+          candidate.card.id,
+      ],
+    );
+    if (!options.any((option) => option.finishes)) {
+      return null;
     }
-    final target = fiftyPunishTarget(observation);
-    return target != null && observation.scoreFor(target) >= highRiskScoreFloor;
+    final best = FiftyHoldBet.best(options);
+    return best != null && best.holdsForFifty ? best : null;
   }
 
   /// The only seat a Fifty claimed by [observation]'s seat can punish: the
@@ -95,17 +101,28 @@ class ExpertCpuMovePlanner implements CpuMovePlanner {
   /// Why Expert would HOLD [cover] in hand instead of playing it, or null when
   /// it plays the cover. Public so the coaching advisor narrates the same hold
   /// the brain plays (the policy's boolean hook delegates to the same check).
+  ///
+  /// Pass [endgame] (from [endgameChoiceFor]) when asking about several
+  /// covers of one observation, so the bet is weighed once.
   static CoverHoldReason? coverHoldReasonFor(
     CpuObservation observation,
-    CpuLegalAction cover,
-  ) {
-    return const _ExpertCpuPlanPolicy().coverHoldReasonFor(observation, cover);
+    CpuLegalAction cover, {
+    EndgameKnown? endgame,
+  }) {
+    return const _ExpertCpuPlanPolicy().coverHoldReasonFor(
+      observation,
+      cover,
+      endgame: endgame,
+    );
   }
 
-  // Endgame Fifty-hold cover posture: an opened seat with at most this many
-  // cards is close enough to a finish that shedding a developing card into a
-  // cover throws away its Fifty chances. (Owner's "few cards" ~ <= 4-5.)
-  static const _fiftyHoldCoverHandMax = 5;
+  /// Expert's weighed endgame choice for [observation], as its plan reads it.
+  static EndgameKnown endgameChoiceFor(CpuObservation observation) => (
+    choice: const CpuMovePlanPipeline(
+      _ExpertCpuPlanPolicy(),
+    ).endgameChoice(observation),
+  );
+
   static const _freshStockCount = 30;
   static const _benchmarkTarget = 75;
   static const _benchmarkFloor = 70;
@@ -201,7 +218,10 @@ class _ExpertCpuPlanPolicy implements CpuPlanPolicy {
     // Call the shared predicate directly instead of recursing through
     // Skilled's full plan — that path re-enumerates partitions and rebuilds
     // threat profiles just to read this boolean.
-    if (shouldTakeDiscardForObservationCore(observation)) {
+    if (shouldTakeDiscardForObservationCore(
+      observation,
+      searchCap: ExpertCpuMovePlanner._partitionLimit,
+    )) {
       return true;
     }
     // Defensive thin-stock pickup only makes sense if the seat has already
@@ -219,8 +239,8 @@ class _ExpertCpuPlanPolicy implements CpuPlanPolicy {
   }
 
   @override
-  bool shouldHoldNormalFinishForFifty(CpuObservation observation) {
-    return ExpertCpuMovePlanner.holdsNormalFinishForFifty(observation);
+  EndgameBetProfile? endgameBetProfile(CpuObservation observation) {
+    return ExpertCpuMovePlanner.endgameBetProfile;
   }
 
   @override
@@ -237,8 +257,12 @@ class _ExpertCpuPlanPolicy implements CpuPlanPolicy {
   }
 
   @override
-  bool shouldHoldCover(CpuObservation observation, CpuLegalAction cover) {
-    return coverHoldReasonFor(observation, cover) != null;
+  bool shouldHoldCover(
+    CpuObservation observation,
+    CpuLegalAction cover, {
+    EndgameKnown? endgame,
+  }) {
+    return coverHoldReasonFor(observation, cover, endgame: endgame) != null;
   }
 
   /// Why Expert would hold [cover] in hand instead of playing it, or null when
@@ -248,8 +272,9 @@ class _ExpertCpuPlanPolicy implements CpuPlanPolicy {
   /// because…") instead of going silent about a visibly coverable card.
   CoverHoldReason? coverHoldReasonFor(
     CpuObservation observation,
-    CpuLegalAction cover,
-  ) {
+    CpuLegalAction cover, {
+    EndgameKnown? endgame,
+  }) {
     final cardIds = cover.descriptor.cardIds;
     if (cardIds.length != 1) {
       // Multi-card covers are not reasoned about here; preserve the prior
@@ -277,18 +302,13 @@ class _ExpertCpuPlanPolicy implements CpuPlanPolicy {
       return CoverHoldReason.jokerGuard;
     }
 
-    // Endgame Fifty-hold posture (opened seats only). Hold a non-finishing
-    // cover when the seat is down to a few cards, the stock is not near-empty
-    // (deep stock only HELPS — more draws means more Fifty chances, so there is
-    // no upper stock bound), and the remaining hand is still developing toward a
-    // meld (or holds a joker). In that shape, shedding cards into covers throws
-    // the Fifty away instead of building it.
-    if (observation.ownHasOpened() &&
-        observation.ownHand.length <=
-            ExpertCpuMovePlanner._fiftyHoldCoverHandMax &&
-        fiftyReachableAfterHolding(observation) &&
-        observation.stockCount >= ExpertCpuMovePlanner._fiftyHoldStockFloor &&
-        _remainingHandDevelops(observation.ownHand, card.id)) {
+    // Endgame Fifty hold: the weighed bet keeps this card in hand to wait for
+    // a Fifty (as part of the Fifty shape, or as the chain starter that lets
+    // the thrown card cover beside it).
+    final choice = endgame != null
+        ? endgame.choice
+        : CpuMovePlanPipeline(this).endgameChoice(observation);
+    if (choice != null && choice.holdsForFifty && choice.keeps(card.id)) {
       return CoverHoldReason.fiftyDevelopment;
     }
 
@@ -321,44 +341,11 @@ class _ExpertCpuPlanPolicy implements CpuPlanPolicy {
         : null;
   }
 
-  // True when the hand minus [excludeCardId] still has a developing meld — two
-  // cards that can combine into a set or run (via the shared
-  // [cardsCanMeldTogether] signal), or a joker. Used by the Fifty-hold cover
-  // posture to decide whether holding builds toward a finish.
-  bool _remainingHandDevelops(List<HareegCard> hand, String excludeCardId) {
-    final rest = [
-      for (final card in hand)
-        if (card.id != excludeCardId) card,
-    ];
-    for (final card in rest) {
-      if (card.isJoker) {
-        return true;
-      }
-    }
-    for (var i = 0; i < rest.length; i += 1) {
-      final a = rest[i].effectiveIdentity;
-      if (a == null) {
-        continue;
-      }
-      for (var j = i + 1; j < rest.length; j += 1) {
-        final b = rest[j].effectiveIdentity;
-        if (b == null) {
-          continue;
-        }
-        if (cardsCanMeldTogether(a, b)) {
-          return true;
-        }
-      }
-    }
-    return false;
-  }
-
   @override
   Comparator<CpuDiscardCandidate> discardComparator(
     CpuObservation observation,
   ) {
     final profile = OpponentThreatProfile.fromObservation(observation);
-    final holdForFifty = shouldHoldNormalFinishForFifty(observation);
     // The shared table reading is a second, sharper defensive lens, not a
     // replacement for the profile above. The profile scans every opponent for
     // soft tells; the reading answers one exact question about the one seat
@@ -424,11 +411,11 @@ class _ExpertCpuPlanPolicy implements CpuPlanPolicy {
         return targetCompare;
       }
 
-      final leftValue = cardPipValue(leftCard);
-      final rightValue = cardPipValue(rightCard);
-      return holdForFifty
-          ? rightValue.compareTo(leftValue)
-          : leftValue.compareTo(rightValue);
+      // Scoring counts cards, not pips, so pip value is only a stable last
+      // tie-break. (It no longer flips under a Fifty hold: the endgame bet
+      // ranks discards through this comparator, so reading the hold here
+      // would loop.)
+      return cardPipValue(leftCard).compareTo(cardPipValue(rightCard));
     };
   }
 

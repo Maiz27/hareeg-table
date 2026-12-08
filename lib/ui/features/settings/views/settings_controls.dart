@@ -286,7 +286,7 @@ class MotionSpeedPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = context.strings;
 
-    return SegmentedButton<MotionSpeed>(
+    final picker = SegmentedButton<MotionSpeed>(
       style: _segmentedStyle,
       segments: [
         ButtonSegment(
@@ -305,6 +305,21 @@ class MotionSpeedPicker extends StatelessWidget {
       selected: {value},
       showSelectedIcon: false,
       onSelectionChanged: (selection) => onChanged(selection.first),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        picker,
+        const SizedBox(height: LoungeTokens.space2),
+        Text(
+          motionSpeedHint(
+            value,
+            strings,
+            osReducedMotion: MotionScope.of(context).osReducedMotion,
+          ),
+          style: LoungeTokens.bodyMuted,
+        ),
+      ],
     );
   }
 }

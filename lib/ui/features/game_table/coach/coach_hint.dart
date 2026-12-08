@@ -362,6 +362,15 @@ abstract final class CoachHintPresenter {
                 opponent: insight.subjectSeat!,
                 score: insight.subjectValue ?? 0,
               );
+        final fiftyPercent = insight.fiftyChancePercent;
+        final caughtPercent = insight.caughtChancePercent;
+        final cardsKept = insight.cardsKept;
+        if (fiftyPercent != null &&
+            caughtPercent != null &&
+            cardsKept != null) {
+          holdBody =
+              '$holdBody ${strings.coachFiftyHoldOdds(fiftyPercent: fiftyPercent, caughtPercent: caughtPercent, cardsKept: cardsKept)}';
+        }
         // The throw that keeps the hold alive: without it the hint says
         // "hold" but leaves the player guessing how to end the turn (and the
         // guess can be illegal — a finish's final discard may be cover-blocked
@@ -369,7 +378,7 @@ abstract final class CoachHintPresenter {
         final holdDiscardId = insight.discardCardId;
         if (holdDiscardId != null) {
           holdBody =
-              '$holdBody ${strings.coachFiftyHoldDiscardSuffix(identityForCardId(holdDiscardId))}';
+              '$holdBody ${strings.coachFiftyHoldDiscardSuffix(identityForCardId(holdDiscardId), layFirst: [for (final id in insight.playFirstCardIds) identityForCardId(id)])}';
         }
         return CoachHint(
           category: insight.category,

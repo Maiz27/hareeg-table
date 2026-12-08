@@ -22,6 +22,7 @@ class ClassicHareegMatchFlow {
     required this.currentStarter,
     required this.roundNumber,
     this.roundSeedAlgorithm = RoundSeedAlgorithm.exact32,
+    this.matchSeed,
   });
 
   /// Setup used to deal the next round.
@@ -42,6 +43,9 @@ class ClassicHareegMatchFlow {
   /// One-based number of the completed round.
   final int roundNumber;
   final RoundSeedAlgorithm roundSeedAlgorithm;
+
+  /// Seed of the match's first round, carried into the next round's snapshot.
+  final int? matchSeed;
 
   /// Applies [roundResult] to produce match progress, or null if no result is
   /// available yet.
@@ -84,6 +88,7 @@ class ClassicHareegMatchFlow {
       hands: round.hands,
       roundSeedAlgorithm: roundSeedAlgorithm,
       seed: round.seed,
+      matchSeed: matchSeed,
       stock: round.stock,
       discardPile: round.discardPile,
       tableMelds: {

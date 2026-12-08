@@ -25,8 +25,8 @@ All behaviors are implementable against the `CpuObservation` interface
 | **7. Joker replacement** | Never | Replace when frees joker into a new immediate meld | Plus replace when opponent is opening-locked (denies them cover surface) | Plus delay replacement until before own finish turn to keep joker as discard-blocker |
 | **8. Fifty reaction (timing)** | 45% miss chance, ~2.5s reaction | 25% miss, ~1.8s | 10% miss, ~1.1s; declines marginal Fifty in first-dealt round | 3% miss, ~0.65s; weights claim by own pip count + opponents' proximity to 31 |
 | **9. Endgame mode** | None | None | When `stockCount ≤ 8`, switch to highest-pip-first discard mode | Plus stop expanding melds; greedily dump pips into existing partitions even at value loss |
-| **10. Fifty offensive posture** | Reactive only; finishes round at first legal opportunity | Reactive only; will finish normally if available | Holds 2-3 discard cycles for Fifty when: hand value > 30, stock has ≥10 cards remaining, opponents have visible Fifty-eligible discards in `DiscardHistoryView`. Otherwise finishes normally. | Plans Fifty setups from round 1. Structures meld plays to keep Fifty-eligible cards in hand. Holds 5+ discard cycles. Targets opponents with high score for cumulative damage (their hand value + 3 to their score). Considers opponent elimination potential: hitting a player at 27 with Fifty may push them past 31. |
-| **11. Score-aware risk** | Plays the same regardless of any score | Plays the same regardless of any score | When `ownScore ≥ 25`: prefers normal finish (-1) over risky Fifty hold; avoids high-pip discards that could land in opponent finishes; avoids meld plays leaving hand vulnerable to draw | All of Skilled, plus: when `ownScore ≥ 25` AND Fifty hold is plausible (heavy hand + Fifty-eligible cards), still attempts Fifty because -3 swing is worth the risk. When opponents are at `score ≥ 25`: refuses to discard cards that could enable Fifty against a third party (denies the bonus). When opponents are at `score ≥ 28` (within 3 of 31 bust): actively sets up Fifty attempts to push them over. |
+| **10. Fifty offensive posture** | Reactive only; finishes round at first legal opportunity | Reactive only; will finish normally if available | Weighs the endgame bet (`FiftyHoldBet`, see below) with the risk of being caught counted 25% heavier than Expert. Outside the bet's window (unopened, or more than six cards) it goes out when it can. | Weighs the endgame bet at its temperament's own risk weight; among the bet's options it never lays a joker unless the turn goes out. Outside the bet's window it goes out when it can, and its jokers go into melds as usual (row 4's joker guard still keeps one off a cover that does not finish). |
+| **11. Score-aware risk** | Plays the same regardless of any score | Plays the same regardless of any score | When `ownScore ≥ 25`: avoids high-pip discards that could land in opponent finishes; avoids meld plays leaving hand vulnerable to draw. The Fifty bet counts its own points double within six of elimination and the cost of an elimination when being caught would eliminate it. | All of Skilled, plus: when opponents are at `score ≥ 25`: refuses to discard cards that could enable Fifty against a third party (denies the bonus). The Fifty bet values a +3 that knocks out the seat before (whose discard the claim takes) as an elimination. |
 | **12. Mistake permission** | Governed by `TableStrictness`, not by tier (see `table-strictness.md §7`) | — | — | — |
 | **13. Material signal** (card death + development liveness) | Ignored | Applied on a stable 40% of decision positions | Always applied | Always applied |
 | **14. Next-seat feed risk** | Ignored | **Not applied** | **Not applied** — Skilled keeps its own all-opponent hot-rank read (row 5) instead | Always applied |
@@ -75,12 +75,36 @@ always produces the same lapse.
 
 ## Notes on rows 10-11
 
-**Fifty offensive posture** depends on:
-- `CpuObservation.ownHand` to compute hand pip value
-- `CpuObservation.stockCount` to gauge round time pressure
-- `CpuObservation.discardHistory` to identify Fifty-eligible opponents
-- `CpuObservation.scoreFor(opponent)` for opponent elimination targeting (Expert only)
-- `CpuObservation.openingState` to know whether the opener is locked (affects setup window)
+**Fifty offensive posture** is the endgame bet
+(`lib/cpu/classic_hareeg/fifty_hold_bet.dart`). It runs for an opened seat in
+its action phase with at most six cards and no pending discard, and weighs
+every way to end the turn: go out, keep cards to wait for a Fifty, or shed
+down to fewer cards. It decides what to lay and whether to go out; the tier's
+own discard ranking still picks the card thrown.
+
+- Each option is weighed over one rotation, until the seat's next turn,
+  because it is weighed again then: a hand still shaped to go out can go out
+  next turn, so holding it costs only the chance someone else goes out first.
+- Odds come from outs: the unseen cards (stock plus other hands) that would
+  make a Fifty if the seat before throws them, or a normal finish if drawn.
+  A card that covers a table meld is never thrown, so it is never a Fifty
+  out. A Fifty needs three kept cards, or two with a chain starter (a joker
+  or a kept cover).
+- The chance of being caught comes from each other seat's card count (a
+  rough per-turn go-out rate, near zero for an unopened seat). If the stock
+  runs out before the seat's next turn the round is drawn, so nothing is
+  worth waiting for.
+- A Fifty pays −3 (−1 in the first dealt round, so there is never a reason to
+  hold there) and +3 on the seat before. Being caught costs a point per kept
+  card, plus the cost of an elimination when that pushes the seat out.
+
+**Temperament.** Each CPU seat plays the whole match as cautious, balanced or
+daring, picked from the match seed (`CpuTemperament.forSeat`), so the same
+seed replays the same way. The temperament multiplies the cost of being
+caught (1.5, 1, 0.5), and a cautious seat that could go out never keeps cards
+it could be eliminated holding. A match restored past its first round from a
+save that predates match seeds plays every seat balanced. The coach weighs
+the player's hand at balanced.
 
 **Score-aware risk** depends on:
 - `CpuObservation.ownScore` and `CpuObservation.eliminationThreshold`
@@ -94,6 +118,12 @@ CpuObservation test surface design.
 
 Rows 1-9: split across `PriorityCpuMovePlanner` (Beginner/Casual columns) and
 `SkilledCpuMovePlanner` / `ExpertCpuMovePlanner` (right two columns).
+
+Row 1's split reaches the table only because a CPU meld action names its
+melds (`play-meld:a,b,c|d,e,f`): the rules engine reads a plain selection as
+one meld whenever it makes one, which once joined a planned 6–9 + 10–K back
+into a single run with two open ends instead of four. Beginner takes the
+engine's offered melds, so it can still open with a long run whole.
 
 Rows 10-11: implemented in the Skilled and Expert planners. No new
 infrastructure was needed beyond what `CpuObservation` already exposes.

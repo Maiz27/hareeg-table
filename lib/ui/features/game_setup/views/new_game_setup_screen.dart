@@ -8,6 +8,7 @@ import '../../../../l10n/app_strings.dart';
 import '../../../core/theme/lounge_tokens.dart';
 import '../../settings/models/settings_section.dart';
 import '../../shared/medallion_backdrop.dart';
+import 'setup_choice_guide.dart';
 
 /// Classic Hareeg pre-game setup flow.
 ///
@@ -86,6 +87,8 @@ class _NewGameSetupScreenState extends State<NewGameSetupScreen> {
                   value: _setup.cpuDifficulty,
                   onChanged: (value) =>
                       _update(_setup.copyWith(cpuDifficulty: value)),
+                  note: strings.cpuDifficultyTagline(_setup.cpuDifficulty),
+                  onGuide: _showDifficultyGuide,
                 ),
                 const SizedBox(height: LoungeTokens.space3),
                 _StartChoice<StarterMode>(
@@ -122,6 +125,7 @@ class _NewGameSetupScreenState extends State<NewGameSetupScreen> {
                   note: strings.tableStrictnessDescription(
                     _setup.tableStrictness,
                   ),
+                  onGuide: _showStrictnessGuide,
                 ),
                 const SizedBox(height: LoungeTokens.space3),
                 _StartChoice<int>(
@@ -198,6 +202,68 @@ class _NewGameSetupScreenState extends State<NewGameSetupScreen> {
     );
   }
 
+  Future<void> _showDifficultyGuide() async {
+    final strings = context.strings;
+    final picked = await showSetupChoiceGuide<CpuDifficulty>(
+      context: context,
+      title: strings.cpuDifficultyGuideTitle,
+      intro: strings.cpuDifficultyGuideIntro,
+      selected: _setup.cpuDifficulty,
+      entries: [
+        for (final difficulty in CpuDifficulty.values)
+          SetupGuideEntry(
+            value: difficulty,
+            icon: switch (difficulty) {
+              CpuDifficulty.beginner => Icons.school_outlined,
+              CpuDifficulty.casual => Icons.local_cafe_outlined,
+              CpuDifficulty.skilled => Icons.psychology_outlined,
+              CpuDifficulty.expert => Icons.workspace_premium_outlined,
+            },
+            name: switch (difficulty) {
+              CpuDifficulty.beginner => strings.beginner,
+              CpuDifficulty.casual => strings.casual,
+              CpuDifficulty.skilled => strings.skilled,
+              CpuDifficulty.expert => strings.expert,
+            },
+            tagline: strings.cpuDifficultyTagline(difficulty),
+            traits: strings.cpuDifficultyTraits(difficulty),
+          ),
+      ],
+    );
+    if (picked != null && mounted) {
+      await _update(_setup.copyWith(cpuDifficulty: picked));
+    }
+  }
+
+  Future<void> _showStrictnessGuide() async {
+    final strings = context.strings;
+    final picked = await showSetupChoiceGuide<TableStrictness>(
+      context: context,
+      title: strings.tableStrictnessGuideTitle,
+      intro: strings.tableStrictnessGuideIntro,
+      selected: _setup.tableStrictness,
+      entries: [
+        for (final tier in TableStrictness.values)
+          SetupGuideEntry(
+            value: tier,
+            // The same tier icons as Settings and the strictness lesson.
+            icon: switch (tier) {
+              TableStrictness.coaching => Icons.assistant_direction_outlined,
+              TableStrictness.standard => Icons.route_outlined,
+              TableStrictness.strict => Icons.gavel_outlined,
+              TableStrictness.table => Icons.table_restaurant_outlined,
+            },
+            name: strings.tableStrictnessLabel(tier),
+            tagline: strings.tableStrictnessDescription(tier),
+            traits: strings.tableStrictnessTraits(tier),
+          ),
+      ],
+    );
+    if (picked != null && mounted) {
+      await _update(_setup.copyWith(tableStrictness: picked));
+    }
+  }
+
   Future<void> _update(ClassicHareegSetup setup) async {
     setState(() {
       _setup = setup;
@@ -242,6 +308,7 @@ class _StartChoice<T> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.note,
+    this.onGuide,
   });
 
   final IconData icon;
@@ -250,6 +317,10 @@ class _StartChoice<T> extends StatelessWidget {
   final T value;
   final ValueChanged<T> onChanged;
   final String? note;
+
+  /// Opens the side-by-side guide to every option; null when the choice has
+  /// none.
+  final VoidCallback? onGuide;
 
   @override
   Widget build(BuildContext context) {
@@ -263,12 +334,13 @@ class _StartChoice<T> extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.all(LoungeTokens.space4),
-        child: _choiceBody(),
+        child: _choiceBody(context),
       ),
     );
   }
 
-  Widget _choiceBody() {
+  Widget _choiceBody(BuildContext context) {
+    final guide = onGuide;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -277,6 +349,28 @@ class _StartChoice<T> extends StatelessWidget {
             Icon(icon, size: 18, color: LoungeTokens.accent),
             const SizedBox(width: LoungeTokens.space2),
             Expanded(child: Text(title, style: LoungeTokens.title)),
+            if (guide != null)
+              TextButton.icon(
+                onPressed: guide,
+                style: TextButton.styleFrom(
+                  foregroundColor: LoungeTokens.accent,
+                  // The theme's buttons fill their row; this one sits
+                  // beside the title, so it takes only its own width.
+                  minimumSize: const Size(0, LoungeTokens.tapTargetCardShort),
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: LoungeTokens.space2,
+                  ),
+                  textStyle: const TextStyle(
+                    fontFamily: LoungeTokens.uiFamily,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+                icon: const Icon(Icons.help_outline, size: 16),
+                label: Text(context.strings.setupGuideButton),
+              ),
           ],
         ),
         const SizedBox(height: LoungeTokens.space3),

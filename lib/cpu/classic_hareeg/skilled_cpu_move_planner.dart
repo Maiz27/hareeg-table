@@ -23,8 +23,9 @@ class SkilledCpuMovePlanner implements CpuMovePlanner {
 
   static const _discardPickupMemory = 3;
   static const _discardHistoryDepth = 5;
-  static const _fiftyHoldStockFloor = 10;
-  static const _fiftyHoldHandValueFloor = 30;
+  // Skilled weighs the same Fifty bet as Expert but counts the risk of being
+  // caught a quarter heavier, so it holds less often at the same temperament.
+  static const _fiftyRiskScale = 1.25;
   static const _nearEliminationScore = 25;
   static const _benchmarkPushTarget = 10;
 
@@ -123,31 +124,21 @@ class _SkilledCpuPlanPolicy implements CpuPlanPolicy {
   }
 
   @override
-  bool shouldHoldNormalFinishForFifty(CpuObservation observation) {
-    if (_nearElimination(observation) ||
-        !fiftyReachableAfterHolding(observation) ||
-        observation.stockCount < SkilledCpuMovePlanner._fiftyHoldStockFloor ||
-        handPipValue(observation.ownHand) <=
-            SkilledCpuMovePlanner._fiftyHoldHandValueFloor ||
-        observation.finishingPartition() == null) {
-      return false;
-    }
-
-    for (final opponent in observation.opponents) {
-      if (observation.discardHistory
-          .lastDiscardsBy(opponent, SkilledCpuMovePlanner._discardHistoryDepth)
-          .isNotEmpty) {
-        return true;
-      }
-    }
-    return false;
+  EndgameBetProfile? endgameBetProfile(CpuObservation observation) {
+    return const EndgameBetProfile(
+      riskScale: SkilledCpuMovePlanner._fiftyRiskScale,
+    );
   }
 
   @override
   bool gateJokerReplacement(CpuObservation observation) => true;
 
   @override
-  bool shouldHoldCover(CpuObservation observation, CpuLegalAction cover) {
+  bool shouldHoldCover(
+    CpuObservation observation,
+    CpuLegalAction cover, {
+    EndgameKnown? endgame,
+  }) {
     final cardIds = cover.descriptor.cardIds;
     if (cardIds.length != 1) {
       return false;

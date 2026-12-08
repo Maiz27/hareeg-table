@@ -240,7 +240,9 @@ void main() {
       expect(skilled.actionId, ClassicHareegActionIds.takeDiscard);
     });
 
-    test('holds a normal finish for a plausible Fifty setup', () {
+    test('goes out rather than hold six cards for a Fifty', () {
+      // The endgame bet weighs hands of up to six cards; a seven-card finish
+      // that would keep six goes out.
       final firstMeld = [
         card(CardRank.seven, CardSuit.clubs),
         card(CardRank.eight, CardSuit.clubs),
@@ -281,7 +283,7 @@ void main() {
         ),
       );
 
-      expect(skilled.actionId, discardFinal);
+      expect(skilled.actionId, finishAction);
     });
 
     test('near elimination finishes instead of holding for Fifty', () {

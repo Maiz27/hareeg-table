@@ -301,7 +301,7 @@ class _GameTableScreenState extends State<GameTableScreen>
   // / timer mechanics live in the choreographer so they're unit-testable
   // without spinning up Flutter.
   late final TableCueChoreographer _cues = TableCueChoreographer(
-    jokerDwellFor: (_) => _scaledDelay(_activeJokerChipDuration),
+    jokerDwellFor: (_) => _pacedDelay(_activeJokerChipDuration),
     onJokerCueStart: (cue) =>
         _onJokerCueStart(cue as ({PlayerSeat seat, CardIdentity identity})),
     onJokerCueEnd: (cue) =>
@@ -891,21 +891,25 @@ class _GameTableScreenState extends State<GameTableScreen>
 
   Duration _scaledDelay(Duration base) => MotionScope.of(context).scale(base);
 
+  /// A pause between moves: follows the motion pace, which reduced motion
+  /// keeps at normal length.
+  Duration _pacedDelay(Duration base) => MotionScope.of(context).pace(base);
+
   Duration get _cpuReadPause => widget.preferences.fastCpuTurns
-      ? _scaledDelay(TableMotion.fastCpuReadPause)
-      : _scaledDelay(TableMotion.cpuReadPause);
+      ? _pacedDelay(TableMotion.fastCpuReadPause)
+      : _pacedDelay(TableMotion.cpuReadPause);
 
   Duration get _cpuBetweenActionPause => widget.preferences.fastCpuTurns
-      ? _scaledDelay(TableMotion.fastCpuActionGap)
-      : _scaledDelay(TableMotion.cpuMove);
+      ? _pacedDelay(TableMotion.fastCpuActionGap)
+      : _pacedDelay(TableMotion.cpuMove);
 
   Duration get _cpuFlightDuration => widget.preferences.fastCpuTurns
       ? _scaledDelay(TableMotion.fastCpuFlight)
       : _scaledDelay(TableMotion.cpuFlight);
 
   Duration get _cpuPostMeldDwell => widget.preferences.fastCpuTurns
-      ? _scaledDelay(TableMotion.fastCpuPostMeldDwell)
-      : _scaledDelay(TableMotion.cpuPostMeldDwell);
+      ? _pacedDelay(TableMotion.fastCpuPostMeldDwell)
+      : _pacedDelay(TableMotion.cpuPostMeldDwell);
 
   /// Duration of the multi-card meld flight (fan travel from hand to meld
   /// zone). Used for both CPU and human south melds so the player sees a
@@ -1799,7 +1803,7 @@ class _GameTableScreenState extends State<GameTableScreen>
   void _scheduleRevertFlash(String? revertedCardId) {
     _cues.scheduleRevertFlash(
       revertedCardId,
-      dwell: _scaledDelay(_revertFlashDuration),
+      dwell: _pacedDelay(_revertFlashDuration),
     );
   }
 
@@ -1812,7 +1816,7 @@ class _GameTableScreenState extends State<GameTableScreen>
         : TableFeedbackMessage(text: nextText, isError: isError);
     final duration = next == null
         ? Duration.zero
-        : _scaledDelay(
+        : _pacedDelay(
             isError ? _errorFeedbackDuration : _successFeedbackDuration,
           );
     _cues.replaceFeedback(next, autoDismissAfter: duration);
@@ -1971,7 +1975,7 @@ class _GameTableScreenState extends State<GameTableScreen>
     _cues.replaceFeedback(
       TableFeedbackMessage(text: text, isError: false),
       // The long dwell error notes use: long enough to read the card name.
-      autoDismissAfter: _scaledDelay(_errorFeedbackDuration),
+      autoDismissAfter: _pacedDelay(_errorFeedbackDuration),
     );
   }
 
@@ -2403,7 +2407,7 @@ class _GameTableScreenState extends State<GameTableScreen>
     setState(() => _isCpuRunning = true);
     // Resolve the lead-in before the first await: MotionScope is an
     // inherited read that needs a live context.
-    final leadIn = _scaledDelay(_practiceIntroLeadIn);
+    final leadIn = _pacedDelay(_practiceIntroLeadIn);
     bool stillThisLesson() => mounted && identical(_practiceSession, session);
     try {
       // Let the player read the fresh board before the first scripted move.
@@ -2735,7 +2739,7 @@ class _GameTableScreenState extends State<GameTableScreen>
       presentation: presentation,
       isHumanEliminated: _controller.isHumanEliminated,
       nextRoundDelay: _roundResultDisplayDuration,
-      matchEndDelay: _scaledDelay(_matchEndOverlayDwell),
+      matchEndDelay: _pacedDelay(_matchEndOverlayDwell),
     );
     _scheduleRoundAdvance(advancePlan, presentation);
   }

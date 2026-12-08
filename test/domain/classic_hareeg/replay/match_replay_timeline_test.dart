@@ -8,6 +8,10 @@ import 'package:hareeg_table/domain/classic_hareeg/replay/match_replay_timeline.
 import 'package:hareeg_table/domain/classic_hareeg/reporting/match_action_transcript.dart';
 import 'package:hareeg_table/domain/classic_hareeg/reporting/snapshot_mismatch.dart';
 
+import 'package:hareeg_table/domain/classic_hareeg/models/classic_hareeg_setup.dart';
+import 'package:hareeg_table/domain/classic_hareeg/reporting/match_recorder.dart';
+
+import '../../../scenario/classic_hareeg_match_driver.dart';
 import '../../../support/completed_match_fixture.dart';
 
 // Driving a real match to a winner costs tens of seconds, so each seed is
@@ -327,6 +331,42 @@ void main() {
       expect((outcome as ReplayTimelineFailed).failure.partialSnapshot, isNotNull);
     });
   });
+
+  test(
+    'every frame keeps the match seed, past the first round too',
+    timeout: _slow,
+    () {
+      // Review finding: frames were copied field by field without the match
+      // seed, so a sandbox branched from round 2 on gave every CPU the
+      // balanced temperament instead of the one it played the match with.
+      final recorder = MatchRecorder();
+      ClassicHareegMatchDriver().run(
+        setup: ClassicHareegSetup.defaults(),
+        seed: 3,
+        recorder: recorder,
+      );
+      // The driver deals without a seed; give the match one, as a real match
+      // has.
+      const matchSeed = 42;
+      final recorded = recorder.transcript!;
+      final transcript = MatchActionTranscript(
+        initialSnapshot: ClassicHareegMatchSnapshot.fromJson({
+          ...recorded.initialSnapshot.toJson(),
+          'matchSeed': matchSeed,
+        }),
+        entries: recorded.entries,
+      );
+      final timeline = _built(transcript);
+      expect(timeline.roundNumbers.length, greaterThan(1));
+      for (final frame in timeline.frames) {
+        expect(
+          frame.snapshot.matchSeed,
+          matchSeed,
+          reason: 'frame ${frame.index}, round ${frame.roundNumber}',
+        );
+      }
+    },
+  );
 
   test('an empty transcript builds to a single initial frame', timeout: _slow, () {
     final source = _transcriptFor(13);
