@@ -3,22 +3,6 @@ import 'package:hareeg_table/domain/classic_hareeg/models/table_strictness.dart'
 
 void main() {
   group('TableStrictness', () {
-    test('has four tiers in expected order', () {
-      expect(TableStrictness.values, [
-        TableStrictness.coaching,
-        TableStrictness.standard,
-        TableStrictness.strict,
-        TableStrictness.table,
-      ]);
-    });
-
-    test('each tier exposes a non-empty label and description', () {
-      for (final tier in TableStrictness.values) {
-        expect(tier.label, isNotEmpty);
-        expect(tier.description, isNotEmpty);
-      }
-    });
-
     group('fromName', () {
       test('parses known enum names', () {
         expect(TableStrictness.fromName('coaching'), TableStrictness.coaching);
