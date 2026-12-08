@@ -6,7 +6,6 @@
 ### Features
 
 * **coach:** state the odds behind a Fifty hold ([cc5d5ad](https://github.com/Maiz27/hareeg-table/commit/cc5d5ad28b2a2039e433a466cdc7d29b604a90a5))
-* **cpu:** weigh holding a finish for a Fifty by temperament ([f47758f](https://github.com/Maiz27/hareeg-table/commit/f47758fea84a1615bcd627ca3739557fbbbb542a))
 * **cpu:** weigh holding a finish for a Fifty by temperament ([01e1fcd](https://github.com/Maiz27/hareeg-table/commit/01e1fcd4be12231031de60fef872a0dcb43a29f0))
 * **match:** keep the match seed across rounds ([268accf](https://github.com/Maiz27/hareeg-table/commit/268accfc6a6fb609d6eb877b26d1ddc1741a826d))
 * **settings:** say what each motion speed does ([5e1348d](https://github.com/Maiz27/hareeg-table/commit/5e1348d440bd0ae40c203e2125ff2a484a20fd86))
