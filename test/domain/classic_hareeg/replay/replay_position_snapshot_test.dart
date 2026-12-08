@@ -162,10 +162,7 @@ void main() {
           ScenarioCards.card(rank, CardSuit.spades),
       ];
       expect(game.south.playMeld(spadeRun).isSuccess, isTrue);
-      expect(
-        game.controller.openingState.hasOpened(PlayerSeat.south),
-        isTrue,
-      );
+      expect(game.controller.openingState.hasOpened(PlayerSeat.south), isTrue);
       expect(game.south.playMeld(meld).isSuccess, isTrue);
 
       // What the old rollback wrote: the opening stays, the 8-9-10♦ returns.
@@ -181,7 +178,8 @@ void main() {
               }),
             ).toSnapshot().toJson()
             ..remove('roundSeedAlgorithm')
-            ..remove('turnJournal');
+            ..remove('turnJournal')
+            ..remove('matchSeed');
       expect(
         (legacyJson['tableMelds']! as Map<String, Object?>)['south'],
         hasLength(1),
@@ -205,8 +203,10 @@ void main() {
       final recorder = MatchRecorder();
       final game = scenario(recorder);
       expect(game.south.playMeld(meld).isSuccess, isTrue);
+      // Saves this old carry neither the seed algorithm nor the match seed.
       final legacyJson = game.controller.toSnapshot().toJson()
-        ..remove('roundSeedAlgorithm');
+        ..remove('roundSeedAlgorithm')
+        ..remove('matchSeed');
       final old = MatchCheckpoint(
         matchId: 'm-position-cccccccc',
         snapshot: ClassicHareegMatchSnapshot.fromJson(legacyJson),
@@ -224,6 +224,39 @@ void main() {
         await recoverRecordedPosition(old.withProgress(snapshot: mismatching)),
         isNull,
       );
+    },
+  );
+
+  test(
+    'a seeded round-1 save from before match seeds is still recovered',
+    () async {
+      // Review finding: restoring a round-1 save fills in the match seed from
+      // the round seed, so the replayed position carried a key the old save
+      // never had, and the guard refused every such checkpoint.
+      final recorder = MatchRecorder();
+      final game = scenario(recorder);
+      expect(game.south.playMeld(meld).isSuccess, isTrue);
+      final stateJson = recorder.toState().toJson();
+      final seededState = MatchRecorderState.fromJson({
+        ...stateJson,
+        'initialSnapshot': {
+          ...stateJson['initialSnapshot']! as Map<String, Object?>,
+          'seed': 7,
+        }..remove('matchSeed'),
+      });
+      final legacyJson = {...game.controller.toSnapshot().toJson(), 'seed': 7}
+        ..remove('roundSeedAlgorithm')
+        ..remove('matchSeed');
+      final old = MatchCheckpoint(
+        matchId: 'm-position-dddddddd',
+        snapshot: ClassicHareegMatchSnapshot.fromJson(legacyJson),
+        recorderState: seededState,
+      );
+
+      final recovered = await recoverRecordedPosition(old);
+
+      expect(recovered, isNotNull);
+      expect(recovered!.matchSeed, 7);
     },
   );
 }
