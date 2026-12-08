@@ -180,6 +180,7 @@ class CoachingInsight {
     this.fiftyChancePercent,
     this.caughtChancePercent,
     this.cardsKept,
+    this.playFirstCardIds = const [],
   });
 
   /// Structured classification of this insight.
@@ -290,4 +291,8 @@ class CoachingInsight {
   /// For [CoachingInsightCategory.fiftyHold]: the cards the hold keeps, which
   /// is what being caught costs.
   final int? cardsKept;
+
+  /// For [CoachingInsightCategory.fiftyHold]: the cards the hold lays this
+  /// turn before its throw. Empty when it lays nothing.
+  final List<String> playFirstCardIds;
 }

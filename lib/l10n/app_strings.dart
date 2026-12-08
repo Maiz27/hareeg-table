@@ -915,21 +915,40 @@ class AppStrings {
     required int cardsKept,
   }) {
     return isRtl
-        ? 'الاحتمالات: نحو $fiftyPercent٪ أن تأتي الخمسين أولًا، ونحو $caughtPercent٪ أن يُنهي أحدهم قبلها فتأخذ +$cardsKept.'
-        : 'Odds: about $fiftyPercent% the Fifty comes first, about '
-              '$caughtPercent% someone goes out before it and you take '
+        ? 'حتى دورك القادم: نحو $fiftyPercent٪ أن تأتي الخمسين، ونحو $caughtPercent٪ أن يُنهي أحدهم قبلها فتأخذ +$cardsKept.'
+        : 'Before your next turn: about $fiftyPercent% the Fifty comes, '
+              'about $caughtPercent% someone goes out first and you take '
               '+$cardsKept.';
   }
 
   /// Appended to the Fifty-hold hint: the throw that keeps the hold alive and
   /// ends the turn. Names a legal plain discard (a cover-blocked card is never
-  /// recommended here).
-  String coachFiftyHoldDiscardSuffix(CardIdentity? card) {
+  /// recommended here), after any cards the hold lays first ([layFirst]).
+  String coachFiftyHoldDiscardSuffix(
+    CardIdentity? card, {
+    List<CardIdentity?> layFirst = const [],
+  }) {
     final name = card != null ? cardName(card) : coachThisCard;
+    if (layFirst.isNotEmpty) {
+      final laid = [
+        for (final card in layFirst)
+          card != null ? cardName(card) : coachThisCard,
+      ];
+      return isRtl
+          ? 'لمواصلة الانتظار، انزل ${laid.join('، ')} أولًا ثم ارمِ $name.'
+          : 'To keep waiting, lay the ${_listJoin(laid)} first, then throw '
+                'the $name.';
+    }
     return isRtl
         ? 'لمواصلة الانتظار، ارمِ $name.'
         : 'To keep waiting, throw the $name.';
   }
+
+  static String _listJoin(List<String> items) => switch (items.length) {
+    1 => items.single,
+    2 => '${items.first} and ${items.last}',
+    _ => '${items.sublist(0, items.length - 1).join(', ')} and ${items.last}',
+  };
 
   String get coachScoreSelfTitle => isRtl ? 'انتبه لنقاطك' : 'Watch your score';
 

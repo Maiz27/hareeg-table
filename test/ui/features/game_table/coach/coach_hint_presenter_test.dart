@@ -10,7 +10,13 @@ void main() {
   const king = CardIdentity(rank: CardRank.king, suit: CardSuit.spades);
   const seven = CardIdentity(rank: CardRank.seven, suit: CardSuit.hearts);
 
-  CardIdentity? lookup(String id) => id == 'c1' ? king : null;
+  const nineClubs = CardIdentity(rank: CardRank.nine, suit: CardSuit.clubs);
+
+  CardIdentity? lookup(String id) => switch (id) {
+    'c1' => king,
+    'c2' => nineClubs,
+    _ => null,
+  };
 
   CoachHint present(CoachingInsight insight, {CardIdentity? topDiscard}) {
     final hint = CoachHintPresenter.present(
@@ -280,8 +286,33 @@ void main() {
       expect(
         hint.body,
         contains(
-          'Odds: about 7% the Fifty comes first, about 4% someone goes out '
-          'before it and you take +4.',
+          'Before your next turn: about 7% the Fifty comes, about 4% '
+          'someone goes out first and you take +4.',
+        ),
+      );
+    });
+
+    test('fifty-hold names the cards to lay before the throw', () {
+      // Review finding: a hold that lays a cover first keeps fewer cards than
+      // a throw alone would, so the hint has to say to lay it.
+      final hint = present(
+        const CoachingInsight(
+          category: CoachingInsightCategory.fiftyHold,
+          priority: 860,
+          subjectSeat: PlayerSeat.west,
+          subjectValue: 15,
+          discardCardId: 'c1',
+          playFirstCardIds: ['c2'],
+          fiftyChancePercent: 7,
+          caughtChancePercent: 4,
+          cardsKept: 4,
+        ),
+      );
+      expect(
+        hint.body,
+        contains(
+          'To keep waiting, lay the Nine of Clubs first, then throw the King '
+          'of Spades.',
         ),
       );
     });

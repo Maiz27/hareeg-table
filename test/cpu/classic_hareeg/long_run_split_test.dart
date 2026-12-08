@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/cpu/classic_hareeg/casual_cpu_move_planner.dart';
+import 'package:hareeg_table/cpu/classic_hareeg/coaching/classic_hareeg_coaching_advisor.dart';
+import 'package:hareeg_table/cpu/classic_hareeg/coaching/coaching_insight.dart';
 import 'package:hareeg_table/cpu/classic_hareeg/cpu_move_plan.dart';
 import 'package:hareeg_table/cpu/classic_hareeg/cpu_observation.dart';
 import 'package:hareeg_table/cpu/classic_hareeg/expert_cpu_move_planner.dart';
@@ -12,6 +14,7 @@ import 'package:hareeg_table/domain/classic_hareeg/models/classic_hareeg_setup.d
 import 'package:hareeg_table/domain/classic_hareeg/models/player_seat.dart';
 import 'package:hareeg_table/domain/classic_hareeg/models/playing_card.dart';
 import 'package:hareeg_table/domain/classic_hareeg/rules/opening_rules.dart';
+import 'package:hareeg_table/ui/features/game_table/meld_flight_controller.dart';
 
 /// East holds 5♦ through K♦ and two loose cards. Laid whole, the run has two
 /// open ends (4♦ and A♦); split, each piece has its own two.
@@ -36,7 +39,10 @@ final _loose = [
   HareegCard.standard(rank: CardRank.three, suit: CardSuit.clubs, deckIndex: 7),
 ];
 
-ClassicHareegGameController _controller({required bool opened}) {
+ClassicHareegGameController _controller({
+  required bool opened,
+  PlayerSeat seat = _cpu,
+}) {
   final setup = ClassicHareegSetup.defaults();
   final round = ClassicHareegRound.deal(setup: setup, seed: 5);
   return ClassicHareegGameController.fromSnapshot(
@@ -44,18 +50,18 @@ ClassicHareegGameController _controller({required bool opened}) {
       setup: setup,
       hands: {
         ...round.hands,
-        _cpu: [..._run, ..._loose],
+        seat: [..._run, ..._loose],
       },
       stock: round.stock,
       discardPile: round.discardPile,
       starter: round.starter,
-      currentSeat: _cpu,
+      currentSeat: seat,
       turnPhase: TurnPhase.action,
       savedAt: DateTime.utc(2026, 12, 8),
       openingState: OpeningState(
         baseRequirement: 51,
         currentRequirement: 51,
-        openedSeats: opened ? const {PlayerSeat.east} : const {},
+        openedSeats: opened ? {seat} : const {},
       ),
       roundNumber: 2,
     ),
@@ -181,5 +187,50 @@ void main() {
         });
       }
     }
+  });
+
+  group('a named split', () {
+    final splitId = ClassicHareegActionIds.playMeldGroupsActionId([
+      [for (final card in _run.take(4)) card.id],
+      [for (final card in _run.skip(4)) card.id],
+    ]);
+
+    test('flies meld by meld, as the engine lays it', () async {
+      final flights = MeldFlightController(
+        handLookup: (seat, id) =>
+            [..._run, ..._loose].where((card) => card.id == id).firstOrNull,
+        existingMeldCardCounts: (_) => const [],
+        isMounted: () => true,
+      );
+      expect(
+        await flights.playMeld(
+          seat: _cpu,
+          actionId: splitId,
+          flightDuration: Duration.zero,
+          interSetDelay: Duration.zero,
+        ),
+        isTrue,
+      );
+      expect(flights.pendingFor(_cpu)!.map((meld) => meld.cards.length), [
+        4,
+        5,
+      ]);
+    });
+
+    test('the coach rings the split the brain would lay', () {
+      final controller = _controller(opened: true, seat: PlayerSeat.south);
+      final meldHint =
+          ClassicHareegCoachingAdvisor.adviseFor(
+            controller,
+            PlayerSeat.south,
+          ).firstWhere(
+            (insight) => insight.category == CoachingInsightCategory.playMeld,
+          );
+      final runIds = {for (final card in _run) card.id};
+      final runGroups = meldHint.meldGroups
+          .where((group) => group.every(runIds.contains))
+          .toList();
+      expect(runGroups.length, greaterThanOrEqualTo(2));
+    });
   });
 }

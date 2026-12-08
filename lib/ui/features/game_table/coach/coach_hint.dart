@@ -378,7 +378,7 @@ abstract final class CoachHintPresenter {
         final holdDiscardId = insight.discardCardId;
         if (holdDiscardId != null) {
           holdBody =
-              '$holdBody ${strings.coachFiftyHoldDiscardSuffix(identityForCardId(holdDiscardId))}';
+              '$holdBody ${strings.coachFiftyHoldDiscardSuffix(identityForCardId(holdDiscardId), layFirst: [for (final id in insight.playFirstCardIds) identityForCardId(id)])}';
         }
         return CoachHint(
           category: insight.category,

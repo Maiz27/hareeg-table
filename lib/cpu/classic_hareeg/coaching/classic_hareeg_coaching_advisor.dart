@@ -225,9 +225,18 @@ abstract final class ClassicHareegCoachingAdvisor {
         fiftyChancePercent: (hold.odds.fiftyChance * 100).round(),
         caughtChancePercent: (hold.odds.caughtChance * 100).round(),
         cardsKept: hold.kept.length,
+        // A hold that lays cards first (a cover beside its run, say) only
+        // keeps [cardsKept] cards if the player lays them too: name them, or
+        // following the throw alone keeps more cards than the odds price.
+        playFirstCardIds: [for (final card in hold.played) card.id],
         highlightCardIds: [
           for (final meld in plan.melds)
             for (final card in meld.cards) card.id,
+          for (final card in hold.played)
+            if (!plan.melds.any(
+              (meld) => meld.cards.any((other) => other.id == card.id),
+            ))
+              card.id,
         ],
         meldGroups: [
           for (final meld in plan.melds)
@@ -507,7 +516,14 @@ abstract final class ClassicHareegCoachingAdvisor {
     if (planMeldId != null) {
       final action = ClassicHareegActionIds.describe(planMeldId);
       if (action.isMeldPlay) {
-        _emitPlayMeld(controller, seat, analysis, action.cardIds, out);
+        _emitPlayMeld(
+          controller,
+          seat,
+          analysis,
+          action.cardIds,
+          out,
+          meldGroups: action.meldGroups,
+        );
         return;
       }
     }
@@ -550,8 +566,9 @@ abstract final class ClassicHareegCoachingAdvisor {
     PlayerSeat seat,
     _CoachingAnalysis analysis,
     List<String> meldCardIds,
-    List<CoachingInsight> out,
-  ) {
+    List<CoachingInsight> out, {
+    List<List<String>>? meldGroups,
+  }) {
     final cover = _isolatedCoverFor(
       controller,
       seat,
@@ -559,7 +576,14 @@ abstract final class ClassicHareegCoachingAdvisor {
       meldCardIds.toSet(),
     );
     final highlight = <String>[...meldCardIds];
-    final groups = <List<String>>[List<String>.of(meldCardIds)];
+    // A plan that names its melds (a long run split for more open ends) is
+    // ringed meld by meld, so the player lays it the way the brain would.
+    final groups = <List<String>>[
+      if (meldGroups != null && meldGroups.length > 1)
+        for (final group in meldGroups) List<String>.of(group)
+      else
+        List<String>.of(meldCardIds),
+    ];
     if (cover != null) {
       final coverGroup = [cover.cardId, ...cover.meldCardIds];
       highlight.addAll(coverGroup);
