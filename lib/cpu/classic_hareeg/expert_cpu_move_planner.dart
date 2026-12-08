@@ -209,7 +209,10 @@ class _ExpertCpuPlanPolicy implements CpuPlanPolicy {
     // Call the shared predicate directly instead of recursing through
     // Skilled's full plan — that path re-enumerates partitions and rebuilds
     // threat profiles just to read this boolean.
-    if (shouldTakeDiscardForObservationCore(observation)) {
+    if (shouldTakeDiscardForObservationCore(
+      observation,
+      searchCap: ExpertCpuMovePlanner._partitionLimit,
+    )) {
       return true;
     }
     // Defensive thin-stock pickup only makes sense if the seat has already

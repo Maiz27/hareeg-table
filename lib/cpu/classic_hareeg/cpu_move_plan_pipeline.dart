@@ -758,7 +758,17 @@ int stableBucket(String value, {required int modulo}) {
 ///
 /// Used by every tier as a shared baseline; Expert adds a thin-stock fallback
 /// on top of this result.
-bool shouldTakeDiscardForObservationCore(CpuObservation observation) {
+///
+/// [searchCap] must be the partition limit the tier's meld planner uses after
+/// the take ([CpuMovePlanPipeline.partitionLimit]). The search after the take
+/// covers the same hand with the same filters, so it then finds every meld
+/// this one found and the seat never takes a card it cannot lay. Too small a
+/// cap misses openings a raised requirement leaves rare: at 70 the only
+/// qualifying partition can sit dozens of nodes deep.
+bool shouldTakeDiscardForObservationCore(
+  CpuObservation observation, {
+  int searchCap = CpuMovePlanPipeline.defaultPartitionLimit,
+}) {
   final discarded = observation.topDiscard;
   if (discarded == null) {
     return false;
@@ -771,7 +781,7 @@ bool shouldTakeDiscardForObservationCore(CpuObservation observation) {
     cards,
     mustUseCardId: discarded.id,
     minTotalValue: openingFloor,
-    safetyCap: 24,
+    safetyCap: searchCap,
   );
   for (final partition in partitions) {
     // A taken discard must be used this turn, and the turn ends on a discard.
