@@ -77,6 +77,7 @@ class EndgameKeepOption {
     required this.odds,
     required this.expectedPoints,
     this.covers = const [],
+    this.melds = const [],
   });
 
   /// Cards still in hand after the turn. Empty when the turn finishes.
@@ -89,6 +90,11 @@ class EndgameKeepOption {
   /// meld, and only the planned one may leave the next card a place (9♣ then
   /// 10♣ both onto 6-7-8♣), so a move toward this option follows them.
   final List<ClassicHareegFinishPlanCover> covers;
+
+  /// The fresh melds [played] forms. The same cards can often be grouped
+  /// another way (7♣ 8♣ 9♣ instead of three sevens), and only this grouping
+  /// is proven to leave the rest of the plan a place.
+  final List<PlacedMeld> melds;
 
   /// The card that ends the turn (the final discard when [finishes]).
   final HareegCard discard;
@@ -213,9 +219,11 @@ abstract final class FiftyHoldBet {
   /// laid this turn. Empty when the bet does not apply to [observation].
   ///
   /// Going out comes first (best-ranked final discard first) so a tie keeps
-  /// the finish. When the seat can go out and its temperament
+  /// the finish. When the seat's temperament
   /// [CpuTemperament.vetoesEliminationRisk], options that keep cards it could
-  /// be eliminated holding are left out.
+  /// be eliminated holding are left out, unless nothing else is left: a seat
+  /// that cannot go out and must keep enough to be eliminated still has to
+  /// end its turn.
   static List<EndgameKeepOption> optionsFor(
     CpuObservation observation, {
     required List<String> discardPreference,
@@ -256,6 +264,7 @@ abstract final class FiftyHoldBet {
               odds: const FiftyHoldOdds.finish(),
               expectedPoints: context.finishPoints,
               covers: after.covers,
+              melds: after.melds,
             ),
           );
         }
@@ -288,6 +297,7 @@ abstract final class FiftyHoldBet {
             odds: odds,
             expectedPoints: context.expectedPoints(odds),
             covers: after.covers,
+            melds: after.melds,
           ),
         );
         break;
@@ -297,13 +307,14 @@ abstract final class FiftyHoldBet {
     finishes.sort(
       (left, right) => rank(left.discard).compareTo(rank(right.discard)),
     );
-    final vetoed =
-        finishes.isNotEmpty && observation.temperament.vetoesEliminationRisk;
-    return [
-      ...finishes,
+    final safeHolds = [
       for (final option in holds)
-        if (!(vetoed && option.odds.eliminatedIfCaught)) option,
+        if (!option.odds.eliminatedIfCaught) option,
     ];
+    final vetoed =
+        observation.temperament.vetoesEliminationRisk &&
+        (finishes.isNotEmpty || safeHolds.isNotEmpty);
+    return [...finishes, ...(vetoed ? safeHolds : holds)];
   }
 
   static String _keyOf(List<HareegCard> cards) {
@@ -449,7 +460,11 @@ class _BetContext {
 
   /// The table after a turn that lays [played], keeps [kept] and ends on
   /// [discard], or null when no such turn is legal.
-  ({_TableLayout layout, List<ClassicHareegFinishPlanCover> covers})?
+  ({
+    _TableLayout layout,
+    List<ClassicHareegFinishPlanCover> covers,
+    List<PlacedMeld> melds,
+  })?
   layoutAfter(
     List<HareegCard> kept,
     List<HareegCard> played,
@@ -479,7 +494,9 @@ class _BetContext {
         playerOpened: true,
         source: FinishCardSource.stock,
       ).isValid;
-      return valid ? (layout: table, covers: parts.covers) : null;
+      return valid
+          ? (layout: table, covers: parts.covers, melds: parts.melds)
+          : null;
     }
     // The throw is judged against the table the plays leave: laying 9♣ on
     // 6-7-8♣ turns a held 10♣ into a cover that can no longer be thrown.
@@ -487,7 +504,7 @@ class _BetContext {
         ? table
         : _TableLayout.after(observation.tableMelds, observation.seat, parts);
     return after.allowsPlainDiscard(discard)
-        ? (layout: after, covers: parts.covers)
+        ? (layout: after, covers: parts.covers, melds: parts.melds)
         : null;
   }
 

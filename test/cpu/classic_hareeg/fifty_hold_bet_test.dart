@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hareeg_table/cpu/classic_hareeg/cpu_move_plan.dart';
 import 'package:hareeg_table/cpu/classic_hareeg/cpu_observation.dart';
+import 'package:hareeg_table/cpu/classic_hareeg/expert_cpu_move_planner.dart';
+import 'package:hareeg_table/domain/classic_hareeg/game/classic_hareeg_action.dart';
 import 'package:hareeg_table/cpu/classic_hareeg/fifty_hold_bet.dart';
 import 'package:hareeg_table/domain/classic_hareeg/models/player_seat.dart';
 import 'package:hareeg_table/domain/classic_hareeg/models/playing_card.dart';
@@ -140,6 +143,38 @@ void main() {
       );
       expect(daring.odds.eliminatedIfCaught, isTrue);
       expect(daring.holdsForFifty, isTrue);
+    });
+
+    test('a cautious seat that cannot go out still keeps out of elimination '
+        'when it can', () {
+      // Review finding: the veto only applied when a finish existed. At 28,
+      // keeping 4♥ 5♥ 6♥ K♠ would put the seat on 32 if caught; laying the
+      // run first keeps one card.
+      final hand = [
+        _card(CardRank.four, CardSuit.hearts),
+        _card(CardRank.five, CardSuit.hearts),
+        _card(CardRank.six, CardSuit.hearts),
+        _card(CardRank.king, CardSuit.spades),
+        _card(CardRank.two, CardSuit.clubs),
+      ];
+      List<EndgameKeepOption> options(CpuTemperament temperament) =>
+          FiftyHoldBet.optionsFor(
+            _observation(ownHand: hand, temperament: temperament, ownScore: 28),
+            discardPreference: [for (final card in hand.reversed) card.id],
+          );
+      final cautious = options(CpuTemperament.cautious);
+      expect(cautious.where((option) => option.finishes), isEmpty);
+      expect(cautious, isNotEmpty);
+      expect(
+        cautious.where((option) => option.odds.eliminatedIfCaught),
+        isEmpty,
+      );
+      expect(
+        options(
+          CpuTemperament.daring,
+        ).where((option) => option.odds.eliminatedIfCaught),
+        isNotEmpty,
+      );
     });
 
     test('nobody holds when another seat is one or two cards from out', () {
@@ -336,6 +371,73 @@ void main() {
         expect(hold.odds.fiftyChance, greaterThan(0));
         expect(hold.odds.normalFinishChance, 0);
       });
+    });
+
+    test('lays the planned meld, not another grouping of its cards', () {
+      // Review finding: three sevens, 8♣ 9♣ for West's 10-J-Q♣ and a 2♦. A
+      // 7♣ 8♣ 9♣ run uses only planned cards, but strands 7♥ 7♠ and leaves
+      // nothing to go on the run.
+      final sevens = [
+        _card(CardRank.seven, CardSuit.clubs),
+        _card(CardRank.seven, CardSuit.hearts),
+        _card(CardRank.seven, CardSuit.spades),
+      ];
+      final eightClubs = _card(CardRank.eight, CardSuit.clubs);
+      final nineClubs = _card(CardRank.nine, CardSuit.clubs);
+      final twoDiamonds = _card(CardRank.two, CardSuit.diamonds);
+      final hand = [...sevens, eightClubs, nineClubs, twoDiamonds];
+      final westRun = PlacedMeld.fromCards([
+        _card(CardRank.ten, CardSuit.clubs, 1),
+        _card(CardRank.jack, CardSuit.clubs, 1),
+        _card(CardRank.queen, CardSuit.clubs, 1),
+      ]);
+      final strayRun = ClassicHareegActionIds.playMeldActionId([
+        sevens.first.id,
+        eightClubs.id,
+        nineClubs.id,
+      ]);
+      final base = _observation(
+        ownHand: hand,
+        tableMelds: {
+          PlayerSeat.west: [westRun],
+        },
+      );
+      final observation = CpuObservationFacts(
+        seat: base.seat,
+        ownHand: hand,
+        handCounts: {
+          for (final seat in base.opponents) seat: base.handCountFor(seat),
+        },
+        tableMelds: base.tableMelds,
+        stockCount: base.stockCount,
+        roundNumber: base.roundNumber,
+        openingState: base.openingState,
+        ownScore: base.ownScore,
+        temperament: base.temperament,
+        legalActionIds: [
+          strayRun,
+          ClassicHareegActionIds.playMeldActionId([
+            for (final card in sevens) card.id,
+          ]),
+          ClassicHareegActionIds.placeCoverActionId(
+            targetSeat: PlayerSeat.west,
+            meldIndex: 0,
+            cardIds: [nineClubs.id],
+          ),
+          for (final card in hand)
+            '${ClassicHareegActionIds.discardPrefix}${card.id}',
+        ],
+      );
+      final plan = const ExpertCpuMovePlanner().plan(observation);
+      expect(plan.scenario, isNot(ClassicHareegCpuMoveScenario.drawStock));
+      expect(plan.actionId, isNot(strayRun));
+      final laid = ClassicHareegActionIds.describe(plan.actionId!).cardIds;
+      expect(
+        laid.toSet().containsAll({sevens[1].id, sevens[2].id}) ||
+            laid.single == nineClubs.id,
+        isTrue,
+        reason: plan.actionId,
+      );
     });
 
     group('a drawn second cover breaks a three-card hold', () {
