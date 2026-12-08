@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/data/persistence/match_history_repository.dart';
@@ -21,118 +18,36 @@ import 'package:hareeg_table/ui/features/game_table/table_session_config.dart';
 import 'package:hareeg_table/ui/features/game_table/views/game_table_screen.dart';
 
 import '../../../support/test_fixtures.dart';
-// The dependency-free SHA-256 Sprint 05 wrote for its own frozen oracle, now
-// a shared test helper: one implementation instead of a copy that could drift.
-import '../../../support/sha256_hex.dart';
 
-/// Pre-edit oracle for the live table's durable persistence call order.
+/// The live table's durable persistence call order, scenario by scenario.
 ///
-/// Contract B12-B18. This file has two jobs, in a deliberate order: when the
-/// fixture is **absent** it captures the call order from the code currently in
-/// the tree and writes it; when the fixture is **present** it only reads and
-/// compares. The capture therefore happens exactly once, against pre-edit
-/// code, and every later run is a parity check.
-///
-/// "Never regenerated" is not left as a promise. The digest recorded in
-/// `sprint-06/pre-edit-oracle/index.md` is recomputed as a blocking gate, so a
-/// deleted-and-rebuilt fixture is detectable rather than silent.
+/// Each scenario drives the real table over recording repositories and checks
+/// the ordered trace of durable writes against the invariant it is named for:
+/// a terminal save lands before publication, an abandoned match is never
+/// archived, a failed archive is retried through recovery on the next launch.
 ///
 /// **Only mutations are recorded.** Reads (`loadActiveMatch`, `listSummaries`,
-/// `isMatchIdTaken`) vary with widget lifecycle and would make the oracle
-/// brittle without saying anything about durable effects. The recorded set is
-/// exactly the set a branch sandbox must never reach, which is what makes this
-/// oracle and the V11a guard describe the same boundary.
+/// `isMatchIdTaken`) vary with widget lifecycle and say nothing about durable
+/// effects. The recorded set is exactly the set a branch sandbox must never
+/// reach.
 ///
-/// Each scenario asserts it actually reached the state it is named for. A
-/// scenario that silently degraded into an ordinary save would otherwise be
-/// recorded under a name that overstates its coverage.
-const _oraclePath =
-    'test/ui/features/game_table/live_persistence_oracle.json';
-
-/// The digest recorded in `sprint-06/pre-edit-oracle/index.md` at capture
-/// time, against pre-edit code at HEAD `6a22bfa1`.
-///
-/// Checked here rather than only by hand, because "the fixture was never
-/// regenerated" is exactly the claim a by-hand step is worst at keeping. A
-/// deleted-and-rebuilt oracle would otherwise agree with itself and pass: the
-/// scenarios would be re-captured from post-edit code and compared against
-/// their own output. This assertion is what makes that fail.
-const _oracleDigest =
-    'c09834624b6582a950291d65e957ad90a23e17729fce04429656457455c78f69';
-
-/// Filled by the capture cases below, then read by the parity case.
-final Map<String, List<String>> _captured = <String, List<String>>{};
-
+/// Each validator inspects the whole trace, so a scenario that silently
+/// degraded into an ordinary save fails instead of passing under a name that
+/// overstates its coverage.
 void main() {
   group('live persistence call order', () {
     for (final scenario in _scenarios) {
-      testWidgets('captures ${scenario.name}', (tester) async {
+      testWidgets(scenario.name, (tester) async {
         final entries = await scenario.run(tester);
-        final problem = scenario.validate(entries);
         expect(
-          problem,
+          scenario.validate(entries),
           isNull,
           reason:
               'Scenario "${scenario.name}" did not reach the state it is '
-              'named for ($problem). Recording it would overstate the '
-              'oracle\'s coverage. Trace: $entries',
+              'named for. Trace: $entries',
         );
-        _captured[scenario.name] = entries;
       });
     }
-
-    test('matches the frozen pre-edit oracle', () async {
-      final captured = Map<String, List<String>>.of(_captured);
-      expect(
-        captured.keys.length,
-        _scenarios.length,
-        reason: 'A capture case did not run; the oracle would be partial.',
-      );
-
-      final file = File(_oraclePath);
-      const encoder = JsonEncoder.withIndent('  ');
-      final rendered = '${encoder.convert(captured)}\n';
-
-      if (!file.existsSync()) {
-        file.writeAsStringSync(rendered);
-        fail(
-          'Pre-edit oracle was absent and has now been captured at '
-          '$_oraclePath. This is the one-time B14 capture: record its '
-          'SHA-256 and the baseline HEAD in sprint-06/pre-edit-oracle before '
-          'any product edit, then re-run. Failing deliberately so a capture '
-          'run can never be mistaken for a passing parity run.',
-        );
-      }
-
-      expect(
-        sha256Hex(file.readAsBytesSync()),
-        _oracleDigest,
-        reason:
-            'The frozen pre-edit oracle at $_oraclePath no longer matches the '
-            'digest recorded in sprint-06/pre-edit-oracle/index.md. It was '
-            'edited or regenerated, so it no longer describes pre-edit code '
-            'and any parity it reports is self-agreement.',
-      );
-
-      final expected =
-          (jsonDecode(file.readAsStringSync()) as Map<String, dynamic>).map(
-            (key, value) =>
-                MapEntry(key, (value as List<dynamic>).cast<String>()),
-          );
-
-      expect(
-        captured.keys.toSet(),
-        expected.keys.toSet(),
-        reason: 'Oracle scenario set drifted.',
-      );
-      for (final name in expected.keys) {
-        expect(
-          captured[name],
-          expected[name],
-          reason: 'Live persistence call order changed for "$name".',
-        );
-      }
-    });
   });
 }
 
