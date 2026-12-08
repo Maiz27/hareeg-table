@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/app/app_routes.dart';
 import 'package:hareeg_table/app/hareeg_table_app.dart';
@@ -19,6 +19,7 @@ import 'package:hareeg_table/ui/features/game_table/widgets/table_hud_capsule.da
 import '../../../support/branch_sandbox_harness.dart';
 import '../../../support/completed_match_fixture.dart';
 import '../../../support/test_fixtures.dart';
+import '../../../support/tooltip_finder.dart';
 
 /// V11a: a branch sandbox reaches no durable store, proven by recording every
 /// attempt rather than by hoping a sentinel throws.
@@ -404,7 +405,7 @@ void main() {
       // sandbox a board where the only legal move may be the deal itself; a
       // mid-round position always has one, so the window covers real play.
       for (var i = 0; i < 5; i++) {
-        await tester.tap(find.byTooltip(strings.replayNext));
+        await tester.tap(find.tooltip(strings.replayNext));
         await tester.pumpAndSettle(const Duration(seconds: 30));
       }
 
@@ -430,7 +431,7 @@ void main() {
       // actually computes (the expensive path, and the one that could reach a
       // preference), and the toggle that a player would use.
       final toggle = find.byKey(const ValueKey('branch-coach-toggle'));
-      await tester.tap(find.byTooltip(strings.pauseTable));
+      await tester.tap(find.tooltip(strings.pauseTable));
       await tester.pumpAndSettle();
       expect(
         toggle,
@@ -456,7 +457,7 @@ void main() {
       // Off, and the insight goes with it — the pair is what shows the
       // assertion above is about the coach and not about some overlay that is
       // always there.
-      await tester.tap(find.byTooltip(strings.pauseTable));
+      await tester.tap(find.tooltip(strings.pauseTable));
       await tester.pumpAndSettle();
       await tester.tap(toggle);
       await tester.pumpAndSettle();
@@ -466,14 +467,14 @@ void main() {
       expect(find.byKey(const ValueKey('coach-overlay')), findsNothing);
 
       // Restart, which rebuilds the whole table from the seed.
-      await tester.tap(find.byTooltip(strings.pauseTable));
+      await tester.tap(find.tooltip(strings.pauseTable));
       await tester.pumpAndSettle();
       await tester.tap(find.text(strings.branchRestart));
       await tester.pumpAndSettle(const Duration(seconds: 90));
       await branchPlayOneSouthAction(tester);
 
       // Exit, through the pause route.
-      await tester.tap(find.byTooltip(strings.pauseTable));
+      await tester.tap(find.tooltip(strings.pauseTable));
       await tester.pumpAndSettle();
       await tester.tap(find.text(strings.branchExitSandbox));
       await tester.pumpAndSettle();
@@ -519,7 +520,7 @@ void main() {
       // Jump to the end and step back until the branch control is live: the
       // terminal frame refuses to branch, and a round-end frame with no
       // recorded successor refuses too.
-      await tester.tap(find.byTooltip(strings.replayLast));
+      await tester.tap(find.tooltip(strings.replayLast));
       await tester.pumpAndSettle(const Duration(seconds: 30));
       final branchControl = find.byKey(const ValueKey('replay-branch-control'));
       var stepsBack = 0;
@@ -529,7 +530,7 @@ void main() {
           lessThan(12),
           reason: 'no branchable frame near the end of the archived match',
         );
-        await tester.tap(find.byTooltip(strings.replayPrevious));
+        await tester.tap(find.tooltip(strings.replayPrevious));
         await tester.pumpAndSettle(const Duration(seconds: 30));
         stepsBack += 1;
       }
@@ -548,7 +549,7 @@ void main() {
       // hand south several real turns first, while staying inside the final
       // round where the survivors are one penalty from elimination.
       for (var i = 0; i < 12; i++) {
-        await tester.tap(find.byTooltip(strings.replayPrevious));
+        await tester.tap(find.tooltip(strings.replayPrevious));
         await tester.pumpAndSettle(const Duration(seconds: 30));
         expect(
           tester.widget<TableChromeButton>(branchControl).onPressed,
@@ -681,7 +682,7 @@ void main() {
       final before = Map<String, String>.of(harness.historyStore.values);
       harness.guard.armed = true;
 
-      await tester.tap(find.byTooltip(strings.historyDeleteTooltip).first);
+      await tester.tap(find.tooltip(strings.historyDeleteTooltip).first);
       await tester.pumpAndSettle();
       await tester.tap(find.text(strings.historyDelete));
       await tester.pumpAndSettle(const Duration(seconds: 30));

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/cpu/classic_hareeg/coaching/analysis_coach_settings.dart';
 import 'package:hareeg_table/data/persistence/match_history_repository.dart';
@@ -15,6 +15,7 @@ import 'package:hareeg_table/ui/features/replay/widgets/review_table_playfield.d
 
 import '../../../support/completed_match_fixture.dart';
 import '../../../support/test_fixtures.dart';
+import '../../../support/tooltip_finder.dart';
 
 const _matchId = 'm-screen-aaaaaaaa';
 const _slow = Timeout(Duration(minutes: 5));
@@ -120,18 +121,18 @@ void main() {
     final strings = AppStrings.english;
     expect(find.textContaining('1 of'), findsOneWidget);
 
-    await tester.tap(find.byTooltip(strings.replayNext));
+    await tester.tap(find.tooltip(strings.replayNext));
     await tester.pumpAndSettle();
     expect(find.textContaining('2 of'), findsOneWidget);
 
-    await tester.tap(find.byTooltip(strings.replayPrevious));
+    await tester.tap(find.tooltip(strings.replayPrevious));
     await tester.pumpAndSettle();
     expect(find.textContaining('1 of'), findsOneWidget);
 
     // At the start there is nowhere back to go, so back is not offered.
     final back = tester.widget<ReplayTransportButton>(
       find.ancestor(
-        of: find.byTooltip(strings.replayPrevious),
+        of: find.tooltip(strings.replayPrevious),
         matching: find.byType(ReplayTransportButton),
       ),
     );
@@ -150,7 +151,7 @@ void main() {
     await tester.pumpWidget(_app(repository));
     await tester.pumpAndSettle(const Duration(seconds: 1));
 
-    await tester.tap(find.byTooltip(AppStrings.english.replayNext));
+    await tester.tap(find.tooltip(AppStrings.english.replayNext));
     await tester.pumpAndSettle();
     expect(find.textContaining('2 of'), findsOneWidget);
 
@@ -299,7 +300,7 @@ void main() {
 
     await tester.pumpWidget(_app(repository));
     await tester.pumpAndSettle(const Duration(seconds: 1));
-    await tester.tap(find.byTooltip(AppStrings.english.replayCoachTitle));
+    await tester.tap(find.tooltip(AppStrings.english.replayCoachTitle));
     await tester.pumpAndSettle();
 
     // The opening position is a deal, not a decision, so there is nothing to
@@ -351,7 +352,7 @@ void main() {
 
       // Walk a stretch of real moves; any frame that overflows or throws fails.
       for (var i = 0; i < 12; i++) {
-        await tester.tap(find.byTooltip(AppStrings.english.replayNext));
+        await tester.tap(find.tooltip(AppStrings.english.replayNext));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: 'step $i');
         expect(

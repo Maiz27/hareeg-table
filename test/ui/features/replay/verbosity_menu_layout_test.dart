@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +11,7 @@ import 'package:hareeg_table/ui/features/replay/views/match_replay_screen.dart';
 import 'package:hareeg_table/ui/features/replay/widgets/analysis_coach_panel.dart';
 import '../../../support/max_content_table_fixture.dart';
 import '../../../support/test_fixtures.dart';
+import '../../../support/tooltip_finder.dart';
 
 class _History extends MemoryMatchHistoryRepository {
   @override
@@ -62,7 +63,7 @@ void main() {
             expect(tester.takeException(), isNull, reason: 'initial screen');
             // The analysis section opens from the capsule in every
             // orientation.
-            await tester.tap(find.byTooltip(strings.replayCoachTitle));
+            await tester.tap(find.tooltip(strings.replayCoachTitle));
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull, reason: 'expanded panel');
             final dropdown = find.byType(PopupMenuButton<AnalysisVerbosity>);

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/app/app_routes.dart';
 import 'package:hareeg_table/app/hareeg_table_app.dart';
@@ -12,6 +12,7 @@ import 'package:hareeg_table/ui/features/learning/models/practice_lesson_registr
 import 'package:hareeg_table/ui/features/learning/practice/practice_session.dart';
 
 import 'test_fixtures.dart';
+import 'tooltip_finder.dart';
 
 // Re-exported so widget-test files importing only this harness can reach the
 // shared [PracticeTestClock] without a second import.
@@ -112,7 +113,7 @@ Future<void> toggleHandCard(
 
 /// Taps the selected-meld affordance.
 Future<void> playSelectedMeld(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Play selected meld'));
+  await tester.tap(find.tooltip('Play selected meld'));
   await tester.pumpAndSettle();
 }
 

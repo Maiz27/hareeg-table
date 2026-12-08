@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/data/persistence/preferences_repository.dart';
 import 'package:hareeg_table/data/updates/update_cache_repository.dart';
@@ -14,6 +14,7 @@ import 'package:hareeg_table/ui/features/updates/widgets/update_available_dialog
 
 import '../../../data/updates/update_test_doubles.dart';
 import '../../../support/test_fixtures.dart';
+import '../../../support/tooltip_finder.dart';
 
 void main() {
   final strings = AppStrings.english;
@@ -103,7 +104,7 @@ void main() {
       expect(find.byType(UpdateAvailableDialog), findsOneWidget);
 
       // Closing it leaves a way to see the offer again.
-      await tester.tap(find.byTooltip(strings.updateLater));
+      await tester.tap(find.tooltip(strings.updateLater));
       await tester.pumpAndSettle();
       expect(find.byType(UpdateAvailableDialog), findsNothing);
       await tester.tap(find.text(strings.updateViewOffer));

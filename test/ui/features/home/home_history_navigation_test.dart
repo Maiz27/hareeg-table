@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/app/app_routes.dart';
@@ -11,6 +11,7 @@ import 'package:hareeg_table/ui/features/history/views/match_history_screen.dart
 import 'package:hareeg_table/ui/features/history/views/match_statistics_screen.dart';
 
 import '../../../support/test_fixtures.dart';
+import '../../../support/tooltip_finder.dart';
 
 const _viewports = <String, Size>{
   'narrow portrait': Size(320, 568),
@@ -59,8 +60,8 @@ void main() {
       expect(find.text(strings.newGame), findsOneWidget);
       expect(find.text(strings.continueGame), findsOneWidget);
       expect(find.text(strings.practiceTitle), findsOneWidget);
-      expect(find.byTooltip(strings.settings), findsOneWidget);
-      expect(find.byTooltip(strings.rulesHelp), findsOneWidget);
+      expect(find.tooltip(strings.settings), findsOneWidget);
+      expect(find.tooltip(strings.rulesHelp), findsOneWidget);
     });
 
     testWidgets('History opens the history screen', (tester) async {
@@ -96,16 +97,16 @@ void main() {
       // History -> Statistics -> History -> Statistics, using the in-screen
       // cross-links rather than going back to the menu each time.
       for (var toggle = 0; toggle < 2; toggle++) {
-        await tester.tap(find.byTooltip(strings.statisticsMenuLabel));
+        await tester.tap(find.tooltip(strings.statisticsMenuLabel));
         await tester.pumpAndSettle();
         expect(find.byType(MatchStatisticsScreen), findsOneWidget);
 
-        await tester.tap(find.byTooltip(strings.historyMenuLabel));
+        await tester.tap(find.tooltip(strings.historyMenuLabel));
         await tester.pumpAndSettle();
         expect(find.byType(MatchHistoryScreen), findsOneWidget);
       }
 
-      await tester.tap(find.byTooltip(strings.statisticsMenuLabel));
+      await tester.tap(find.tooltip(strings.statisticsMenuLabel));
       await tester.pumpAndSettle();
 
       // A single Back, after five cross-link taps. Pushing rather than
@@ -173,8 +174,8 @@ void main() {
           ]) {
             expect(find.text(existing), findsOneWidget);
           }
-          expect(find.byTooltip(strings.settings), findsOneWidget);
-          expect(find.byTooltip(strings.rulesHelp), findsOneWidget);
+          expect(find.tooltip(strings.settings), findsOneWidget);
+          expect(find.tooltip(strings.rulesHelp), findsOneWidget);
         });
       }
     }

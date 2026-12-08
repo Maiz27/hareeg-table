@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/data/persistence/learning_progress_repository.dart';
 import 'package:hareeg_table/domain/classic_hareeg/models/playing_card.dart';
@@ -10,6 +10,7 @@ import 'package:hareeg_table/ui/features/learning/practice/practice_session.dart
 
 import '../../../support/practice_widget_harness.dart';
 import '../../../support/test_fixtures.dart';
+import '../../../support/tooltip_finder.dart';
 
 void main() {
   ShowcaseCardFan.disableLoopingMotionForTesting = true;
@@ -31,7 +32,7 @@ void main() {
       findsOneWidget,
     );
     // Match chrome is hidden; the exit shortcut takes the score slot.
-    expect(find.byTooltip('Scores'), findsNothing);
+    expect(find.tooltip('Scores'), findsNothing);
     expect(find.byKey(const ValueKey('practice-exit')), findsOneWidget);
   });
 
@@ -44,7 +45,7 @@ void main() {
     await openLesson(tester, 'turn-rhythm');
 
     // Step 1: draw by tapping the stock pile, exactly like a real match.
-    await tester.tap(find.byTooltip('Draw Stock'));
+    await tester.tap(find.tooltip('Draw Stock'));
     await tester.pumpAndSettle();
 
     expect(find.text('Card drawn — it joined your hand.'), findsOneWidget);
@@ -89,13 +90,13 @@ void main() {
     await tester.pumpAndSettle();
     await openLesson(tester, 'turn-rhythm');
 
-    await tester.tap(find.byTooltip('Draw Stock'));
+    await tester.tap(find.tooltip('Draw Stock'));
     await tester.pumpAndSettle();
     await dragToDiscard(tester, CardRank.three, CardSuit.clubs);
     expect(find.text('Lesson complete!'), findsOneWidget);
 
     // Replay shares a row with Next as an icon-only button.
-    await tester.tap(find.byTooltip('Replay lesson'));
+    await tester.tap(find.tooltip('Replay lesson'));
     await tester.pumpAndSettle();
 
     // In-place restart: the same table route, fresh board, step 1 again.
@@ -115,7 +116,7 @@ void main() {
     await tester.pumpAndSettle();
     await openLesson(tester, 'turn-rhythm');
 
-    await tester.tap(find.byTooltip('Draw Stock'));
+    await tester.tap(find.tooltip('Draw Stock'));
     await tester.pumpAndSettle();
     await dragToDiscard(tester, CardRank.three, CardSuit.clubs);
     expect(find.text('Lesson complete!'), findsOneWidget);
@@ -170,7 +171,7 @@ void main() {
     await tester.pumpAndSettle();
     await openLesson(tester, 'turn-rhythm');
 
-    await tester.tap(find.byTooltip('Draw Stock'));
+    await tester.tap(find.tooltip('Draw Stock'));
     await tester.pumpAndSettle();
 
     // Leave mid-lesson through the practice exit shortcut.
@@ -194,7 +195,7 @@ void main() {
     await tester.pumpAndSettle();
     await openLesson(tester, 'first-meld');
 
-    await tester.tap(find.byTooltip('Draw Stock'));
+    await tester.tap(find.tooltip('Draw Stock'));
     await tester.pumpAndSettle();
     expect(
       find.textContaining('9 through ace is one run worth 59'),
@@ -228,7 +229,7 @@ void main() {
       'takes it back; then play all six.',
     );
     expect(reaction, findsOneWidget);
-    await tester.tap(find.byTooltip('Take Back Melds'));
+    await tester.tap(find.tooltip('Take Back Melds'));
     await tester.pumpAndSettle();
     expect(kingInHand, findsOneWidget, reason: 'the undo restores the hand');
     expect(reaction, findsNothing, reason: 'the take-back resolves it');
@@ -241,7 +242,7 @@ void main() {
     await toggleHandCard(tester, CardRank.king, CardSuit.hearts);
     await toggleHandCard(tester, CardRank.ace, CardSuit.hearts);
     await toggleHandCard(tester, CardRank.two, CardSuit.clubs);
-    expect(find.byTooltip('Play selected meld'), findsNothing);
+    expect(find.tooltip('Play selected meld'), findsNothing);
 
     // Dropping the extra restores the exact run and the offer lights up.
     await toggleHandCard(tester, CardRank.two, CardSuit.clubs);
@@ -352,7 +353,7 @@ void main() {
     );
     expect(find.bySemanticsLabel('Seven of Spades'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Draw Stock'));
+    await tester.tap(find.tooltip('Draw Stock'));
     await tester.pumpAndSettle();
     expect(
       find.text('Bank the patience: end your turn with a discard.'),
@@ -376,7 +377,7 @@ void main() {
       await tester.pumpAndSettle();
       await openLesson(tester, 'opening-51');
 
-      await tester.tap(find.byTooltip('Draw Stock'));
+      await tester.tap(find.tooltip('Draw Stock'));
       await tester.pumpAndSettle();
 
       // Step 2: the kings stage at 30 — below the 51 benchmark.
@@ -464,7 +465,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.byTooltip('Draw Stock'));
+    await tester.tap(find.tooltip('Draw Stock'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Play your twos'), findsOneWidget);
 
@@ -508,7 +509,7 @@ void main() {
     expect(find.bySemanticsLabel('Ace of Spades'), findsOneWidget);
     expect(find.textContaining('the bar is now 75'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Draw Stock'));
+    await tester.tap(find.tooltip('Draw Stock'));
     await tester.pumpAndSettle();
 
     // Stage the legal-but-short run.
@@ -524,7 +525,7 @@ void main() {
     // The retract step: the take-back is the taught move, so the undo pill
     // must advance the lesson instead of holding it as a correction.
     expect(find.textContaining('Take the run back'), findsOneWidget);
-    await tester.tap(find.byTooltip('Take Back Melds'));
+    await tester.tap(find.tooltip('Take Back Melds'));
     await tester.pumpAndSettle();
     expect(find.textContaining('End the turn with a discard'), findsOneWidget);
     expect(
@@ -551,7 +552,7 @@ void main() {
 
     await pumpThroughIntro(tester);
 
-    await tester.tap(find.byTooltip('Draw Stock'));
+    await tester.tap(find.tooltip('Draw Stock'));
     await tester.pumpAndSettle();
 
     // The step rings both stacked covers in hand (the run's cards ring on
@@ -612,7 +613,7 @@ void main() {
     await openLesson(tester, 'set-cover');
 
     await pumpThroughIntro(tester);
-    await tester.tap(find.byTooltip('Draw Stock'));
+    await tester.tap(find.tooltip('Draw Stock'));
     await tester.pumpAndSettle();
 
     // Cross-zone highlight groups ring in distinct palette hues: the held
@@ -654,7 +655,7 @@ void main() {
     await openLesson(tester, 'cover-discard-block');
 
     await pumpThroughIntro(tester);
-    await tester.tap(find.byTooltip('Draw Stock'));
+    await tester.tap(find.tooltip('Draw Stock'));
     await tester.pumpAndSettle();
 
     // The trapped cover rings beside the set it would complete — a playtest
@@ -685,7 +686,7 @@ void main() {
     await tester.pumpAndSettle();
     await openLesson(tester, 'joker-identity');
 
-    await tester.tap(find.byTooltip('Draw Stock'));
+    await tester.tap(find.tooltip('Draw Stock'));
     await tester.pumpAndSettle();
 
     await toggleHandCard(tester, CardRank.seven, CardSuit.clubs);
@@ -696,7 +697,7 @@ void main() {
     );
     await tester.tapAt(Offset(jokerRect.left + 6, jokerRect.center.dy));
     await tester.pump();
-    await tester.tap(find.byTooltip('Play selected meld'));
+    await tester.tap(find.tooltip('Play selected meld'));
     await tester.pumpAndSettle();
 
     // The real identity picker: both missing sevens are offered.
@@ -730,7 +731,7 @@ void main() {
     await openLesson(tester, 'joker-replacement');
 
     await pumpThroughIntro(tester);
-    await tester.tap(find.byTooltip('Draw Stock'));
+    await tester.tap(find.tooltip('Draw Stock'));
     await tester.pumpAndSettle();
 
     expect(ringedCard(CardRank.seven, CardSuit.diamonds), findsOneWidget);
@@ -772,7 +773,7 @@ void main() {
       Offset(freshJokerRect.left + 6, freshJokerRect.center.dy),
     );
     await tester.pump();
-    await tester.tap(find.byTooltip('Play selected meld'));
+    await tester.tap(find.tooltip('Play selected meld'));
     await tester.pumpAndSettle();
     expect(
       find.textContaining('the joker is a nine of hearts now'),
@@ -875,7 +876,7 @@ void main() {
 
     // Closing the sheet hands off to the completion overlay, whose note
     // keeps only the rule behind the numbers.
-    await tester.tap(find.byTooltip('Close'));
+    await tester.tap(find.tooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.text('Lesson complete!'), findsOneWidget);
     expect(find.textContaining('Fifty pays double-edged'), findsOneWidget);

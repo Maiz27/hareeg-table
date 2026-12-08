@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/l10n/app_strings.dart';
 import 'package:hareeg_table/ui/core/cards/showcase_card_fan.dart';

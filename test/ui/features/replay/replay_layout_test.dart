@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/data/persistence/preferences_repository.dart';
@@ -23,6 +23,7 @@ import 'package:hareeg_table/ui/features/replay/widgets/replay_transport.dart';
 import '../../../support/completed_match_fixture.dart';
 import '../../../support/max_content_table_fixture.dart';
 import '../../../support/test_fixtures.dart';
+import '../../../support/tooltip_finder.dart';
 
 /// The replay's presentation contract (design contract 7.6).
 ///
@@ -543,7 +544,7 @@ void main() {
             ];
             final xs = [
               for (final label in order)
-                _rect(tester, find.byTooltip(label)).center.dx,
+                _rect(tester, find.tooltip(label)).center.dx,
             ];
             for (var i = 1; i < xs.length; i++) {
               expect(xs[i], greaterThan(xs[i - 1]), reason: order[i]);
@@ -604,7 +605,7 @@ void main() {
             strings.replayLast,
           ]) {
             final button = find.ancestor(
-              of: find.byTooltip(label),
+              of: find.tooltip(label),
               matching: find.byType(ReplayTransportButton),
             );
             expect(button, findsOneWidget, reason: label);
@@ -862,7 +863,7 @@ void main() {
           }
 
           Future<void> press(String label) async {
-            await tester.tap(find.byTooltip(label));
+            await tester.tap(find.tooltip(label));
             await tester.pumpAndSettle();
           }
 

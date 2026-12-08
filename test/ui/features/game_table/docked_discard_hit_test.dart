@@ -20,7 +20,7 @@
 // centre, the discard must be reachable, and no side lane may sit above it.
 import 'package:flutter/gestures.dart';
 import 'package:hareeg_table/l10n/app_strings.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/domain/classic_hareeg/models/player_seat.dart';
 import 'package:hareeg_table/domain/classic_hareeg/models/playing_card.dart';
@@ -32,6 +32,7 @@ import 'package:hareeg_table/ui/features/game_table/widgets/seat_meld_lane.dart'
 import 'package:hareeg_table/ui/features/game_table/widgets/table_center_area.dart';
 
 import '../../../support/branch_sandbox_harness.dart';
+import '../../../support/tooltip_finder.dart';
 
 /// Where [want] first appears in the hit-test path at [point], or -1.
 ///
@@ -356,7 +357,7 @@ void _pausePanelTests() {
       );
 
       const strings = AppStrings.english;
-      await tester.tap(find.byTooltip(strings.pauseTable));
+      await tester.tap(find.tooltip(strings.pauseTable));
       await tester.pumpAndSettle();
 
       expect(

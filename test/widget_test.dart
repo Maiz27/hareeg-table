@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/app/app_routes.dart';
 import 'package:hareeg_table/app/hareeg_table_app.dart';
@@ -11,6 +11,7 @@ import 'package:hareeg_table/ui/core/brand/app_brand_mark.dart';
 import 'package:hareeg_table/ui/core/cards/showcase_card_fan.dart';
 
 import 'support/test_fixtures.dart';
+import 'support/tooltip_finder.dart';
 
 void main() {
   // The home screen's `ShowcaseCardFan` runs a looping idle animation; pin it
@@ -23,8 +24,8 @@ void main() {
 
     expect(find.text('New Game'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
-    expect(find.byTooltip('Settings'), findsOneWidget);
-    expect(find.byTooltip('Rules / Help'), findsOneWidget);
+    expect(find.tooltip('Settings'), findsOneWidget);
+    expect(find.tooltip('Rules / Help'), findsOneWidget);
   });
 
   testWidgets('high contrast cues keep the selected card theme', (
@@ -77,9 +78,9 @@ void main() {
     await tester.tap(find.text('Start Table'));
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('Pause'), findsOneWidget);
+    expect(find.tooltip('Pause'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Pause'));
+    await tester.tap(find.tooltip('Pause'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Leave table'));
     await tester.pumpAndSettle();
@@ -92,7 +93,7 @@ void main() {
     await tester.pumpWidget(testApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Rules / Help'));
+    await tester.tap(find.tooltip('Rules / Help'));
     await tester.pumpAndSettle();
     expect(find.text('Classic Hareeg rules'), findsWidgets);
     expect(find.byType(AppBrandMark), findsOneWidget);
@@ -100,7 +101,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Settings'));
+    await tester.tap(find.tooltip('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Table rules'), findsOneWidget);
     expect(find.text('Table strictness'), findsOneWidget);
@@ -114,7 +115,7 @@ void main() {
     await tester.pumpWidget(testApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Settings'));
+    await tester.tap(find.tooltip('Settings'));
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
@@ -166,9 +167,9 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('Pause'), findsOneWidget);
+    expect(find.tooltip('Pause'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Pause'));
+    await tester.tap(find.tooltip('Pause'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Leave table'));
     await tester.pumpAndSettle();
