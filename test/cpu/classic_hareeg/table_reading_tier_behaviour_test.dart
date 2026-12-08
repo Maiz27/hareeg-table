@@ -494,6 +494,12 @@ void main() {
   });
 
   group('the legacy Expert posture is frozen', () {
+    PlacedMeld clubRun() => PlacedMeld.fromCards([
+      _c(CardRank.eight, CardSuit.clubs),
+      _c(CardRank.nine, CardSuit.clubs),
+      _c(CardRank.ten, CardSuit.clubs),
+    ]);
+
     OpponentThreatProfile profileWith({
       List<HareegCard> pickups = const [],
       List<PlacedMeld> melds = const [],
@@ -510,6 +516,56 @@ void main() {
         ).copyWithScores({PlayerSeat.east: score}),
       );
     }
+
+    test('the pickup window is still six deep', () {
+      final sevenDeep = [
+        _c(CardRank.nine, CardSuit.hearts),
+        ..._fillerPickups(6),
+      ];
+      final sixDeep = [
+        _c(CardRank.nine, CardSuit.hearts),
+        ..._fillerPickups(5),
+      ];
+      expect(profileWith(pickups: sevenDeep).dangerScore(_nineHearts), 0);
+      expect(
+        profileWith(pickups: sixDeep).dangerScore(_nineHearts),
+        greaterThan(0),
+      );
+    });
+
+    test('the danger weight ladder is unchanged', () {
+      // run-end 120 > near identity 90 > near rank 45 > identity 35 >
+      // near suit 20 > rank 15 > suit 5, applied cumulatively.
+      expect(
+        profileWith(melds: [clubRun()]).dangerScore(
+          _c(CardRank.jack, CardSuit.clubs),
+        ),
+        120,
+      );
+      expect(
+        profileWith(pickups: [_nineHearts]).dangerScore(_nineHearts),
+        35 + 15,
+      );
+      expect(
+        profileWith(pickups: [_nineHearts], score: 25).dangerScore(_nineHearts),
+        90 + 45 + 35 + 15,
+      );
+      expect(
+        profileWith(pickups: [_c(CardRank.nine, CardSuit.clubs)])
+            .dangerScore(_c(CardRank.ten, CardSuit.clubs)),
+        5,
+      );
+      expect(profileWith().dangerScore(_nineHearts), 0);
+    });
+
+    test('a joker still reads as flat danger forty', () {
+      expect(
+        profileWith().dangerScore(
+          HareegCard.joker(deckIndex: 0, jokerIndex: 0),
+        ),
+        40,
+      );
+    });
 
     test('a seat that has stopped collecting drops its pickup tells', () {
       expect(
