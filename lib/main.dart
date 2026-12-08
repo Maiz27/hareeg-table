@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app/app_orientation.dart';
 import 'app/hareeg_table_app.dart';
