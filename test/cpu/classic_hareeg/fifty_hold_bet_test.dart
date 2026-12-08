@@ -402,42 +402,59 @@ void main() {
           PlayerSeat.west: [westRun],
         },
       );
-      final observation = CpuObservationFacts(
-        seat: base.seat,
-        ownHand: hand,
-        handCounts: {
-          for (final seat in base.opponents) seat: base.handCountFor(seat),
-        },
-        tableMelds: base.tableMelds,
-        stockCount: base.stockCount,
-        roundNumber: base.roundNumber,
-        openingState: base.openingState,
-        ownScore: base.ownScore,
-        temperament: base.temperament,
-        legalActionIds: [
-          strayRun,
-          ClassicHareegActionIds.playMeldActionId([
-            for (final card in sevens) card.id,
-          ]),
-          ClassicHareegActionIds.placeCoverActionId(
-            targetSeat: PlayerSeat.west,
-            meldIndex: 0,
-            cardIds: [nineClubs.id],
-          ),
-          for (final card in hand)
-            '${ClassicHareegActionIds.discardPrefix}${card.id}',
+      // With and without the tier's own ranking offering the stray run, so
+      // both the ranked meld and the offered melds are checked.
+      final strayPartition = MeldPartition(
+        melds: [
+          PlacedMeld.fromCards([sevens.first, eightClubs, nineClubs]),
         ],
+        cardsUsed: [sevens.first, eightClubs, nineClubs],
+        cardsRemaining: [sevens[1], sevens[2], twoDiamonds],
+        jokerAssignments: const [],
       );
-      final plan = const ExpertCpuMovePlanner().plan(observation);
-      expect(plan.scenario, isNot(ClassicHareegCpuMoveScenario.drawStock));
-      expect(plan.actionId, isNot(strayRun));
-      final laid = ClassicHareegActionIds.describe(plan.actionId!).cardIds;
-      expect(
-        laid.toSet().containsAll({sevens[1].id, sevens[2].id}) ||
-            laid.single == nineClubs.id,
-        isTrue,
-        reason: plan.actionId,
-      );
+      for (final partitions in <MeldPartitionView>[
+        const EmptyMeldPartitionView(),
+        _FixedPartitions([strayPartition]),
+      ]) {
+        final observation = CpuObservationFacts(
+          partitions: partitions,
+          seat: base.seat,
+          ownHand: hand,
+          handCounts: {
+            for (final seat in base.opponents) seat: base.handCountFor(seat),
+          },
+          tableMelds: base.tableMelds,
+          stockCount: base.stockCount,
+          roundNumber: base.roundNumber,
+          openingState: base.openingState,
+          ownScore: base.ownScore,
+          temperament: base.temperament,
+          legalActionIds: [
+            strayRun,
+            ClassicHareegActionIds.playMeldActionId([
+              for (final card in sevens) card.id,
+            ]),
+            ClassicHareegActionIds.placeCoverActionId(
+              targetSeat: PlayerSeat.west,
+              meldIndex: 0,
+              cardIds: [nineClubs.id],
+            ),
+            for (final card in hand)
+              '${ClassicHareegActionIds.discardPrefix}${card.id}',
+          ],
+        );
+        final plan = const ExpertCpuMovePlanner().plan(observation);
+        final which = partitions.runtimeType.toString();
+        expect(plan.scenario, isNot(ClassicHareegCpuMoveScenario.drawStock));
+        expect(plan.actionId, isNot(strayRun), reason: which);
+        final laid = ClassicHareegActionIds.describe(plan.actionId!).cardIds;
+        expect(
+          laid.toSet().containsAll({sevens[1].id, sevens[2].id}) ||
+              laid.single == nineClubs.id,
+          isTrue,
+          reason: '$which: ${plan.actionId}',
+        );
+      }
     });
 
     group('a drawn second cover breaks a three-card hold', () {
@@ -531,4 +548,20 @@ CpuObservationFacts _observation({
 
 HareegCard _card(CardRank rank, CardSuit suit, [int deckIndex = 0]) {
   return HareegCard.standard(rank: rank, suit: suit, deckIndex: deckIndex);
+}
+
+/// Offers [partitions] as the tier's ranked candidates, whatever is asked.
+final class _FixedPartitions implements MeldPartitionView {
+  const _FixedPartitions(this.partitions);
+
+  final List<MeldPartition> partitions;
+
+  @override
+  Iterable<MeldPartition> enumerate({
+    int maxPartitions = 32,
+    int minMelds = 1,
+    int maxMelds = 5,
+    String? mustUseCardId,
+    int? minTotalValue,
+  }) => partitions;
 }
