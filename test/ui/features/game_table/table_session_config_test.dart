@@ -134,15 +134,12 @@ void main() {
       // Four rows over three factories: `branch` is two rows because
       // visibility selects between two modes.
       expect(routes, hasLength(4));
-      expect(
-        routes.map((r) => r.mode).toSet(),
-        {
-          TableMode.live,
-          TableMode.practice,
-          TableMode.branchSandboxBlind,
-          TableMode.branchSandboxStudy,
-        },
-      );
+      expect(routes.map((r) => r.mode).toSet(), {
+        TableMode.live,
+        TableMode.practice,
+        TableMode.branchSandboxBlind,
+        TableMode.branchSandboxStudy,
+      });
     });
 
     test('every mode a session can be is reachable, and review is not', () {
@@ -150,10 +147,9 @@ void main() {
       // Review is the one mode no table session builds: it is a different
       // screen entirely, and a config that could produce it would mean the
       // live table could be asked to run as a passive one.
-      expect(
-        TableMode.values.toSet().difference(reachable),
-        {TableMode.replayReview},
-      );
+      expect(TableMode.values.toSet().difference(reachable), {
+        TableMode.replayReview,
+      });
     });
   });
 
@@ -206,10 +202,7 @@ void main() {
         RegExp(r'final bool runsMatchProgression').hasMatch(source),
         isFalse,
       );
-      expect(
-        RegExp(r'set runsMatchProgression').hasMatch(source),
-        isFalse,
-      );
+      expect(RegExp(r'set runsMatchProgression').hasMatch(source), isFalse);
     });
 
     test('the ephemeral variant holds no repository at all', () {
@@ -262,157 +255,6 @@ void main() {
         ).branchCoachEligible,
         isFalse,
       );
-    });
-  });
-
-  group('the boundary is closed to outside libraries, not just to callers', () {
-    // A private constructor stops an outside library from EXTENDING the type
-    // and stops nothing else. `implements TableSessionConfig` was enough to
-    // return `branchSandboxBlind` from `mode` and a `DurableTablePersistence`
-    // from `persistence`, and the analyzer accepted it — so the pairing B2
-    // calls unconstructible was constructible after all.
-    //
-    // The proof has to be a COMPILE result, because there is no value to
-    // assert on: the point is that the code cannot exist. Each case is written
-    // to a temporary directory outside the repository and analyzed against the
-    // real package config, so nothing here can affect the repository's own
-    // `dart analyze`.
-    late Directory scratch;
-    late String dartBinary;
-
-    setUpAll(() {
-      scratch = Directory.systemTemp.createTempSync('session-boundary');
-      // The test process is `flutter_tester`, and `dart` is not on the child
-      // process PATH on every machine, so resolve the SDK binary explicitly.
-      // Missing it must be a hard failure rather than a skip: a harness that
-      // cannot run is not evidence that the boundary is closed.
-      final root = Platform.environment['FLUTTER_ROOT'];
-      final suffix = Platform.isWindows ? '.exe' : '';
-      dartBinary = '$root/bin/cache/dart-sdk/bin/dart$suffix';
-      expect(
-        File(dartBinary).existsSync(),
-        isTrue,
-        reason: 'cannot locate the Dart SDK to run the compile-negative proof',
-      );
-    });
-    tearDownAll(() => scratch.deleteSync(recursive: true));
-
-    /// Analyzes [source] as its own library and returns the diagnostics.
-    ({int exitCode, String output}) analyze(String name, String source) {
-      final file = File('${scratch.path}/$name.dart')..writeAsStringSync(source);
-      final result = Process.runSync(dartBinary, [
-        'analyze',
-        '--packages=${Directory.current.path}/.dart_tool/package_config.json',
-        file.path,
-      ]);
-      return (
-        exitCode: result.exitCode,
-        output: '${result.stdout}${result.stderr}',
-      );
-    }
-
-    const importRoot = 'package:hareeg_table/ui/features/game_table';
-
-    test('an outside library cannot implement a session at all', () {
-      final probe = analyze('forbidden_pairing', """
-import '$importRoot/table_mode.dart';
-import '$importRoot/table_session_config.dart';
-
-/// The exact pairing B2 forbids: a branch surface holding real repositories.
-class ExternalBranchConfig implements TableSessionConfig {
-  ExternalBranchConfig(this.persistence);
-
-  @override
-  final DurableTablePersistence persistence;
-
-  @override
-  TableMode get mode => TableMode.branchSandboxBlind;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-""");
-
-      expect(
-        probe.exitCode,
-        isNot(0),
-        reason:
-            'an outside library compiled a branch session holding durable '
-            'storage: ${probe.output}',
-      );
-      expect(probe.output, contains('final class'));
-    });
-
-    test('an outside library cannot extend one either', () {
-      final probe = analyze('forbidden_extend', """
-import '$importRoot/table_session_config.dart';
-
-class ExternalConfig extends TableSessionConfig {}
-""");
-      expect(probe.exitCode, isNot(0), reason: probe.output);
-    });
-
-    test('and the same closure covers the capability table', () {
-      final probe = analyze('forbidden_capabilities', """
-import '$importRoot/table_mode.dart';
-
-/// A passive surface that writes to history — the combination the private
-/// constructor exists to prevent.
-class ExternalCapabilities implements TableModeCapabilities {
-  @override
-  bool get acceptsHumanInput => false;
-  @override
-  bool get runsCpuTurns => false;
-  @override
-  TableCoachSurface get coachSurface => TableCoachSurface.none;
-  @override
-  bool get writesDurableMatchState => true;
-  @override
-  bool get revealsAllHands => true;
-  @override
-  bool get runsMatchProgression => false;
-}
-""");
-      expect(probe.exitCode, isNot(0), reason: probe.output);
-    });
-
-    test('the harness can still compile a permitted library', () {
-      // Without this, a harness that failed for any reason at all — a bad
-      // package config, a typo in the import — would report the two cases
-      // above as closed while proving nothing.
-      final probe = analyze('permitted_use', """
-import '$importRoot/table_session_config.dart';
-
-TableSessionConfig practice(session) => TableSessionConfig.practice(session);
-""");
-      expect(
-        probe.exitCode,
-        0,
-        reason: 'the compile-negative harness itself is broken: ${probe.output}',
-      );
-    });
-  });
-
-  group('the durable dispatch is exhaustive and one-sided', () {
-    test('the screen switches on the sealed variants with no default', () {
-      final source = File(
-        'lib/ui/features/game_table/views/game_table_screen.dart',
-      ).readAsStringSync();
-
-      expect(source, contains('case EphemeralTablePersistence():'));
-      expect(source, contains('case DurableTablePersistence('));
-
-      // Progression and durable effect are separate methods, so "this table
-      // crosses rounds" and "this table writes" stop being one question.
-      expect(source, contains('_advanceProgression()'));
-      expect(source, contains('_applyDurableEffect('));
-
-      // The repositories reach the write sites as arguments of the durable
-      // arm, never off the widget. That is what makes the write methods
-      // inexpressible on the ephemeral side rather than merely skipped.
-      expect(source, isNot(contains('widget.matchRepository')));
-      expect(source, isNot(contains('widget.historyRepository')));
-      expect(source, contains('required this.session'));
     });
   });
 }

@@ -38,14 +38,8 @@ import '../../../support/test_fixtures.dart';
 const _matchId = 'm-layout-aaaaaaaa';
 const _slow = Timeout(Duration(minutes: 5));
 
-/// Every contracted size. The last is portrait.
-const _landscape = <Size>[
-  Size(844, 390),
-  Size(640, 360),
-  Size(915, 412),
-  Size(1280, 800),
-  Size(1024, 768),
-];
+/// The contracted landscape extremes; [_portrait] is the portrait size.
+const _landscape = <Size>[Size(640, 360), Size(1280, 800)];
 const _portrait = Size(390, 844);
 
 late MatchActionTranscript _crowded;

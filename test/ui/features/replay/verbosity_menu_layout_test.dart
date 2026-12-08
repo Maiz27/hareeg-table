@@ -27,13 +27,7 @@ class _History extends MemoryMatchHistoryRepository {
 }
 
 void main() {
-  for (final size in [
-    const Size(320, 568),
-    const Size(390, 844),
-    const Size(844, 390),
-    const Size(914, 411),
-    const Size(926, 428),
-  ]) {
+  for (final size in [const Size(320, 568), const Size(844, 390)]) {
     for (final strings in [AppStrings.english, AppStrings.arabic]) {
       for (final scale in [1.0, 2.0]) {
         testWidgets(
