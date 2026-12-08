@@ -320,6 +320,9 @@ final class _FakeCpuObservation implements CpuObservation {
   int get deckCopyCount => 2;
 
   @override
+  int get jokerCount => 0;
+
+  @override
   bool hasOpened(PlayerSeat seat) => openingState.hasOpened(seat);
 
   @override

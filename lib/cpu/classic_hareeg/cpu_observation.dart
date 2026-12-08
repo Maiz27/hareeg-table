@@ -88,6 +88,9 @@ abstract interface class CpuObservation {
   /// instead of declaring an identity dead while a third copy is still live.
   int get deckCopyCount;
 
+  /// Jokers in play at this table (a table setting, like [deckCopyCount]).
+  int get jokerCount;
+
   /// Opening benchmark state for this round.
   OpeningState get openingState;
 
@@ -208,6 +211,7 @@ final class CpuObservationFacts implements CpuObservation {
     Iterable<HareegCard> discardPile = const [],
     this.roundNumber = 1,
     this.deckCopyCount = 2,
+    this.jokerCount = 0,
     this.openingState = const OpeningState(
       baseRequirement: 30,
       currentRequirement: 30,
@@ -293,6 +297,9 @@ final class CpuObservationFacts implements CpuObservation {
 
   @override
   final int deckCopyCount;
+
+  @override
+  final int jokerCount;
 
   @override
   final OpeningState openingState;
@@ -532,6 +539,9 @@ final class LiveCpuObservation implements CpuObservation {
 
   @override
   int get deckCopyCount => controller.setup.deckCount;
+
+  @override
+  int get jokerCount => controller.setup.jokerCount;
 
   @override
   OpeningState get openingState => controller.openingState;

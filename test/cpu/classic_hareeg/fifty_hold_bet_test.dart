@@ -7,14 +7,33 @@ import 'package:hareeg_table/domain/classic_hareeg/rules/opening_rules.dart';
 
 void main() {
   group('CpuTemperament.forSeat', () {
-    test('the same match seed gives every seat the same temperament', () {
-      for (final seed in [1, 7, 42, 123456, 0x7ffffffe]) {
-        for (final seat in PlayerSeat.values) {
-          expect(
-            CpuTemperament.forSeat(matchSeed: seed, seat: seat),
-            CpuTemperament.forSeat(matchSeed: seed, seat: seat),
-          );
-        }
+    test('a match seed always gives the same seat temperaments', () {
+      // Pinned, so a hash that varied between runs or platforms (a salted
+      // `hashCode`, say) would fail here instead of breaking replays.
+      const c = CpuTemperament.cautious;
+      const b = CpuTemperament.balanced;
+      const d = CpuTemperament.daring;
+      const expected = {
+        1: [b, b, c, c],
+        7: [b, d, b, b],
+        42: [c, d, c, b],
+        123456: [d, c, d, d],
+      };
+      expect(PlayerSeat.values, [
+        PlayerSeat.south,
+        PlayerSeat.east,
+        PlayerSeat.north,
+        PlayerSeat.west,
+      ]);
+      for (final MapEntry(key: seed, value: temperaments) in expected.entries) {
+        expect(
+          [
+            for (final seat in PlayerSeat.values)
+              CpuTemperament.forSeat(matchSeed: seed, seat: seat),
+          ],
+          temperaments,
+          reason: 'seed $seed',
+        );
       }
     });
 
@@ -58,9 +77,11 @@ void main() {
       int roundNumber = 2,
       List<HareegCard>? hand,
       Map<PlayerSeat, List<PlacedMeld>> tableMelds = const {},
+      List<HareegCard> discardPile = const [],
     }) {
       final ownHand = hand ?? [...run, junk];
       final observation = _observation(
+        discardPile: discardPile,
         ownHand: ownHand,
         temperament: temperament,
         opponentCards: opponentCards,
@@ -151,18 +172,170 @@ void main() {
     });
 
     test('never holds where no Fifty can be made', () {
-      // Two plain cards and nothing to lay first: one kept card can never
-      // make a Fifty, so there is no hold to weigh.
+      // Three fours and a king: only another four thrown by the seat before
+      // could complete a Fifty (a 4♦, or the twin of a four the seat throws
+      // itself), and every other four is already in the discard pile.
+      final hand = [
+        _card(CardRank.king, CardSuit.spades),
+        _card(CardRank.four, CardSuit.hearts),
+        _card(CardRank.four, CardSuit.clubs),
+        _card(CardRank.four, CardSuit.spades),
+      ];
+      final deadFours = [
+        _card(CardRank.four, CardSuit.diamonds),
+        _card(CardRank.four, CardSuit.diamonds, 1),
+        _card(CardRank.four, CardSuit.hearts, 1),
+        _card(CardRank.four, CardSuit.clubs, 1),
+        _card(CardRank.four, CardSuit.spades, 1),
+      ];
+      final keeps = FiftyHoldBet.optionsFor(
+        _observation(
+          ownHand: hand,
+          temperament: CpuTemperament.daring,
+          discardPile: deadFours,
+        ),
+        discardPreference: [for (final card in hand.reversed) card.id],
+      ).where((option) => !option.finishes);
+      expect(keeps, isNotEmpty);
+      for (final option in keeps) {
+        expect(
+          option.odds.fiftyOuts,
+          0,
+          reason: option.kept.map((card) => card.label).join(' '),
+        );
+      }
       final option = decide(
         temperament: CpuTemperament.daring,
-        hand: [
-          _card(CardRank.king, CardSuit.spades),
-          _card(CardRank.four, CardSuit.hearts),
-          _card(CardRank.four, CardSuit.clubs),
-          _card(CardRank.four, CardSuit.spades),
-        ],
+        hand: hand,
+        discardPile: deadFours,
       );
       expect(option.finishes, isTrue);
+    });
+
+    group('judges a hold against the table its plays leave', () {
+      // Review findings: options that lay cards this turn were judged against
+      // the table before the turn.
+      final westRun = PlacedMeld.fromCards([
+        _card(CardRank.six, CardSuit.clubs, 1),
+        _card(CardRank.seven, CardSuit.clubs, 1),
+        _card(CardRank.eight, CardSuit.clubs, 1),
+      ]);
+      final nineClubs = _card(CardRank.nine, CardSuit.clubs);
+      final tenClubs = _card(CardRank.ten, CardSuit.clubs);
+      final hearts = [
+        _card(CardRank.four, CardSuit.hearts),
+        _card(CardRank.five, CardSuit.hearts),
+        _card(CardRank.six, CardSuit.hearts),
+      ];
+
+      List<EndgameKeepOption> options(
+        List<HareegCard> hand, {
+        Map<PlayerSeat, List<PlacedMeld>>? tableMelds,
+        int stockCount = 30,
+      }) {
+        return FiftyHoldBet.optionsFor(
+          _observation(
+            ownHand: hand,
+            temperament: CpuTemperament.daring,
+            tableMelds:
+                tableMelds ??
+                {
+                  PlayerSeat.west: [westRun],
+                },
+            stockCount: stockCount,
+          ),
+          // The first card is the one the seat would most like to throw.
+          discardPreference: [for (final card in hand) card.id],
+        );
+      }
+
+      test('never throws a card its own play turned into a cover', () {
+        // Laying 9♣ on 6-7-8♣ makes the 10♣ a cover, which cannot be thrown.
+        final all = options([tenClubs, nineClubs, ...hearts]);
+        expect(
+          all.where(
+            (option) =>
+                !option.finishes &&
+                option.played.any((card) => card.id == nineClubs.id) &&
+                option.discard.id == tenClubs.id,
+          ),
+          isEmpty,
+        );
+      });
+
+      test('says which meld each planned cover goes on', () {
+        final laysNine = options([nineClubs, ...hearts, tenClubs]).where(
+          (option) =>
+              option.played.length == 1 &&
+              option.played.single.id == nineClubs.id,
+        );
+        expect(laysNine, isNotEmpty);
+        for (final option in laysNine) {
+          expect(option.covers, hasLength(1));
+          expect(option.covers.single.targetSeat, PlayerSeat.west);
+          expect(option.covers.single.meldIndex, 0);
+        }
+      });
+
+      test('never throws a card a table joker stands in for', () {
+        // The engine refuses that discard: the card must replace the joker.
+        final standIn = HareegCard.joker(
+          deckIndex: 0,
+          jokerIndex: 0,
+          representedIdentity: const CardIdentity(
+            rank: CardRank.king,
+            suit: CardSuit.spades,
+          ),
+        );
+        final kingSpades = _card(CardRank.king, CardSuit.spades);
+        final all = options(
+          [kingSpades, ...hearts, _card(CardRank.two, CardSuit.clubs)],
+          tableMelds: {
+            PlayerSeat.west: [
+              PlacedMeld.fromCards([
+                _card(CardRank.jack, CardSuit.spades, 1),
+                _card(CardRank.queen, CardSuit.spades, 1),
+                standIn,
+              ]),
+            ],
+          },
+        );
+        expect(
+          all.where(
+            (option) => !option.finishes && option.discard.id == kingSpades.id,
+          ),
+          isEmpty,
+        );
+      });
+
+      test('a joker still in the stock is a draw out, never a Fifty out', () {
+        final hand = [...hearts, _card(CardRank.two, CardSuit.clubs)];
+        EndgameKeepOption hold(int jokerCount) => FiftyHoldBet.optionsFor(
+          _observation(
+            ownHand: hand,
+            temperament: CpuTemperament.daring,
+            jokerCount: jokerCount,
+          ),
+          discardPreference: [for (final card in hand.reversed) card.id],
+        ).firstWhere((option) => option.kept.length == 3);
+        final without = hold(0).odds;
+        final withJokers = hold(3).odds;
+        expect(withJokers.normalOuts, without.normalOuts + 3);
+        expect(withJokers.fiftyOuts, without.fiftyOuts);
+      });
+
+      test('a Fifty can still come on the last discard before the stock '
+          'runs out', () {
+        // Three opponents and three cards left: each draws once, so South
+        // still throws, but the seat itself will not get to draw.
+        final hold = options(
+          [...hearts, _card(CardRank.two, CardSuit.clubs)],
+          tableMelds: const {},
+          stockCount: 3,
+        ).firstWhere((option) => option.kept.length == 3);
+        expect(hold.odds.fiftyChance, greaterThan(0));
+        expect(hold.odds.normalFinishChance, 0);
+      });
     });
 
     group('a drawn second cover breaks a three-card hold', () {
@@ -228,8 +401,12 @@ CpuObservationFacts _observation({
   int stockCount = 30,
   int roundNumber = 2,
   Map<PlayerSeat, List<PlacedMeld>> tableMelds = const {},
+  List<HareegCard> discardPile = const [],
+  int jokerCount = 0,
 }) {
   return CpuObservationFacts(
+    discardPile: discardPile,
+    jokerCount: jokerCount,
     seat: _seat,
     ownHand: ownHand,
     handCounts: {

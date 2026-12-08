@@ -1,9 +1,11 @@
 import '../../domain/classic_hareeg/game/classic_hareeg_fifty_claim_planner.dart';
 import '../../domain/classic_hareeg/game/classic_hareeg_finish_planner.dart';
 import '../../domain/classic_hareeg/game/classic_hareeg_round.dart';
+import '../../domain/classic_hareeg/models/player_seat.dart';
 import '../../domain/classic_hareeg/models/playing_card.dart';
 import '../../domain/classic_hareeg/rules/cover_rules.dart';
 import '../../domain/classic_hareeg/rules/finish_rules.dart';
+import '../../domain/classic_hareeg/rules/opening_rules.dart';
 import 'cpu_observation.dart';
 
 /// The odds behind keeping [cardsKept] cards in hand at the end of a turn.
@@ -74,6 +76,7 @@ class EndgameKeepOption {
     required this.discard,
     required this.odds,
     required this.expectedPoints,
+    this.covers = const [],
   });
 
   /// Cards still in hand after the turn. Empty when the turn finishes.
@@ -81,6 +84,11 @@ class EndgameKeepOption {
 
   /// Cards laid on the table this turn, as melds or covers.
   final List<HareegCard> played;
+
+  /// Where [played]'s covers go, in play order. A card can fit more than one
+  /// meld, and only the planned one may leave the next card a place (9♣ then
+  /// 10♣ both onto 6-7-8♣), so a move toward this option follows them.
+  final List<ClassicHareegFinishPlanCover> covers;
 
   /// The card that ends the turn (the final discard when [finishes]).
   final HareegCard discard;
@@ -238,7 +246,8 @@ abstract final class FiftyHoldBet {
       }
       if (rest.length == 1) {
         final discard = rest.single;
-        if (context.canEndTurn(const [], played, discard)) {
+        final after = context.layoutAfter(const [], played, discard);
+        if (after != null) {
           finishes.add(
             EndgameKeepOption(
               kept: const [],
@@ -246,6 +255,7 @@ abstract final class FiftyHoldBet {
               discard: discard,
               odds: const FiftyHoldOdds.finish(),
               expectedPoints: context.finishPoints,
+              covers: after.covers,
             ),
           );
         }
@@ -265,10 +275,11 @@ abstract final class FiftyHoldBet {
           for (final card in rest)
             if (card.id != discard.id) card,
         ];
-        if (!context.canEndTurn(kept, played, discard)) {
+        final after = context.layoutAfter(kept, played, discard);
+        if (after == null) {
           continue;
         }
-        final odds = context.oddsFor(kept);
+        final odds = context.oddsFor(kept, after.layout);
         holds.add(
           EndgameKeepOption(
             kept: List.unmodifiable(kept),
@@ -276,6 +287,7 @@ abstract final class FiftyHoldBet {
             discard: discard,
             odds: odds,
             expectedPoints: context.expectedPoints(odds),
+            covers: after.covers,
           ),
         );
         break;
@@ -320,29 +332,96 @@ abstract final class FiftyHoldBet {
   }
 }
 
+/// The table as a hold option leaves it: the melds and covers it lays this
+/// turn are on it, so they change what counts as a cover and where a later
+/// card can go.
+class _TableLayout {
+  _TableLayout(this.tableMelds)
+    : coverTargets = ClassicHareegFinishCoverTarget.allFrom(tableMelds),
+      meldCards = [
+        for (final melds in tableMelds.values)
+          for (final meld in melds) meld.cards,
+      ];
+
+  /// [base] after laying [parts] from [seat]'s hand: covers extend their
+  /// table melds (cards appended in play order, as the engine places them)
+  /// and fresh melds join the seat's lane.
+  factory _TableLayout.after(
+    Map<PlayerSeat, List<PlacedMeld>> base,
+    PlayerSeat seat,
+    ClassicHareegFinishPlanParts parts,
+  ) {
+    final melds = {
+      for (final entry in base.entries) entry.key: [...entry.value],
+    };
+    for (final cover in parts.covers) {
+      final lane = melds[cover.targetSeat];
+      if (lane == null || cover.meldIndex >= lane.length) continue;
+      lane[cover.meldIndex] = PlacedMeld.fromCards([
+        ...lane[cover.meldIndex].cards,
+        ...cover.cards,
+      ]);
+    }
+    melds.putIfAbsent(seat, () => []).addAll(parts.melds);
+    return _TableLayout(melds);
+  }
+
+  final Map<PlayerSeat, List<PlacedMeld>> tableMelds;
+  final List<ClassicHareegFinishCoverTarget> coverTargets;
+  final List<List<HareegCard>> meldCards;
+
+  /// Identifies the layout for memoising odds over it.
+  late final String key = [
+    for (final meld in meldCards) FiftyHoldBet._keyOf(meld),
+  ].join('/');
+
+  /// Whether [card] may leave a hand as a plain (non-final) discard here: the
+  /// engine refuses a joker, a cover, and a card a table joker stands in for.
+  bool allowsPlainDiscard(HareegCard card) {
+    if (card.isJoker ||
+        ClassicHareegCoverRules.isAnyCover(
+          tableMelds: meldCards,
+          candidate: card,
+        )) {
+      return false;
+    }
+    final identity = card.identity;
+    return !meldCards.any(
+      (meld) => meld.any(
+        (tableCard) =>
+            tableCard.isJoker && tableCard.representedIdentity == identity,
+      ),
+    );
+  }
+}
+
 class _BetContext {
   _BetContext(this.observation, {required this.riskScale})
-    : coverTargets = ClassicHareegFinishCoverTarget.allFrom(
-        observation.tableMelds,
-      ),
-      tableMeldCards = [
-        for (final melds in observation.tableMelds.values)
-          for (final meld in melds) meld.cards,
-      ] {
+    : table = _TableLayout(observation.tableMelds) {
     _countUnseen();
   }
 
   final CpuObservation observation;
   final double riskScale;
-  final List<ClassicHareegFinishCoverTarget> coverTargets;
-  final List<List<HareegCard>> tableMeldCards;
+
+  /// The table as it stands before the turn.
+  final _TableLayout table;
   final Map<CardIdentity, int> _unseen = {};
   int _unseenTotal = 0;
+
+  /// Jokers not in hand, on the table or in the discard pile: still in the
+  /// stock or another hand, so the seat can draw one.
+  int _unseenJokers = 0;
   final Map<String, FiftyHoldOdds> _oddsMemo = {};
 
   void _countUnseen() {
     final seen = <CardIdentity, int>{};
+    var seenJokers = 0;
     void see(HareegCard card) {
+      if (card.isJoker) {
+        seenJokers += 1;
+        return;
+      }
       final identity = card.identity;
       if (identity != null) {
         seen[identity] = (seen[identity] ?? 0) + 1;
@@ -351,7 +430,7 @@ class _BetContext {
 
     observation.ownHand.forEach(see);
     observation.discardPile.forEach(see);
-    for (final meld in tableMeldCards) {
+    for (final meld in table.meldCards) {
       meld.forEach(see);
     }
     for (final suit in CardSuit.values) {
@@ -364,24 +443,33 @@ class _BetContext {
         }
       }
     }
+    final jokersLeft = observation.jokerCount - seenJokers;
+    _unseenJokers = jokersLeft > 0 ? jokersLeft : 0;
   }
 
-  /// Whether the turn can lay [played], keep [kept] and end on [discard].
-  bool canEndTurn(
+  /// The table after a turn that lays [played], keeps [kept] and ends on
+  /// [discard], or null when no such turn is legal.
+  ({_TableLayout layout, List<ClassicHareegFinishPlanCover> covers})?
+  layoutAfter(
     List<HareegCard> kept,
     List<HareegCard> played,
     HareegCard discard,
   ) {
+    final parts = played.isEmpty
+        ? (
+            melds: const <PlacedMeld>[],
+            covers: const <ClassicHareegFinishPlanCover>[],
+          )
+        : ClassicHareegFinishPlanner([
+            ...played,
+            discard,
+          ], coverTargets: table.coverTargets).planWithout(discard);
+    if (parts == null) {
+      return null;
+    }
     if (kept.isEmpty) {
       // Going out: every other card laid, the final discard may be anything.
-      final parts = ClassicHareegFinishPlanner([
-        ...played,
-        discard,
-      ], coverTargets: coverTargets).planWithout(discard);
-      if (parts == null) {
-        return false;
-      }
-      return ClassicHareegFinishRules.validateFinish(
+      final valid = ClassicHareegFinishRules.validateFinish(
         playedMelds: ClassicHareegFinishPlan(
           melds: parts.melds,
           covers: parts.covers,
@@ -391,39 +479,33 @@ class _BetContext {
         playerOpened: true,
         source: FinishCardSource.stock,
       ).isValid;
+      return valid ? (layout: table, covers: parts.covers) : null;
     }
-    // A plain discard is never a joker or a cover.
-    if (discard.isJoker ||
-        ClassicHareegCoverRules.isAnyCover(
-          tableMelds: tableMeldCards,
-          candidate: discard,
-        )) {
-      return false;
-    }
-    if (played.isEmpty) {
-      return true;
-    }
-    return ClassicHareegFinishPlanner([
-          ...played,
-          discard,
-        ], coverTargets: coverTargets).planWithout(discard) !=
-        null;
+    // The throw is judged against the table the plays leave: laying 9♣ on
+    // 6-7-8♣ turns a held 10♣ into a cover that can no longer be thrown.
+    final after = played.isEmpty
+        ? table
+        : _TableLayout.after(observation.tableMelds, observation.seat, parts);
+    return after.allowsPlainDiscard(discard)
+        ? (layout: after, covers: parts.covers)
+        : null;
   }
 
-  FiftyHoldOdds oddsFor(List<HareegCard> kept) {
+  /// Odds of keeping [kept] with the table as [layout] leaves it.
+  FiftyHoldOdds oddsFor(List<HareegCard> kept, _TableLayout layout) {
     if (kept.isEmpty) {
       return const FiftyHoldOdds.finish();
     }
-    final key = FiftyHoldBet._keyOf(kept);
-    return _oddsMemo[key] ??= _computeOdds(kept);
+    final key = '${FiftyHoldBet._keyOf(kept)}#${layout.key}';
+    return _oddsMemo[key] ??= _computeOdds(kept, layout);
   }
 
-  FiftyHoldOdds _computeOdds(List<HareegCard> kept) {
+  FiftyHoldOdds _computeOdds(List<HareegCard> kept, _TableLayout layout) {
     final chainStarter = kept.any(
       (card) =>
           card.isJoker ||
           ClassicHareegCoverRules.isAnyCover(
-            tableMelds: tableMeldCards,
+            tableMelds: layout.meldCards,
             candidate: card,
           ),
     );
@@ -438,12 +520,25 @@ class _BetContext {
         suit: entry.key.suit,
         deckIndex: FiftyHoldBet._probeDeckIndex,
       );
-      if (fiftyPossible && _makesFifty(kept, probe)) {
+      if (fiftyPossible && _makesFifty(kept, probe, layout)) {
         fiftyOuts += entry.value;
       }
-      if (_makesNormalFinish(kept, probe)) {
+      if (_makesNormalFinish(kept, probe, layout)) {
         normalOuts += entry.value;
       }
+    }
+    // A drawn joker is an out too when it completes the hand. It is never a
+    // Fifty out: the seat before cannot throw a joker as a plain discard.
+    if (_unseenJokers > 0 &&
+        _makesNormalFinish(
+          kept,
+          const HareegCard.joker(
+            deckIndex: FiftyHoldBet._probeDeckIndex,
+            jokerIndex: 0,
+          ),
+          layout,
+        )) {
+      normalOuts += _unseenJokers;
     }
 
     // One rotation: the bet is weighed again every turn, so it only ever
@@ -462,14 +557,20 @@ class _BetContext {
           );
     }
     final caught = 1 - survives;
-    // Each other seat draws before the seat's next turn; with fewer cards
-    // than that left, the stock runs dry first and the round is drawn, so
-    // there is nothing to wait for.
-    final stockLasts = observation.stockCount > opponents.length;
-    final fiftyOnDiscard = !stockLasts || unseen == 0
+    // Each other seat draws before the seat's next turn. The seat before
+    // throws after its own draw, so its discard comes while the stock lasts
+    // that long; the seat's own draw needs one card more. The discard is
+    // never a joker, so its odds run over the unseen standard cards; a draw
+    // can also be one of the unseen jokers.
+    final discardComes = observation.stockCount >= opponents.length;
+    final drawComes = observation.stockCount > opponents.length;
+    final drawPool = unseen + _unseenJokers;
+    final fiftyOnDiscard = !discardComes || unseen == 0
         ? 0.0
         : fiftyOuts / unseen;
-    final normalOnDraw = !stockLasts || unseen == 0 ? 0.0 : normalOuts / unseen;
+    final normalOnDraw = !drawComes || drawPool == 0
+        ? 0.0
+        : normalOuts / drawPool;
     final fifty = survives * fiftyOnDiscard;
     final normal = survives * (1 - fiftyOnDiscard) * normalOnDraw;
 
@@ -487,29 +588,34 @@ class _BetContext {
     );
   }
 
-  bool _makesFifty(List<HareegCard> kept, HareegCard thrown) {
-    // A card that covers a table meld cannot be discarded, so the seat
-    // before never throws it.
-    if (ClassicHareegCoverRules.isAnyCover(
-      tableMelds: tableMeldCards,
-      candidate: thrown,
-    )) {
+  bool _makesFifty(
+    List<HareegCard> kept,
+    HareegCard thrown,
+    _TableLayout layout,
+  ) {
+    // The seat before only throws what the engine lets it throw plainly: no
+    // cover, no card a table joker stands in for.
+    if (!layout.allowsPlainDiscard(thrown)) {
       return false;
     }
     return ClassicHareegFiftyClaimPlanner.finishPlanForClaim(
           hand: kept,
           discarded: thrown,
           playerOpened: true,
-          coverTargets: coverTargets,
+          coverTargets: layout.coverTargets,
         ) !=
         null;
   }
 
-  bool _makesNormalFinish(List<HareegCard> kept, HareegCard drawn) {
+  bool _makesNormalFinish(
+    List<HareegCard> kept,
+    HareegCard drawn,
+    _TableLayout layout,
+  ) {
     final cards = [...kept, drawn];
     final planner = ClassicHareegFinishPlanner(
       cards,
-      coverTargets: coverTargets,
+      coverTargets: layout.coverTargets,
     );
     for (final finalDiscard in cards) {
       if (planner.planWithout(finalDiscard) != null) {
