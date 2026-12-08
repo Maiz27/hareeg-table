@@ -33,7 +33,11 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze
+        # Flutter 3.47+ deprecates package:flutter/material.dart in favour of
+        # the material_ui and cupertino_ui packages. Until that migration lands,
+        # its deprecation infos are reported here without failing the build;
+        # warnings and errors still fail it.
+        run: flutter analyze --no-fatal-infos
 
       - name: Test
         # `flutter test` defaults concurrency to numberOfProcessors ~/ 2 (so 2 on
