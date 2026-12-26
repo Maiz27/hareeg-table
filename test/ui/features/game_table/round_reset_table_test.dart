@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hareeg_table/data/persistence/preferences_repository.dart';
 import 'package:hareeg_table/domain/classic_hareeg/game/classic_hareeg_match_snapshot.dart';
+import 'package:hareeg_table/domain/classic_hareeg/history/match_checkpoint.dart';
 import 'package:hareeg_table/domain/classic_hareeg/models/classic_hareeg_setup.dart';
 import 'package:hareeg_table/domain/classic_hareeg/models/player_seat.dart';
 import 'package:hareeg_table/domain/classic_hareeg/models/playing_card.dart';
@@ -98,8 +99,9 @@ Future<MemoryMatchRepository> _pump(
   Size size = const Size(800, 400),
   AppStrings strings = AppStrings.english,
   double textScale = 1,
+  MemoryMatchRepository? repository,
 }) async {
-  final matches = MemoryMatchRepository();
+  final matches = repository ?? MemoryMatchRepository();
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -131,6 +133,17 @@ Future<MemoryMatchRepository> _pump(
   );
   await tester.pump(const Duration(milliseconds: 100));
   return matches;
+}
+
+/// Takes [delay] over every save.
+class _SlowMatchRepository extends MemoryMatchRepository {
+  static const delay = Duration(milliseconds: 500);
+
+  @override
+  Future<void> saveActiveMatch(MatchCheckpoint checkpoint) async {
+    await Future<void>.delayed(delay);
+    await super.saveActiveMatch(checkpoint);
+  }
 }
 
 /// Unmounts the table and lets its remaining delays run out.
@@ -307,6 +320,32 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(matches.saved!.isBeforeFirstPlay, isTrue);
     expect(matches.saved!.roundResetRefusedSeats, isEmpty);
+  });
+
+  testWidgets('leaving while the result is being saved keeps the vote', (
+    tester,
+  ) async {
+    final matches = await _pump(
+      tester,
+      _deal(south: _duplicates, east: _strong, north: _strong, west: _strong),
+      repository: _SlowMatchRepository(),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(_yes);
+    // Stop as soon as the result shows, with its save still running.
+    for (var i = 0; i < 100; i++) {
+      if (find
+          .text(AppStrings.english.roundResetRefused)
+          .evaluate()
+          .isNotEmpty) {
+        break;
+      }
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(matches.saved!.roundResetRefusedSeats, isEmpty);
+    await _close(tester);
+    expect(tester.takeException(), isNull);
+    expect(matches.saved!.roundResetRefusedSeats, [PlayerSeat.south]);
   });
 
   for (final passes in [true, false]) {

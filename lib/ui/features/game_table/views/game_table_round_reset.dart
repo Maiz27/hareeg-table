@@ -100,6 +100,7 @@ extension _RoundResetFlow on _GameTableScreenState {
     );
     // Saved before the result is read, so leaving now cannot undo the vote.
     await _persistAndMaybeFinish();
+    if (!mounted) return true;
     await Future<void>.delayed(_pacedDelay(_outcomeDwell));
     if (!mounted) return true;
 
