@@ -3,8 +3,9 @@ part of 'game_table_screen.dart';
 // The round reset vote, held after the deal and before anyone plays.
 
 extension _RoundResetFlow on _GameTableScreenState {
-  static const _voteBeat = Duration(milliseconds: 900);
-  static const _outcomeDwell = Duration(milliseconds: 1600);
+  /// Long enough to read one spoken line before the next vote.
+  static final _voteBeat = LoungeTokens.motionEmphasis * 3;
+  static final _outcomeDwell = LoungeTokens.motionEmphasis * 6;
 
   /// Offers the player a reset, then lets each CPU that wants one ask.
   ///
