@@ -66,8 +66,8 @@ final class TableModeCapabilities {
 
   /// Whether players can ask for a new deal before anyone plays.
   ///
-  /// Live matches only. A sandbox explores one recorded deal, and a lesson's
-  /// board is fixed.
+  /// Live matches only. A sandbox explores one recorded deal. In practice only
+  /// the round reset lesson asks, from its script.
   final bool offersRoundResets;
 }
 

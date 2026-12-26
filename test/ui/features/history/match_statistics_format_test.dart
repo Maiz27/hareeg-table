@@ -10,15 +10,18 @@ void main() {
       expect(text, isNot(contains('33.33333')));
     });
 
-    test('whole values still carry their decimal', () {
-      expect(MatchStatisticsFormat.percent(1.0), '100.0%');
-      expect(MatchStatisticsFormat.percent(0.0), '0.0%');
-      expect(MatchStatisticsFormat.percent(0.5), '50.0%');
+    test('whole values drop their decimal', () {
+      expect(MatchStatisticsFormat.percent(1.0), '100%');
+      expect(MatchStatisticsFormat.percent(0.0), '0%');
+      expect(MatchStatisticsFormat.percent(0.5), '50%');
     });
 
     test('null renders unavailable rather than zero', () {
       // A rate with no denominator is not a rate of zero.
-      expect(MatchStatisticsFormat.percent(null), MatchStatisticsFormat.unavailable);
+      expect(
+        MatchStatisticsFormat.percent(null),
+        MatchStatisticsFormat.unavailable,
+      );
       expect(MatchStatisticsFormat.percent(null), isNot(contains('0')));
     });
   });

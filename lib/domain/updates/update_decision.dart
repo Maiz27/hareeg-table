@@ -1,10 +1,13 @@
 import 'app_release.dart';
 import 'app_version.dart';
 
-/// How often the automatic check may reach the network.
-const updateCheckInterval = Duration(hours: 24);
+/// Shortest gap between automatic checks after the launch one.
+///
+/// Launching always checks. This only keeps quick app switches, and trips
+/// between the menu and other screens, from asking again each time.
+const updateCheckInterval = Duration(minutes: 15);
 
-/// Whether an automatic check is due at [now], given the last successful
+/// Whether a repeat automatic check is due at [now], given the last successful
 /// check at [lastCheckedAt].
 ///
 /// Due when there has never been a check, when [interval] has passed, or when

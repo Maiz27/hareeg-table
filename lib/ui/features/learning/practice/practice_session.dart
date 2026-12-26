@@ -1,4 +1,5 @@
 import '../../../../domain/classic_hareeg/game/classic_hareeg_game_controller.dart';
+import '../../../../domain/classic_hareeg/game/classic_hareeg_match_snapshot.dart';
 import '../../../../domain/classic_hareeg/models/player_seat.dart';
 import 'practice_lesson_script.dart';
 
@@ -71,6 +72,7 @@ class PracticeSession {
     _controller = ClassicHareegGameController.fromSnapshot(
       snapshot,
       now: _lessonNow,
+      roundResetsEnabled: script.steps.any((step) => step.asksForRoundReset),
     );
   }
 
@@ -275,6 +277,10 @@ class PracticeSession {
       return const PracticeSubmitResult._(PracticeSubmitStatus.accepted, '');
     }
 
+    return _completeStep();
+  }
+
+  PracticeSubmitResult _completeStep() {
     _stepIndex += 1;
     // A step whose outcome already stands is not re-taught: replaying the
     // queens after a deep retract must not ask for the still-placed run
@@ -292,6 +298,18 @@ class PracticeSession {
           : PracticeSubmitStatus.stepCompleted,
       '',
     );
+  }
+
+  /// Continues on the board a passed round reset dealt, and completes the step
+  /// that asked for it.
+  PracticeSubmitResult completeRoundReset(ClassicHareegMatchSnapshot redeal) {
+    assert(currentStep?.asksForRoundReset ?? false);
+    _controller = ClassicHareegGameController.fromSnapshot(
+      redeal,
+      now: _lessonNow,
+    );
+    _allowedActionsCache = null;
+    return _completeStep();
   }
 
   /// Applies a take-back through the real engine without touching step

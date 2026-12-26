@@ -120,7 +120,7 @@ abstract final class PracticeBoard {
     }
 
     // CPU hands deal the real hand size so the table reads like a live
-    // match; seeded cards for scripted intro turns come first, dummies pad
+    // match, plus the extra card for a CPU seat already past its draw; seeded cards for scripted intro turns come first, dummies pad
     // the rest, and everything left over becomes stock.
     final cpuHandSize = rules.cardsPerPlayer;
     final hands = <PlayerSeat, List<HareegCard>>{
@@ -133,11 +133,14 @@ abstract final class PracticeBoard {
       PlayerSeat.west,
     ]) {
       final seeds = cpuSeedCards[seat] ?? const <HareegCard>[];
-      final padCount = cpuHandSize - seeds.length;
+      final handSize = seat == currentSeat && turnPhase == TurnPhase.action
+          ? cpuHandSize + 1
+          : cpuHandSize;
+      final padCount = handSize - seeds.length;
       if (padCount < 0) {
         throw ArgumentError(
           'Practice board seeds ${seeds.length} cards for ${seat.name}, '
-          'past the $cpuHandSize-card hand.',
+          'past the $handSize-card hand.',
         );
       }
       hands[seat] = List.unmodifiable([

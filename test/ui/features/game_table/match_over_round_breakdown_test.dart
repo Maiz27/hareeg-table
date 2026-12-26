@@ -126,6 +126,17 @@ void main() {
     expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
     expect(find.text('-1'), findsOneWidget);
     expect(find.textContaining('were not recorded'), findsNothing);
+
+    // Every place shows without scrolling on a landscape phone, and a total
+    // reads as a total, not as a change.
+    final menu = tester.getRect(
+      find.byKey(const ValueKey('match-over-overlay-menu')),
+    );
+    final last = tester.getRect(
+      find.byKey(const ValueKey('match-over-standing-north')),
+    );
+    expect(last.bottom, lessThanOrEqualTo(menu.top));
+    expect(find.text('+40'), findsNothing);
   });
 
   testWidgets('a resumed older save says its first rounds were not recorded', (

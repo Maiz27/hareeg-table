@@ -54,6 +54,8 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
   /// opens one dialog.
   String? _promptedTag;
 
+  AppLifecycleListener? _lifecycle;
+
   @override
   void initState() {
     super.initState();
@@ -67,8 +69,11 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
         // A release found before this screen existed (a rematch rebuilt the
         // menu) is still waiting on the controller.
         _onUpdatesChanged();
-        updates.runStartupCheck();
+        updates.runAutomaticCheck();
       });
+      // Phones keep the app alive in the background, so coming back to it is
+      // the usual way of opening it.
+      _lifecycle = AppLifecycleListener(onResume: _checkForUpdates);
     }
   }
 
@@ -84,6 +89,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
   @override
   void dispose() {
     appRouteObserver.unsubscribe(this);
+    _lifecycle?.dispose();
     widget.updates?.removeListener(_onUpdatesChanged);
     super.dispose();
   }
@@ -91,7 +97,17 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
   /// The menu is revealed again: a release that arrived while another screen
   /// covered it was left unprompted, so offer it now.
   @override
-  void didPopNext() => _onUpdatesChanged();
+  void didPopNext() {
+    _onUpdatesChanged();
+    _checkForUpdates();
+  }
+
+  /// Checks again while the menu is up. A match or any other screen on top is
+  /// left alone; [didPopNext] checks once the player is back here.
+  void _checkForUpdates() {
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    unawaited(widget.updates?.runAutomaticCheck());
+  }
 
   void _onUpdatesChanged() {
     final updates = widget.updates;

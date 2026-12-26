@@ -402,24 +402,37 @@ class PhysicalTablePlayfield extends StatelessWidget {
           handRightInset,
           compact ? 70.0 : 96.0,
         );
-        final meldSuggestionBottom = southMeldBottom + (compact ? 12.0 : 18.0);
         final fiftyDiameter = compact ? 42.0 : 54.0;
         final visibleDiscardLeft =
             discardLeft + (discardHitWidth - pileWidth) / 2;
         final visibleDiscardTop =
             discardTop + (discardHitHeight - pileHeight) / 2;
         // The Fifty claim is its own deliberate control, so the cue ring sits
-        // clear ABOVE the discard card rather than overlapping it — tapping the
-        // card is always a plain pickup, tapping the ring is the conscious
-        // claim. Centred over the pile and clamped on-screen.
-        final fiftyCueLeft =
-            (visibleDiscardLeft + (pileWidth - fiftyDiameter) / 2)
-                .clamp(0.0, tableWidth - fiftyDiameter)
-                .toDouble();
+        // clear BESIDE the discard card rather than overlapping it — tapping
+        // the card is always a plain pickup, tapping the ring is the conscious
+        // claim. The stock is on the pile's left and north's melds are above
+        // it, so the right side is the free one. Clamped on-screen.
+        final rightOfDiscard =
+            visibleDiscardLeft + pileWidth + (compact ? 6.0 : 8.0);
+        final fiftyCueLeft = rightOfDiscard
+            .clamp(0.0, tableWidth - fiftyDiameter)
+            .toDouble();
         final fiftyCueTop =
-            (visibleDiscardTop - fiftyDiameter - (compact ? 6.0 : 8.0))
+            (visibleDiscardTop + (pileHeight - fiftyDiameter) / 2)
                 .clamp(0.0, tableHeight - fiftyDiameter)
                 .toDouble();
+        // The suggestion rack normally floats just above the hand. Once the
+        // player has melds there, it moves above them and right of the
+        // discard, where it covers neither; it may reach over the east lane,
+        // but stops short of the column its first melds use.
+        final hasSouthMelds = tableMelds[PlayerSeat.south]?.isNotEmpty ?? false;
+        final meldSuggestionBottom = hasSouthMelds
+            ? southMeldBottom + meldCardSize.height + (compact ? 10.0 : 14.0)
+            : southMeldBottom + (compact ? 12.0 : 18.0);
+        final meldSuggestionLeft = hasSouthMelds ? rightOfDiscard : 0.0;
+        final meldSuggestionRight = hasSouthMelds
+            ? edgeInset + sideRailWidth + sideMeldGap + sideMeldColumnWidth
+            : 0.0;
         final activeFiftySeconds = isHumanTurn ? fiftySecondsRemaining : null;
 
         // Seat plates (design contract 7.2). North sits beside its rail;
@@ -664,14 +677,15 @@ class PhysicalTablePlayfield extends StatelessWidget {
                   onClaim: onClaimFifty,
                 ),
               ),
-            // Meld picker rack stays close to the south meld lane; it is a
-            // transient popover and can overlap the lane briefly.
             if (showMeldSuggestions && meldSuggestions.isNotEmpty)
               Positioned(
-                left: 0,
-                right: 0,
+                left: meldSuggestionLeft,
+                right: meldSuggestionRight,
                 bottom: meldSuggestionBottom,
-                child: Center(
+                child: Align(
+                  alignment: hasSouthMelds
+                      ? Alignment.bottomLeft
+                      : Alignment.bottomCenter,
                   child: MeldSuggestionRack(
                     theme: theme,
                     suggestions: meldSuggestions,

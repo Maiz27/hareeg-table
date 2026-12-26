@@ -184,9 +184,22 @@ void main() {
       }
     });
 
+    test('counts agree with their noun in both languages', () {
+      const en = AppStrings.english;
+      const ar = AppStrings.arabic;
+      expect(en.historyRoundsValue(1), '1 round');
+      expect(en.historyRoundsValue(7), '7 rounds');
+      expect(en.statsLowDataNote(1), contains('just 1 match so far'));
+      expect(en.statsLowDataNote(3), contains('just 3 matches so far'));
+      expect(ar.historyRoundsValue(1), 'جولة واحدة');
+      expect(ar.historyRoundsValue(2), 'جولتان');
+      expect(ar.historyRoundsValue(7), '7 جولات');
+      expect(ar.historyRoundsValue(11), '11 جولة');
+    });
+
     test('parameterized history copy is localized in both languages', () {
       expect(AppStrings.english.statsLowDataNote(2), contains('2'));
-      expect(AppStrings.arabic.statsLowDataNote(2), contains('2'));
+      expect(AppStrings.arabic.statsLowDataNote(2), contains('مباراتين'));
       expect(
         AppStrings.arabic.statsLowDataNote(2),
         isNot(AppStrings.english.statsLowDataNote(2)),

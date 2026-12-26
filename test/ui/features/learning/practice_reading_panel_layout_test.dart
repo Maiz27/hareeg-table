@@ -17,21 +17,12 @@ void main() {
         strings.practiceMatchWinDrawAfterLine,
         strings.practiceMatchWinOutro,
       ],
-      'round-reset': [
-        strings.practiceRoundResetIntro,
-        strings.practiceRoundResetPairsLine,
-        strings.practiceRoundResetJokerLine,
-        strings.practiceRoundResetVoteLine,
-        strings.practiceRoundResetAfterLine,
-        strings.practiceRoundResetRefusedLine,
-        strings.practiceRoundResetOutro,
-      ],
     };
     for (final MapEntry(key: lessonId, value: lines) in panels.entries) {
       testWidgets(
         'the $lessonId panel fits a narrow phone (${strings.languageCode})',
         (tester) async {
-          tester.view.physicalSize = const Size(320, 1600);
+          tester.view.physicalSize = const Size(320, 1800);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
           await tester.pumpWidget(

@@ -179,7 +179,9 @@ class _ShowcaseCardFanState extends State<ShowcaseCardFan>
     final midpoint = (_showcase.length - 1) / 2;
 
     return Semantics(
-      label: strings.cardThemePreview(theme.label),
+      label: strings.cardThemePreview(
+        strings.cardThemeLabel(theme.id, theme.label),
+      ),
       excludeSemantics: true,
       child: SizedBox(
         width: widget.width,

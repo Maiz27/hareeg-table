@@ -1,6 +1,7 @@
 import '../../../../l10n/app_strings.dart';
 import '../practice/core_turn_practice_pack.dart';
 import '../practice/finish_fifty_practice_pack.dart';
+import '../practice/fundamentals_practice_pack.dart';
 import '../practice/table_mechanics_practice_pack.dart';
 import '../practice/table_strictness_practice_pack.dart';
 import 'practice_lesson_delivery.dart';
@@ -8,8 +9,8 @@ import 'practice_lesson_delivery.dart';
 /// Guided practice packs, in teaching order.
 enum PracticePackId {
   /// What a brand-new player needs before the Core turn: card values, meld
-  /// shapes, the ace, how a match is won, and round resets. Reading panels, no
-  /// board.
+  /// shapes, the ace, how a match is won, and round resets. Reading panels,
+  /// except round resets, which are asked for at the table.
   fundamentals,
 
   /// Core turn basics every new player needs before normal matches feel fair.
@@ -76,7 +77,8 @@ abstract final class PracticeCatalog {
   static final List<PracticeLesson> lessons = List.unmodifiable([
     // Fundamentals: conceptual reference panels that teach the vocabulary a
     // brand-new player needs before the Core turn. No board, no turn — each
-    // is delivered as a reading panel.
+    // is delivered as a reading panel, except the round reset, which the
+    // player asks for at the table.
     PracticeLesson(
       id: 'card-values',
       pack: PracticePackId.fundamentals,
@@ -110,7 +112,9 @@ abstract final class PracticeCatalog {
       pack: PracticePackId.fundamentals,
       title: (s) => s.practiceRoundResetTitle,
       summary: (s) => s.practiceRoundResetSummary,
-      delivery: PracticeLessonDelivery.readingPanel(),
+      delivery: PracticeLessonDelivery.scriptedTable(
+        FundamentalsPracticePack.roundReset,
+      ),
     ),
     // Core turn basics, in strict teaching order: the loop, then a first
     // opening that needs nothing but your own hand, then openings that lean

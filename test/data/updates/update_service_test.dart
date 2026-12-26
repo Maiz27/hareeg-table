@@ -37,9 +37,12 @@ void main() {
     now = DateTime.utc(2026, 10, 22, 8);
   });
 
-  group('startupCheck cadence', () {
+  group('automaticCheck cadence', () {
     test('first launch checks, offers, and caches the listing', () async {
-      final offered = await service().startupCheck(autoCheckEnabled: true);
+      final offered = await service().automaticCheck(
+        launch: false,
+        autoCheckEnabled: true,
+      );
 
       expect(offered?.newest.tag, 'v1.0.0-alpha.13');
       expect(channel.fetchCount, 1);
@@ -49,25 +52,45 @@ void main() {
     });
 
     test(
-      'within 24 hours answers from the cache without the network',
+      'within 15 minutes answers from the cache without the network',
       () async {
-        await service().startupCheck(autoCheckEnabled: true);
-        now = now.add(const Duration(hours: 23));
+        await service().automaticCheck(launch: false, autoCheckEnabled: true);
+        now = now.add(const Duration(minutes: 14));
         channel.releases = [fakeRelease('v1.0.0-alpha.14')];
 
-        final offered = await service().startupCheck(autoCheckEnabled: true);
+        final offered = await service().automaticCheck(
+          launch: false,
+          autoCheckEnabled: true,
+        );
 
         expect(channel.fetchCount, 1);
         expect(offered?.newest.tag, 'v1.0.0-alpha.13');
       },
     );
 
-    test('after 24 hours checks again', () async {
-      await service().startupCheck(autoCheckEnabled: true);
-      now = now.add(const Duration(hours: 24, minutes: 1));
+    test('after 15 minutes checks again', () async {
+      await service().automaticCheck(launch: false, autoCheckEnabled: true);
+      now = now.add(const Duration(minutes: 16));
       channel.releases = [fakeRelease('v1.0.0-alpha.14')];
 
-      final offered = await service().startupCheck(autoCheckEnabled: true);
+      final offered = await service().automaticCheck(
+        launch: false,
+        autoCheckEnabled: true,
+      );
+
+      expect(channel.fetchCount, 2);
+      expect(offered?.newest.tag, 'v1.0.0-alpha.14');
+    });
+
+    test('a launch checks however recent the last check was', () async {
+      await service().automaticCheck(launch: true, autoCheckEnabled: true);
+      now = now.add(const Duration(minutes: 1));
+      channel.releases = [fakeRelease('v1.0.0-alpha.14')];
+
+      final offered = await service().automaticCheck(
+        launch: true,
+        autoCheckEnabled: true,
+      );
 
       expect(channel.fetchCount, 2);
       expect(offered?.newest.tag, 'v1.0.0-alpha.14');
@@ -83,7 +106,7 @@ void main() {
 
       final offered = await service(
         installed: '1.0.0-alpha.11',
-      ).startupCheck(autoCheckEnabled: true);
+      ).automaticCheck(launch: false, autoCheckEnabled: true);
 
       expect(offered?.newest.tag, 'v1.0.0-alpha.14');
       expect(offered?.releases.map((r) => r.tag), [
@@ -121,7 +144,7 @@ void main() {
           overrideChannel: githubAnswering(
             GitHubReleasesUpdateChannel.pageSize,
           ),
-        ).startupCheck(autoCheckEnabled: true);
+        ).automaticCheck(launch: false, autoCheckEnabled: true);
 
         expect(offered?.releases, hasLength(20));
         expect(offered?.hasOlderUnlisted, isTrue);
@@ -133,7 +156,7 @@ void main() {
         final offered = await service(
           installed: '1.0.0-alpha.5',
           overrideChannel: githubAnswering(3),
-        ).startupCheck(autoCheckEnabled: true);
+        ).automaticCheck(launch: false, autoCheckEnabled: true);
 
         expect(offered?.releases, hasLength(3));
         expect(offered?.hasOlderUnlisted, isFalse);
@@ -145,13 +168,13 @@ void main() {
         fakeRelease('v1.0.0-alpha.14'),
         fakeRelease('v1.0.0-alpha.13'),
       ];
-      await service().startupCheck(autoCheckEnabled: true);
-      now = now.add(const Duration(hours: 1));
+      await service().automaticCheck(launch: false, autoCheckEnabled: true);
+      now = now.add(const Duration(minutes: 5));
 
       // The player installed alpha.13 meanwhile; no new network check.
       final offered = await service(
         installed: '1.0.0-alpha.13',
-      ).startupCheck(autoCheckEnabled: true);
+      ).automaticCheck(launch: false, autoCheckEnabled: true);
 
       expect(channel.fetchCount, 1);
       expect(offered?.releases.map((r) => r.tag), ['v1.0.0-alpha.14']);
@@ -161,35 +184,48 @@ void main() {
       channel.failure = const UpdateCheckException(
         UpdateCheckFailureKind.rateLimited,
       );
-      expect(await service().startupCheck(autoCheckEnabled: true), isNull);
+      expect(
+        await service().automaticCheck(launch: false, autoCheckEnabled: true),
+        isNull,
+      );
       expect(store.values.containsKey(UpdateCacheRepository.key), isFalse);
 
       channel.failure = null;
       now = now.add(const Duration(minutes: 5));
-      final offered = await service().startupCheck(autoCheckEnabled: true);
+      final offered = await service().automaticCheck(
+        launch: false,
+        autoCheckEnabled: true,
+      );
       expect(channel.fetchCount, 2);
       expect(offered?.newest.tag, 'v1.0.0-alpha.13');
     });
 
     test('a failed check still offers a release cached earlier', () async {
-      await service().startupCheck(autoCheckEnabled: true);
+      await service().automaticCheck(launch: false, autoCheckEnabled: true);
       now = now.add(const Duration(days: 2));
       channel.failure = const UpdateCheckException(
         UpdateCheckFailureKind.network,
       );
 
-      final offered = await service().startupCheck(autoCheckEnabled: true);
+      final offered = await service().automaticCheck(
+        launch: false,
+        autoCheckEnabled: true,
+      );
 
       expect(offered?.newest.tag, 'v1.0.0-alpha.13');
     });
 
     test('switched off: no network and no prompt', () async {
-      expect(await service().startupCheck(autoCheckEnabled: false), isNull);
+      expect(
+        await service().automaticCheck(launch: false, autoCheckEnabled: false),
+        isNull,
+      );
       expect(channel.fetchCount, 0);
     });
 
     test('a skipped version is not offered; a newer one is', () async {
-      final skipped = await service().startupCheck(
+      final skipped = await service().automaticCheck(
+        launch: false,
         autoCheckEnabled: true,
         skippedVersion: '1.0.0-alpha.13',
       );
@@ -200,7 +236,8 @@ void main() {
         fakeRelease('v1.0.0-alpha.14'),
         fakeRelease('v1.0.0-alpha.13'),
       ];
-      final newer = await service().startupCheck(
+      final newer = await service().automaticCheck(
+        launch: false,
         autoCheckEnabled: true,
         skippedVersion: '1.0.0-alpha.13',
       );
@@ -215,14 +252,14 @@ void main() {
     test('already on the newest release: nothing to offer', () async {
       final offered = await service(
         installed: '1.0.0-alpha.13',
-      ).startupCheck(autoCheckEnabled: true);
+      ).automaticCheck(launch: false, autoCheckEnabled: true);
       expect(offered, isNull);
     });
 
     test('unsupported platform (web) is a no-op', () async {
       final offered = await service(
         supported: false,
-      ).startupCheck(autoCheckEnabled: true);
+      ).automaticCheck(launch: false, autoCheckEnabled: true);
       expect(offered, isNull);
       expect(channel.fetchCount, 0);
       expect(
@@ -234,7 +271,7 @@ void main() {
 
   group('checkNow', () {
     test('always hits the network, even right after a check', () async {
-      await service().startupCheck(autoCheckEnabled: true);
+      await service().automaticCheck(launch: false, autoCheckEnabled: true);
       final result = await service().checkNow();
       expect(channel.fetchCount, 2);
       expect(result, isA<UpdateCheckAvailable>());
@@ -270,7 +307,7 @@ void main() {
       expect(
         await service(
           overrideChannel: const PlayStoreUpdateChannel(),
-        ).startupCheck(autoCheckEnabled: true),
+        ).automaticCheck(launch: false, autoCheckEnabled: true),
         isNull,
       );
     });
@@ -338,7 +375,10 @@ void main() {
       expect(cache.lastCheckedAt, isNull);
       expect(cache.releases, isEmpty);
 
-      final offered = await service().startupCheck(autoCheckEnabled: true);
+      final offered = await service().automaticCheck(
+        launch: false,
+        autoCheckEnabled: true,
+      );
       expect(channel.fetchCount, 1);
       expect(offered?.newest.tag, 'v1.0.0-alpha.13');
     });

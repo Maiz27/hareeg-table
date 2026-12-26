@@ -263,9 +263,18 @@ class _CardThemeRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(theme.label, style: LoungeTokens.titleSmall),
+                      Text(
+                        strings.cardThemeLabel(theme.id, theme.label),
+                        style: LoungeTokens.titleSmall,
+                      ),
                       const SizedBox(height: 2),
-                      Text(theme.description, style: LoungeTokens.bodyMuted),
+                      Text(
+                        strings.cardThemeDescription(
+                          theme.id,
+                          theme.description,
+                        ),
+                        style: LoungeTokens.bodyMuted,
+                      ),
                       const SizedBox(height: LoungeTokens.space2),
                       Wrap(
                         spacing: LoungeTokens.space2,

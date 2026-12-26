@@ -69,19 +69,19 @@ class _NewGameSetupScreenState extends State<NewGameSetupScreen> {
                   segments: [
                     ButtonSegment(
                       value: CpuDifficulty.beginner,
-                      label: Text(strings.beginner),
+                      label: _SegmentLabel(strings.beginner),
                     ),
                     ButtonSegment(
                       value: CpuDifficulty.casual,
-                      label: Text(strings.casual),
+                      label: _SegmentLabel(strings.casual),
                     ),
                     ButtonSegment(
                       value: CpuDifficulty.skilled,
-                      label: Text(strings.skilled),
+                      label: _SegmentLabel(strings.skilled),
                     ),
                     ButtonSegment(
                       value: CpuDifficulty.expert,
-                      label: Text(strings.expert),
+                      label: _SegmentLabel(strings.expert),
                     ),
                   ],
                   value: _setup.cpuDifficulty,
@@ -97,11 +97,11 @@ class _NewGameSetupScreenState extends State<NewGameSetupScreen> {
                   segments: [
                     ButtonSegment(
                       value: StarterMode.human,
-                      label: Text(strings.youStart),
+                      label: _SegmentLabel(strings.youStart),
                     ),
                     ButtonSegment(
                       value: StarterMode.random,
-                      label: Text(strings.random),
+                      label: _SegmentLabel(strings.random),
                     ),
                   ],
                   value: _setup.starterMode,
@@ -116,7 +116,9 @@ class _NewGameSetupScreenState extends State<NewGameSetupScreen> {
                     for (final tier in TableStrictness.values)
                       ButtonSegment(
                         value: tier,
-                        label: Text(strings.tableStrictnessLabel(tier)),
+                        label: _SegmentLabel(
+                          strings.tableStrictnessLabel(tier),
+                        ),
                       ),
                   ],
                   value: _setup.tableStrictness,
@@ -300,6 +302,22 @@ class _NewGameSetupScreenState extends State<NewGameSetupScreen> {
   }
 }
 
+/// Segment label kept on one line: on a narrow phone it shrinks a little
+/// instead of breaking in the middle of a word.
+class _SegmentLabel extends StatelessWidget {
+  const _SegmentLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, maxLines: 1, softWrap: false),
+    );
+  }
+}
+
 class _StartChoice<T> extends StatelessWidget {
   const _StartChoice({
     required this.icon,
@@ -402,8 +420,10 @@ class _StartChoice<T> extends StatelessWidget {
                 ),
               ),
               padding: WidgetStateProperty.all(
-                const EdgeInsets.symmetric(
-                  horizontal: LoungeTokens.space3,
+                EdgeInsets.symmetric(
+                  horizontal: MediaQuery.sizeOf(context).width < 420
+                      ? LoungeTokens.space1
+                      : LoungeTokens.space3,
                   vertical: LoungeTokens.space2,
                 ),
               ),

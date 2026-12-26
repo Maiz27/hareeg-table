@@ -202,16 +202,10 @@ class SouthSideControls extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _MeldCtaButton(
-          requirement: meldRequirement,
-          selectionValue: meldSelectionValue,
-          selectionValid: meldSelectionValid,
-          hasOpened: meldSelectionHasOpened,
-          onTap: onPlaySelectedMeld,
-          compact: compact,
-        ),
+        // Undo sits above the meld button. The column is anchored at its
+        // bottom, so the button keeps its place when Undo appears and a
+        // second tap there cannot take the meld straight back.
         if (canReturnOpeningMelds) ...[
-          SizedBox(height: compact ? 4 : 6),
           Tooltip(
             message: context.strings.takeBackMelds,
             child: _IconTablePill(
@@ -221,7 +215,16 @@ class SouthSideControls extends StatelessWidget {
               onTap: onReturnOpeningMelds,
             ),
           ),
+          SizedBox(height: compact ? 4 : 6),
         ],
+        _MeldCtaButton(
+          requirement: meldRequirement,
+          selectionValue: meldSelectionValue,
+          selectionValid: meldSelectionValid,
+          hasOpened: meldSelectionHasOpened,
+          onTap: onPlaySelectedMeld,
+          compact: compact,
+        ),
       ],
     );
   }

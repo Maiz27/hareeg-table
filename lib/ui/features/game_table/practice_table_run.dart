@@ -1,5 +1,6 @@
 import '../../../cpu/classic_hareeg/cpu_strategy.dart';
 import '../../../domain/classic_hareeg/game/classic_hareeg_game_controller.dart';
+import '../../../domain/classic_hareeg/game/classic_hareeg_match_snapshot.dart';
 import '../../../domain/classic_hareeg/models/playing_card.dart';
 import '../../../l10n/app_strings.dart';
 import '../learning/practice/practice_lesson_script.dart';
@@ -46,6 +47,29 @@ class PracticeTableRun {
   /// Scripted prologue action ids, played visibly before the player's step.
   List<String> get introActionIds => _session.script.introActionIds;
 
+  /// Whether the lesson is waiting on the round reset question.
+  bool get asksForRoundReset =>
+      !_complete && (_session.currentStep?.asksForRoundReset ?? false);
+
+  /// What the lesson says on the round reset question.
+  String? roundResetText(AppStrings strings) => asksForRoundReset
+      ? (_reaction ?? _session.currentStep!.prompt)(strings)
+      : null;
+
+  /// Says why the lesson needs the reset, after the player kept the hand.
+  void explainKeptHand() => _reaction = _session.currentStep?.holdNote;
+
+  /// Moves the lesson onto the board a passed round reset dealt.
+  PracticeTableActionSubmission completeRoundReset(
+    ClassicHareegMatchSnapshot redeal,
+  ) {
+    final completedStep = _session.currentStep;
+    return PracticeTableActionSubmission(
+      result: _session.completeRoundReset(redeal),
+      completedStep: completedStep,
+    );
+  }
+
   /// Control actions that the active practice step allows.
   List<String> controlActionIdsFor({
     required Iterable<String> actionIds,
@@ -67,7 +91,8 @@ class PracticeTableRun {
   }
 
   /// Step banner projection for the table surface, or null when practice
-  /// narration should step aside for another overlay or scripted intro.
+  /// narration should step aside for another overlay or scripted intro. The
+  /// round reset question carries its own text (see [roundResetText]).
   PracticeTableBannerState? bannerState({
     required bool blockedByOverlay,
     required bool scriptedIntroRunning,
@@ -75,6 +100,7 @@ class PracticeTableRun {
     if (_complete ||
         blockedByOverlay ||
         scriptedIntroRunning ||
+        asksForRoundReset ||
         controller.currentSeat != _session.seat ||
         isDeadEnd(scriptedIntroRunning: scriptedIntroRunning)) {
       return null;
@@ -156,7 +182,9 @@ class PracticeTableRun {
     required bool isHumanTurn,
     required HareegCard? topDiscard,
   }) {
-    final step = !isHumanTurn || _complete ? null : _session.currentStep;
+    final step = (isHumanTurn || asksForRoundReset) && !_complete
+        ? _session.currentStep
+        : null;
     if (step == null) {
       return CoachHighlighting.none;
     }
