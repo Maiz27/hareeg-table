@@ -309,6 +309,34 @@ void main() {
     expect(matches.saved!.roundResetRefusedSeats, isEmpty);
   });
 
+  for (final passes in [true, false]) {
+    testWidgets(
+      'leaving while the ${passes ? 'passed' : 'refused'} result shows '
+      'keeps it',
+      (tester) async {
+        final others = passes ? _weak : _strong;
+        final matches = await _pump(
+          tester,
+          _deal(south: _duplicates, east: others, north: others, west: others),
+        );
+        final before = _southIds(matches);
+        await tester.tap(_yes);
+        for (var beat = 0; beat < 4; beat++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+        expect(_panel, findsOneWidget);
+        await _close(tester);
+
+        expect(tester.takeException(), isNull);
+        expect(_southIds(matches), passes ? isNot(before) : before);
+        expect(
+          matches.saved!.roundResetRefusedSeats,
+          passes ? isEmpty : [PlayerSeat.south],
+        );
+      },
+    );
+  }
+
   for (final strings in [AppStrings.english, AppStrings.arabic]) {
     for (final size in const [
       Size(640, 320),

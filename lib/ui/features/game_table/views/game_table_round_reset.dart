@@ -89,26 +89,25 @@ extension _RoundResetFlow on _GameTableScreenState {
     final redeal = _controller
         .resolveRoundReset(requester: view.requester, votes: shown)
         ?.redeal;
+    if (redeal != null) {
+      _dealSnapshot(redeal);
+    }
     _showRoundReset(
       view.at(
         redeal != null ? RoundResetStage.passed : RoundResetStage.refused,
         votes: shown,
       ),
     );
+    // Saved before the result is read, so leaving now cannot undo the vote.
+    await _persistAndMaybeFinish();
     await Future<void>.delayed(_pacedDelay(_outcomeDwell));
     if (!mounted) return true;
 
     if (redeal == null) {
-      await _persistAndMaybeFinish();
-      return !mounted;
+      return false;
     }
-    _dealSnapshot(redeal);
-    // Saved before the new deal plays out, so leaving now cannot bring the
-    // old hand back.
-    await _persistAndMaybeFinish();
-    if (mounted) {
-      _scheduleTurnFlow();
-    }
+    _showRoundReset(null);
+    _scheduleTurnFlow();
     return true;
   }
 }
