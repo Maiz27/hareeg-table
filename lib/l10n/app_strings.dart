@@ -3005,7 +3005,7 @@ const _englishValues = {
   'practiceRoundResetSummary':
       'Dealt too many duplicates? The table can vote for a new deal.',
   'practiceRoundResetIntro':
-      'With two decks in play, you can be dealt the same card twice. A set cannot use both, so a hand full of duplicates is hard to open. Before anyone plays, you can ask for a new deal.',
+      'With two decks in play, you can be dealt the same card twice. A set cannot use both, so a hand full of duplicates is hard to open. After the deal, the table waits while you decide whether to ask for a new one, even when another player starts.',
   'practiceRoundResetPairsHeading': 'Four pairs',
   'practiceRoundResetPairsLine':
       'Four pairs of identical cards, the same number and suit, are enough to ask.',
@@ -3836,7 +3836,7 @@ const _arabicValues = {
   'practiceRoundResetSummary':
       'وصلتك أوراق مكررة كثيرة؟ يمكن للطاولة أن تصوّت على إعادة التوزيع.',
   'practiceRoundResetIntro':
-      'اللعب برزمتين، فقد تصلك الورقة نفسها مرتين. لا تقبل المجموعة المتشابهة الورقتين معاً، فاليد المليئة بالمكرر يصعب الافتتاح بها. قبل أن يلعب أحد يمكنك أن تطلب إعادة التوزيع.',
+      'اللعب برزمتين، فقد تصلك الورقة نفسها مرتين. لا تقبل المجموعة المتشابهة الورقتين معاً، فاليد المليئة بالمكرر يصعب الافتتاح بها. بعد التوزيع تنتظر الطاولة قرارك: هل تطلب إعادة التوزيع؟ حتى لو كان غيرك صاحب البداية.',
   'practiceRoundResetPairsHeading': 'أربعة أزواج',
   'practiceRoundResetPairsLine':
       'أربعة أزواج من الأوراق المتطابقة، بالرقم والنوع نفسيهما، تكفي للطلب.',
