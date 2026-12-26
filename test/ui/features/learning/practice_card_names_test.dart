@@ -75,6 +75,12 @@ final _arabicSuits = {
 /// Ranks [text] names as cards. Number words count only where they can't be a
 /// quantity: as a plural ("eights"), with a suit, or beside a suit symbol.
 Set<CardRank> _englishRanks(String text) {
+  // "6-7-8 of clubs" names three cards.
+  text = text.replaceAllMapped(
+    RegExp(r'\b(\d+(?:-\d+)+) of (\w+)'),
+    (run) => run[1]!.split('-').map((pip) => '$pip of ${run[2]}').join(', '),
+  );
+
   bool names(CardRank rank) {
     final word = rank.name;
     final plural = rank == CardRank.six ? 'sixes' : '${word}s';
