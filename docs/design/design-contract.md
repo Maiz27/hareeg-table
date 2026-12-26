@@ -287,7 +287,8 @@ brief glow.
 
 Every CPU seat gets an L2 plate attached to its rail:
 
-- Name / persona, CPU level badge (`seatCool`).
+- Name (`OpponentNames`, over the card count), CPU level badge (`seatCool`).
+  Lessons show no name: their copy refers to seats by direction.
 - Card count (tabular numeric), opened yes/no, running score.
 - **Active turn:** keeps the existing turn hue over the seat's cards and adds an
   `accent` plate edge with a `motionEmphasis` glow-in.
