@@ -47,9 +47,10 @@ jobs:
 
       # Project Pages are served from a sub-path (https://<user>.github.io/
       # hareeg-table/), so the base href must match or assets 404. Hash routing
-      # means deep refresh works without a server rewrite.
+      # means deep refresh works without a server rewrite. The version comes
+      # from the same sources as the Android builds; match reports carry it.
       - name: Build web
-        run: flutter build web --release --base-href "/hareeg-table/"
+        run: flutter build web --release --base-href "/hareeg-table/" --build-name "$(cat version.txt)" --build-number "$(bash .github/scripts/android-version-code.sh)"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3

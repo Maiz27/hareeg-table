@@ -2,7 +2,8 @@
 
 Status: Shipped (PRD #64, stacked PRs #76–#80; close-out #82). Guided practice
 is the optional teaching layer for Classic Hareeg mechanics — a checklist of
-21 lessons across 4 packs that run as deterministic boards on the real table.
+lessons grouped into packs. A few are reading panels; the rest run as
+deterministic boards on the real table.
 
 This doc records what shipped. It supersedes the scattered per-module CONTEXT.md
 notes; CONTEXT.md keeps only the vocabulary index and points here.
@@ -185,7 +186,7 @@ LearningProgressWorkflow ──▶ LearningProgressRepository (serialized writes
 | Seam | Responsibility |
 |---|---|
 | `PracticeCatalog` | Static lesson identity, pack membership, checklist display order, stable persistence ids. |
-| `PracticeLessonDelivery` | How a lesson reaches the player: `scriptedTable` (a script builder), `readingPanel` (strictness tiers), or `unavailable`. |
+| `PracticeLessonDelivery` | How a lesson reaches the player: `scriptedTable` (a script builder), `readingPanel` (Fundamentals and the strictness tiers), or `unavailable`. |
 | `PracticeLessonRegistry` | Joins catalog id → delivery → script; owns next-in-pack chaining (`nextScriptInPack`), not the table or checklist. |
 | `PracticeTableRun` | Table-facing presentation state after a session mutation. |
 | `TableInteractionActionGate` | One interface every gesture affordance crosses before reaching the surface. The live table uses `AllowAll`; practice supplies a `Predicate` gate backed by the active step (`offersActionId`), or `BlockAll` off-turn / once complete. |
@@ -198,10 +199,20 @@ LearningProgressWorkflow ──▶ LearningProgressRepository (serialized writes
 (`notStarted`/`skipped`/`completed`), unknown enum names fall back to
 `notStarted`, and `notStarted` removes the entry so unskipping leaves no residue.
 
-## 5. The curriculum — 4 packs, 21 lessons
+## 5. The curriculum
 
 Order is `PracticeCatalog.lessons`. Stable ids are persistence keys; never rename
 a shipped id without a migration.
+
+### Fundamentals (`PracticeReadingPanels`)
+
+Reading panels with real card faces; no board and no turn.
+
+| id | Teaches |
+|---|---|
+| `card-values` | What each card adds to an opening, and that scoring counts cards instead. |
+| `meld-shapes` | Sets and runs. |
+| `the-ace` | The ace high, low, and dropping to 1 in a low run that reaches a five. |
 
 ### Core turn (`CoreTurnPracticePack`) — 5
 

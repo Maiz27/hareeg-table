@@ -647,6 +647,52 @@ void main() {
     );
   });
 
+  // The hints offer both gestures, so selecting and tapping the meld must
+  // advance the step just as the drag does.
+  for (final (lessonId, cards, meldIndex, nextPrompt) in [
+    (
+      'set-cover',
+      [(CardRank.king, CardSuit.clubs)],
+      1,
+      'End your turn with a discard.',
+    ),
+    (
+      'sequence-cover',
+      [(CardRank.jack, CardSuit.diamonds), (CardRank.queen, CardSuit.diamonds)],
+      1,
+      'Fill the set.',
+    ),
+    (
+      'joker-replacement',
+      [(CardRank.seven, CardSuit.diamonds)],
+      0,
+      'bridge the 8 and 10 of hearts',
+    ),
+  ]) {
+    testWidgets('$lessonId lesson: select, then tap west\'s meld', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        practiceApp(learning: MemoryLearningProgressRepository()),
+      );
+      await tester.pumpAndSettle();
+      await openLesson(tester, lessonId);
+      await pumpThroughIntro(tester);
+      await tester.tap(find.tooltip('Draw Stock'));
+      await tester.pumpAndSettle();
+
+      for (final (rank, suit) in cards) {
+        await toggleHandCard(tester, rank, suit);
+      }
+      await tester.tap(
+        find.byKey(ValueKey('table-meld-west-$meldIndex-normal')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining(nextPrompt), findsOneWidget);
+    });
+  }
+
   testWidgets('cover-discard-block lesson: the trapped ten bounces off the '
       'pile; any other card ends the turn', (tester) async {
     final learning = MemoryLearningProgressRepository();
