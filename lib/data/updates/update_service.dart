@@ -44,8 +44,8 @@ final class UpdateCheckStoreManaged extends UpdateCheckResult {
   final Uri listingUrl;
 }
 
-/// Learns about newer releases: the automatic once-a-day check and the
-/// manual check.
+/// Learns about newer releases: the automatic check, on launch and on
+/// returning to the menu, and the manual check.
 ///
 /// All failures are silent here (a debug log line, never an exception): an
 /// update check is a courtesy, and nothing about it may disturb the menu.
@@ -74,7 +74,7 @@ class UpdateService {
   /// Whether this platform checks for updates at all.
   final bool supported;
 
-  /// Minimum gap between automatic network checks.
+  /// Minimum gap before an automatic check repeats after launch.
   final Duration interval;
 
   String? _installed;
@@ -90,13 +90,15 @@ class UpdateService {
     }
   }
 
-  /// The automatic launch check.
+  /// The automatic check. Returns the offer to show, or null.
   ///
-  /// Reaches the network only when [autoCheckEnabled] and the last successful
-  /// check is at least [interval] old; otherwise it answers from the cached
-  /// listing. Returns the offer to show, or null.
-  Future<UpdateOffer?> startupCheck({
+  /// Reaches the network only when [autoCheckEnabled]: always for the first
+  /// check of a [launch], otherwise when the last successful one is at least
+  /// [interval] old. When it does not, or the lookup fails, it answers from
+  /// the cached listing.
+  Future<UpdateOffer?> automaticCheck({
     required bool autoCheckEnabled,
+    required bool launch,
     String? skippedVersion,
   }) async {
     if (!supported || !autoCheckEnabled || !_channel.reportsVersions) {
@@ -106,11 +108,12 @@ class UpdateService {
       final installed = await installedVersion();
       if (installed == null) return null;
       var cache = await _loadCache();
-      if (isUpdateCheckDue(
-        lastCheckedAt: cache.lastCheckedAt,
-        now: _clock(),
-        interval: interval,
-      )) {
+      if (launch ||
+          isUpdateCheckDue(
+            lastCheckedAt: cache.lastCheckedAt,
+            now: _clock(),
+            interval: interval,
+          )) {
         try {
           cache = await _fetchAndRemember();
         } on UpdateCheckException catch (error) {

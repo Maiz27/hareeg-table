@@ -179,7 +179,7 @@ class GamePreferences {
   final bool coachingTipsEnabled;
 
   /// Whether the app checks GitHub for a newer release on launch, at most
-  /// once a day. On by default; the manual check works either way.
+  /// on launch and on returning to the menu. On by default; the manual check works either way.
   final bool updateCheckEnabled;
 
   /// The release version the player chose to skip, or null. The update

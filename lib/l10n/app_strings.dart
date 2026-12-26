@@ -2966,7 +2966,7 @@ const _englishValues = {
   'updatesSectionDescription': 'How the app hears about new versions.',
   'updateCheckAutomatically': 'Check for updates automatically',
   'updateCheckAutomaticallyDescription':
-      'Asks GitHub for the latest release at most once a day. Nothing about you is sent.',
+      'Asks GitHub for the latest release when you open the app or come back to it. Nothing about you is sent.',
   'updateAutoCheckOn': 'Automatic checks',
   'updateAutoCheckOff': 'Manual checks only',
   'checkForUpdates': 'Check for updates',
@@ -3797,7 +3797,7 @@ const _arabicValues = {
   'updatesSectionDescription': 'كيف يعرف التطبيق بصدور إصدارات جديدة.',
   'updateCheckAutomatically': 'التحقق من التحديثات تلقائياً',
   'updateCheckAutomaticallyDescription':
-      'يسأل GitHub عن أحدث إصدار مرة واحدة في اليوم على الأكثر، دون إرسال أي معلومات عنك.',
+      'يسأل GitHub عن أحدث إصدار عند فتح التطبيق أو العودة إليه، دون إرسال أي معلومات عنك.',
   'updateAutoCheckOn': 'تحقق تلقائي',
   'updateAutoCheckOff': 'تحقق يدوي فقط',
   'checkForUpdates': 'التحقق من التحديثات',

@@ -18,17 +18,17 @@ void main() {
       expect(isUpdateCheckDue(lastCheckedAt: null, now: now), isTrue);
     });
 
-    test('not due inside 24 hours, due at and after', () {
+    test('not due inside 15 minutes, due at and after', () {
       expect(
         isUpdateCheckDue(
-          lastCheckedAt: now.subtract(const Duration(hours: 23, minutes: 59)),
+          lastCheckedAt: now.subtract(const Duration(minutes: 14, seconds: 59)),
           now: now,
         ),
         isFalse,
       );
       expect(
         isUpdateCheckDue(
-          lastCheckedAt: now.subtract(const Duration(hours: 24)),
+          lastCheckedAt: now.subtract(const Duration(minutes: 15)),
           now: now,
         ),
         isTrue,

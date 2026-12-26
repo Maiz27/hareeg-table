@@ -21,6 +21,7 @@ void main() {
     WidgetTester tester, {
     required FakeUpdateChannel channel,
     GamePreferences? preferences,
+    DateTime Function()? clock,
   }) async {
     tester.view.physicalSize = const Size(400, 900);
     tester.view.devicePixelRatio = 1.0;
@@ -37,6 +38,7 @@ void main() {
           installedVersion: const FakeInstalledVersionSource('1.0.0-alpha.12'),
           cache: UpdateCacheRepository(store: MemoryKeyValueStore()),
           supported: true,
+          clock: clock,
         ),
         initialRouteOverride: AppRoutes.home,
       ),
@@ -194,6 +196,79 @@ void main() {
 
     expect(channel.fetchCount, 0);
     expect(find.byType(UpdateAvailableDialog), findsNothing);
+  });
+
+  Future<void> leaveAndReturn(WidgetTester tester) async {
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a release that came out while the app was in the background '
+      'is offered on return', (tester) async {
+    var now = DateTime.utc(2026, 12, 8, 9);
+    final channel = FakeUpdateChannel(release: fakeRelease('v1.0.0-alpha.12'));
+    await pumpHome(tester, channel: channel, clock: () => now);
+    expect(find.byType(UpdateAvailableDialog), findsNothing);
+
+    channel.releases = [fakeRelease('v1.0.0-alpha.13')];
+    now = now.add(const Duration(hours: 2));
+    await leaveAndReturn(tester);
+
+    expect(find.byType(UpdateAvailableDialog), findsOneWidget);
+  });
+
+  testWidgets('Later holds on return, until an even newer release', (
+    tester,
+  ) async {
+    var now = DateTime.utc(2026, 12, 8, 9);
+    final channel = FakeUpdateChannel(release: fakeRelease('v1.0.0-alpha.13'));
+    await pumpHome(tester, channel: channel, clock: () => now);
+    await tester.tap(find.tooltip(strings.updateLater));
+    await tester.pumpAndSettle();
+
+    now = now.add(const Duration(hours: 2));
+    await leaveAndReturn(tester);
+    expect(channel.fetchCount, 2);
+    expect(find.byType(UpdateAvailableDialog), findsNothing);
+
+    channel.releases = [fakeRelease('v1.0.0-alpha.14')];
+    now = now.add(const Duration(hours: 2));
+    await leaveAndReturn(tester);
+    expect(find.byType(UpdateAvailableDialog), findsOneWidget);
+  });
+
+  testWidgets('returning while another screen is up waits for the menu', (
+    tester,
+  ) async {
+    var now = DateTime.utc(2026, 12, 8, 9);
+    final channel = FakeUpdateChannel(release: fakeRelease('v1.0.0-alpha.12'));
+    await pumpHome(tester, channel: channel, clock: () => now);
+    final navigator = tester.state<NavigatorState>(
+      find.byType(Navigator).first,
+    );
+    navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const SizedBox.expand()),
+    );
+    await tester.pumpAndSettle();
+
+    channel.releases = [fakeRelease('v1.0.0-alpha.13')];
+    now = now.add(const Duration(hours: 2));
+    await leaveAndReturn(tester);
+    expect(channel.fetchCount, 1);
+
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(channel.fetchCount, 2);
+    expect(find.byType(UpdateAvailableDialog), findsOneWidget);
   });
 
   testWidgets('Later closes the dialog without skipping', (tester) async {

@@ -23,7 +23,8 @@ Future<bool> openExternalUrl(Uri url) async {
 ///
 /// Owned by the app shell, which knows the saved preferences, and listened to
 /// by the home panel and the About screen's manual check. The automatic check
-/// runs once per process, after the home screen is up, and never blocks it.
+/// runs whenever the home screen comes up or the app returns to it, and never
+/// blocks it or runs during a match.
 class UpdatePromptController extends ChangeNotifier {
   /// Creates the controller.
   ///
@@ -47,7 +48,8 @@ class UpdatePromptController extends ChangeNotifier {
   UpdateOffer? _available;
   String? _installedVersion;
   var _collapsed = false;
-  var _startupCheckStarted = false;
+  var _launchChecked = false;
+  var _checking = false;
   var _disposed = false;
 
   /// Whether this platform has an update flow at all (false on web).
@@ -59,21 +61,33 @@ class UpdatePromptController extends ChangeNotifier {
   /// The installed version, once read.
   String? get installedVersion => _installedVersion;
 
-  /// Runs the automatic launch check, once per process.
-  Future<void> runStartupCheck() async {
-    if (_startupCheckStarted || !supported) return;
-    _startupCheckStarted = true;
+  /// Runs the automatic check. The first one after launch always asks for the
+  /// latest release; later ones wait out the service's interval.
+  ///
+  /// A release the player put off with Later stays put off until the next
+  /// launch, unless an even newer one has come out.
+  Future<void> runAutomaticCheck() async {
+    if (_checking || !supported) return;
+    _checking = true;
+    final launch = !_launchChecked;
+    _launchChecked = true;
     try {
       final preferences = await _preferences();
       _installedVersion = await _service.installedVersion();
-      final offer = await _service.startupCheck(
+      final offer = await _service.automaticCheck(
         autoCheckEnabled: preferences.updateCheckEnabled,
+        launch: launch,
         skippedVersion: preferences.skippedUpdateVersion,
       );
-      if (offer != null) _available = offer;
+      if (offer != null) {
+        if (offer.newest.tag != _available?.newest.tag) _collapsed = false;
+        _available = offer;
+      }
       _notify();
     } catch (error) {
-      debugPrint('[updates] Startup check failed: $error');
+      debugPrint('[updates] Automatic check failed: $error');
+    } finally {
+      _checking = false;
     }
   }
 
