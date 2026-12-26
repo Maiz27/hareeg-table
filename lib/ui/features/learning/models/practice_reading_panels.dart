@@ -228,6 +228,10 @@ abstract final class PracticeReadingPanels {
                 _card(CardRank.four, CardSuit.clubs),
                 _card(CardRank.nine, CardSuit.hearts),
                 _card(CardRank.nine, CardSuit.hearts),
+              ],
+            ),
+            PracticeCardRow(
+              cards: [
                 _card(CardRank.king, CardSuit.spades),
                 _card(CardRank.king, CardSuit.spades),
                 _card(CardRank.seven, CardSuit.diamonds),
@@ -246,6 +250,10 @@ abstract final class PracticeReadingPanels {
                 _card(CardRank.four, CardSuit.clubs),
                 _card(CardRank.nine, CardSuit.hearts),
                 _card(CardRank.nine, CardSuit.hearts),
+              ],
+            ),
+            PracticeCardRow(
+              cards: [
                 _card(CardRank.king, CardSuit.spades),
                 _card(CardRank.king, CardSuit.spades),
                 const HareegCard.joker(deckIndex: 0, jokerIndex: 0),
