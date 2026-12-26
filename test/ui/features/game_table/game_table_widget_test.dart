@@ -819,40 +819,43 @@ void main() {
       expect(eastLane.height, greaterThan(440));
     });
 
-    testWidgets('Fifty cue sits above the discard pile, clear of the card', (
+    testWidgets(
+      'Fifty cue sits beside the discard pile, clear of card and melds',
+      (tester) async {
+        final discard = _card(CardRank.nine, CardSuit.clubs, 92);
+        // The height the table lays out at on a phone held sideways.
+        await _pumpPlayfield(
+          tester,
+          discardPile: [discard],
+          topDiscard: discard,
+          fiftySecondsRemaining: 4,
+          isHumanTurn: true,
+          currentSeat: PlayerSeat.south,
+          size: const Size(900, 390),
+        );
+
+        final cardRect = tester.getRect(
+          find.byWidgetPredicate(
+            (widget) => widget is HareegCardView && widget.card == discard,
+          ),
+        );
+        final northLane = tester.getRect(
+          find.byKey(const ValueKey('north-meld-lane')),
+        );
+        final cueRect = tester.getRect(find.byKey(const ValueKey('fifty-cue')));
+
+        // The claim ring is its own control next to the card, level with the
+        // pile — not overlapping the card's tap area, so picking up and claiming
+        // are distinct gestures.
+        expect(cueRect.left, greaterThanOrEqualTo(cardRect.right));
+        expect((cueRect.center.dy - cardRect.center.dy).abs(), lessThan(12));
+        expect(cueRect.top, greaterThanOrEqualTo(northLane.bottom));
+      },
+    );
+
+    testWidgets('Fifty cue clears the north meld lane in portrait', (
       tester,
     ) async {
-      final discard = _card(CardRank.nine, CardSuit.clubs, 92);
-      await _pumpPlayfield(
-        tester,
-        discardPile: [discard],
-        topDiscard: discard,
-        fiftySecondsRemaining: 4,
-        isHumanTurn: true,
-        currentSeat: PlayerSeat.south,
-        size: const Size(900, 500),
-      );
-
-      final discardRect = tester.getRect(
-        find.byKey(const ValueKey('discard-pile-drop-target')),
-      );
-      final cueRect = tester.getRect(find.byKey(const ValueKey('fifty-cue')));
-
-      // The claim ring is its own control above the card, centred over the
-      // pile — not overlapping the card's tap area, so picking up and claiming
-      // are distinct gestures.
-      expect((cueRect.center.dx - discardRect.center.dx).abs(), lessThan(8.0));
-      expect(cueRect.center.dy, lessThan(discardRect.center.dy));
-    });
-
-    testWidgets('raised Fifty cue clears the north meld lane in portrait', (
-      tester,
-    ) async {
-      // The cue moved above the discard card. On a portrait phone (the real
-      // play surface) there is room between north's meld lane and the pile, so
-      // the lifted cue must not sit on the melds. (In a cramped landscape it
-      // can briefly overlap, which is acceptable since the cue is time-bound;
-      // the card-clearance test above is the invariant that always holds.)
       final discard = _card(CardRank.nine, CardSuit.clubs, 94);
       final northMeld = PlacedMeld.fromCards([
         _card(CardRank.four, CardSuit.spades, 94),
