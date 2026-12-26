@@ -63,7 +63,8 @@ class MatchOverOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
-    final compact = MediaQuery.sizeOf(context).height < 390;
+    // Every phone in landscape: all four places have to fit without scrolling.
+    final compact = MediaQuery.sizeOf(context).height < 440;
     final winner = progress.matchWinner;
 
     final rows = PlayerSeat.values.toList()
@@ -94,7 +95,7 @@ class MatchOverOverlay extends StatelessWidget {
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxWidth: compact ? 640 : 720,
+                  maxWidth: 760,
                   maxHeight: MediaQuery.sizeOf(context).height - 24,
                 ),
                 child: DecoratedBox(
@@ -151,21 +152,23 @@ class MatchOverOverlay extends StatelessWidget {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                _Standings(
-                                  rows: rows,
-                                  progress: progress,
-                                  winner: winner,
-                                  eliminatedRound: eliminatedRound,
-                                  compact: compact,
-                                ),
-                                if (roundRecords.isNotEmpty) ...[
-                                  SizedBox(height: compact ? 10 : 14),
-                                  _RoundBreakdown(
-                                    records: roundRecords,
-                                    seats: rows,
+                                _SideBySideWhenWide(
+                                  gap: compact ? 12 : 16,
+                                  first: _Standings(
+                                    rows: rows,
+                                    progress: progress,
+                                    winner: winner,
+                                    eliminatedRound: eliminatedRound,
                                     compact: compact,
                                   ),
-                                ],
+                                  second: roundRecords.isEmpty
+                                      ? null
+                                      : _RoundBreakdown(
+                                          records: roundRecords,
+                                          seats: rows,
+                                          compact: compact,
+                                        ),
+                                ),
                                 SizedBox(height: compact ? 8 : 12),
                                 Text(
                                   strings.roundsPlayed(roundsPlayed),
@@ -304,6 +307,50 @@ class _Header extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Standings and round table next to each other, so a landscape phone shows
+/// both at once; stacked when there is no room for two columns.
+class _SideBySideWhenWide extends StatelessWidget {
+  const _SideBySideWhenWide({
+    required this.first,
+    required this.second,
+    required this.gap,
+  });
+
+  final Widget first;
+  final Widget? second;
+  final double gap;
+
+  static const _minWidth = 520.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final second = this.second;
+    if (second == null) return first;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < _minWidth) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              first,
+              SizedBox(height: gap),
+              second,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: first),
+            SizedBox(width: gap),
+            Expanded(child: second),
+          ],
+        );
+      },
     );
   }
 }
@@ -458,7 +505,7 @@ class _StandingRow extends StatelessWidget {
               ),
             ),
             Text(
-              score > 0 ? '+$score' : '$score',
+              '$score',
               style: TextStyle(
                 color: accent,
                 fontSize: compact ? 14 : 16,
