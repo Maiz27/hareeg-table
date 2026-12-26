@@ -246,7 +246,10 @@ class _ThemeLicenseRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(theme.label, style: LoungeTokens.titleSmall),
+              Text(
+                strings.cardThemeLabel(theme.id, theme.label),
+                style: LoungeTokens.titleSmall,
+              ),
               const SizedBox(height: 3),
               Text(
                 theme.licenseAttribution ?? strings.licenseNotDeclared,

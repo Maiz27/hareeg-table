@@ -245,10 +245,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: strings.look,
                   description: strings.lookDescription,
                   preview: [
-                    selectedCardTheme.label,
+                    strings.lookCardsPreview(
+                      strings.cardThemeLabel(
+                        selectedCardTheme.id,
+                        selectedCardTheme.label,
+                      ),
+                    ),
                     if (_preferences.highContrastCards)
                       strings.highContrastCards,
-                    tableSurfaceLabel(_preferences.tableSurfaceTheme, strings),
+                    strings.lookTablePreview(
+                      tableSurfaceLabel(
+                        _preferences.tableSurfaceTheme,
+                        strings,
+                      ),
+                    ),
                   ],
                   expanded: _openSection == SettingsSection.look,
                   onToggle: () => _toggle(SettingsSection.look),

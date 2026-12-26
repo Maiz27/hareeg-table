@@ -18,12 +18,14 @@ abstract final class MatchStatisticsFormat {
 
   /// Formats a 0-to-1 [rate] as a percentage, or [unavailable] when null.
   ///
-  /// `1 / 3` renders `33.3%`, never `33.33333333333333%`.
+  /// `1 / 3` renders `33.3%`, never `33.33333333333333%`, and a whole number
+  /// drops its decimal: `100%`, not `100.0%`.
   static String percent(double? rate) {
     if (!_isPresentable(rate)) {
       return unavailable;
     }
-    return '${_fixed(rate! * 100)}%';
+    final text = _fixed(rate! * 100);
+    return '${text.endsWith('.0') ? text.substring(0, text.length - 2) : text}%';
   }
 
   /// Formats an [average] to one decimal, or [unavailable] when null.

@@ -682,9 +682,9 @@ class AppStrings {
   String get out => isRtl ? 'خارج' : 'Out';
   String get roundDrawn => isRtl ? 'الجولة تعادلت' : 'Round drawn';
   String get roundScore => isRtl ? 'نقاط الجولة' : 'Round score';
-  String get openMeld => isRtl ? 'افتح مجموعة' : 'Open meld';
+  String get openMeld => isRtl ? 'افتتح' : 'Open meld';
   String get meld => isRtl ? 'مجموعة' : 'Meld';
-  String get openNeed => isRtl ? 'تحتاج افتتاح' : 'Open need';
+  String get openNeed => isRtl ? 'حد الافتتاح' : 'Open need';
   String get collapseMeld => isRtl ? 'اطو المجموعة' : 'Collapse meld';
   String get expandMeld => isRtl ? 'وسع المجموعة' : 'Expand meld';
   String get takeThisMeldBack =>
@@ -825,7 +825,7 @@ class AppStrings {
   String get coachDrawTitle => isRtl ? 'اسحب ورقة' : 'Draw a card';
 
   String get coachDrawBody => isRtl
-      ? 'لا توجد حركة أفضل الآن. اسحب من مجموعة السحب وواصل.'
+      ? 'لا توجد حركة أفضل الآن. اسحب من كومة السحب وواصل.'
       : 'No stronger move right now. Draw from the stock and carry on.';
 
   /// Draw hint for an unopened seat whose hand ALREADY meets the opening
@@ -842,7 +842,7 @@ class AppStrings {
     required int shortfall,
   }) {
     return isRtl
-        ? 'اسحب من مجموعة السحب لتقترب من الافتتاح. أفضل مجموعة لديك بقيمة $best، باقٍ $shortfall.'
+        ? 'اسحب من كومة السحب لتقترب من الافتتاح. أفضل مجموعة لديك بقيمة $best، باقٍ $shortfall.'
         : 'Draw from the stock to build toward opening. Your best meld is worth $best, $shortfall to go.';
   }
 
@@ -1053,7 +1053,7 @@ class AppStrings {
   }
 
   String get coachStockLowTitle =>
-      isRtl ? 'مجموعة السحب تنفد' : 'Stock is running out';
+      isRtl ? 'كومة السحب تنفد' : 'Stock is running out';
 
   String coachStockLowBody(int count) {
     return isRtl
@@ -1250,7 +1250,7 @@ class AppStrings {
   }
 
   String replayActionDraw() =>
-      isRtl ? 'سحب من المجموعة' : 'drew from the stock';
+      isRtl ? 'سحب من كومة السحب' : 'drew from the stock';
 
   String replayActionTakeDiscard(String card) {
     return isRtl ? 'أخذ $card من الكومة' : 'took the $card from the pile';
@@ -1470,8 +1470,8 @@ class AppStrings {
   /// Note shown while the sample is too small to read much into.
   String statsLowDataNote(int matches) {
     return isRtl
-        ? 'مبني على $matches مباريات فقط حتى الآن — الأرقام المبكرة تتقلب كثيراً.'
-        : 'Based on just $matches so far — early numbers move a lot.';
+        ? 'مبني على ${_arabicMatches(matches)} فقط حتى الآن — الأرقام المبكرة تتقلب كثيراً.'
+        : 'Based on just $matches ${matches == 1 ? 'match' : 'matches'} so far — early numbers move a lot.';
   }
 
   /// Discloses the Fifty denominator when it is smaller than games played.
@@ -1480,7 +1480,7 @@ class AppStrings {
   /// unmeasured matches while the rest of the screen is fully measured.
   String statsFiftyMeasuredNote(int measured, int played) {
     return isRtl
-        ? 'أرقام الخمسين محسوبة من $measured من أصل $played مباريات؛ الباقي لم يُقَس.'
+        ? 'أرقام الخمسين محسوبة من $measured من أصل ${_arabicMatches(played)}؛ الباقي لم يُقَس.'
         : 'Fifty figures from $measured of $played matches; the rest were never measured.';
   }
 
@@ -1494,19 +1494,52 @@ class AppStrings {
     return isRtl ? 'المركز $placement من $seats' : '$placement of $seats';
   }
 
+  static String _arabicRounds(int count) => _arabicCount(
+    count,
+    one: 'جولة واحدة',
+    two: 'جولتان',
+    few: 'جولات',
+    many: 'جولة',
+  );
+
+  // Always follows a preposition here, so the dual is in the genitive.
+  static String _arabicMatches(int count) => _arabicCount(
+    count,
+    one: 'مباراة واحدة',
+    two: 'مباراتين',
+    few: 'مباريات',
+    many: 'مباراة',
+  );
+
+  /// Arabic nouns change with the count: one, two, 3 to 10, then 11 and up.
+  static String _arabicCount(
+    int count, {
+    required String one,
+    required String two,
+    required String few,
+    required String many,
+  }) {
+    if (count == 1) return one;
+    if (count == 2) return two;
+    final tail = count % 100;
+    return tail >= 3 && tail <= 10 ? '$count $few' : '$count $many';
+  }
+
   /// Rounds dealt during a match.
   String historyRoundsValue(int rounds) {
-    return isRtl ? '$rounds جولات' : '$rounds rounds';
+    if (isRtl) return _arabicRounds(rounds);
+    return rounds == 1 ? '1 round' : '$rounds rounds';
   }
 
   /// Opening requirement shown on a history entry.
   String historyOpeningValue(int requirement) {
-    return isRtl ? 'نزول $requirement' : '$requirement opening';
+    return isRtl ? 'افتتاح $requirement' : '$requirement opening';
   }
 
   /// Joker count shown on a history entry.
   String historyJokersValue(int jokers) {
-    return isRtl ? '$jokers جوكر' : '$jokers jokers';
+    if (isRtl) return '$jokers جوكر';
+    return jokers == 1 ? '1 joker' : '$jokers jokers';
   }
 
   /// Player-facing label for a [CpuDifficulty] profile.
@@ -1572,6 +1605,40 @@ class AppStrings {
     };
   }
 
+  /// Name of a card theme; [fallback] is its English catalog label.
+  String cardThemeLabel(String themeId, String fallback) {
+    if (!isRtl) return fallback;
+    return switch (themeId) {
+      'sandline_lounge' => sandlineLounge,
+      'iron_rose' => 'الوردة الحديدية',
+      'minimal_symbols' => 'رموز بسيطة',
+      'kenney_classic' => 'كيني الكلاسيكية',
+      'wikimedia_english_pattern' => 'ويكيميديا الإنجليزية',
+      _ => fallback,
+    };
+  }
+
+  /// One line on a card theme; [fallback] is its English catalog text.
+  String cardThemeDescription(String themeId, String fallback) {
+    if (!isRtl) return fallback;
+    return switch (themeId) {
+      'sandline_lounge' => 'أوراق عاجية بحدود رملية ورسوم خاصة للصور.',
+      'iron_rose' => 'صور قرمزية وأنواع رمادية داكنة وحدود فضية.',
+      'minimal_symbols' => 'أرقام كبيرة ورموز صغيرة. الأسهل قراءةً من بعيد.',
+      'kenney_classic' => 'أوراق كلاسيكية بأسلوب البكسل من Kenney.nl.',
+      'wikimedia_english_pattern' =>
+        'أوراق بالنمط الإنجليزي من رسم Dmitry Fomin على ويكيميديا.',
+      _ => fallback,
+    };
+  }
+
+  /// Settings preview of the chosen card theme and table surface. A theme can
+  /// share its name with a surface, so each says which one it is.
+  String lookCardsPreview(String name) =>
+      isRtl ? 'الأوراق: $name' : 'Cards: $name';
+  String lookTablePreview(String name) =>
+      isRtl ? 'الطاولة: $name' : 'Table: $name';
+
   String cardThemePreview(String themeLabel) {
     return isRtl
         ? 'معاينة سمة أوراق $themeLabel'
@@ -1580,7 +1647,7 @@ class AppStrings {
 
   String representedJoker(String represented) {
     return isRtl
-        ? 'يمثل $represented في المجموعات والتكميلات والتسجيل.'
+        ? 'يمثل $represented في المجموعات والتغطيات والتسجيل.'
         : 'Represents $represented for melds, covers, and scoring.';
   }
 
@@ -1740,7 +1807,7 @@ class AppStrings {
 
   String representedJokerGuided(String represented) {
     return isRtl
-        ? 'يمثل $represented في المجموعات والتكميلات والتسجيل. عرض الذاكرة يكشفه لفترة قصيرة ثم يخفيه.'
+        ? 'يمثل $represented في المجموعات والتغطيات والتسجيل. عرض الذاكرة يكشفه لفترة قصيرة ثم يخفيه.'
         : 'Represents $represented for melds, covers, and scoring. Memory display reveals this briefly, then quiets it.';
   }
 
@@ -2025,7 +2092,7 @@ class AppStrings {
 
   String roundsPlayed(int rounds) {
     if (isRtl) {
-      return rounds == 1 ? 'لُعبت جولة واحدة' : 'لُعبت $rounds جولات';
+      return 'عدد الجولات: $rounds';
     }
     return rounds == 1 ? '1 round played' : '$rounds rounds played';
   }
@@ -2092,7 +2159,7 @@ class AppStrings {
     return switch (message) {
       'That card cannot be discarded now.' => 'لا يمكن رمي هذه الورقة الآن.',
       'Drop a valid meld, cover, or joker replacement.' =>
-        'أسقط مجموعة صحيحة أو تكملة أو استبدال جوكر.',
+        'أسقط مجموعة صحيحة أو تغطية أو استبدال جوكر.',
       'That card does not fit this meld.' =>
         'هذه الورقة لا تناسب هذه المجموعة.',
       'Could not save the table. You can keep playing.' =>
@@ -2101,14 +2168,14 @@ class AppStrings {
         'اللاعب التالي مباشرة فقط يمكنه إعلان الخمسين.',
       'Fifty timer expired.' => 'انتهى مؤقت الخمسين.',
       'Fifty must use the discarded card in the finish.' =>
-        'يجب أن يستخدم الخمسين الورقة المرمية في الإنهاء.',
-      'Valid Fifty.' => 'خمسين صحيح.',
-      'Fifty claimed.' => 'أُعلن الخمسين.',
+        'يجب أن تدخل الورقة المرمية في إنهاء الخمسين.',
+      'Valid Fifty.' => 'خمسين صحيحة.',
+      'Fifty claimed.' => 'أُعلنت الخمسين.',
       'Fifty claimed — prove the finish before ending the turn.' =>
-        'أُعلن الخمسين — أثبت الإنهاء قبل نهاية الدور.',
-      'Fifty proven.' => 'أُثبت الخمسين.',
+        'أُعلنت الخمسين — أثبت الإنهاء قبل نهاية الدور.',
+      'Fifty proven.' => 'أُثبتت الخمسين.',
       'The claimed card must be used in a meld or cover, never discarded.' =>
-        'الورقة المعلنة يجب أن تُستخدم في مجموعة أو تكميلة، ولا تُرمى أبدا.',
+        'الورقة المعلنة يجب أن تُستخدم في مجموعة أو تغطية، ولا تُرمى أبدا.',
       'That last card does not prove the Fifty.' =>
         'هذه الورقة الأخيرة لا تثبت الخمسين.',
       'That card cannot end the proof turn — pick a plain discard.' =>
@@ -2119,21 +2186,21 @@ class AppStrings {
           'turn.' =>
         'لا يمكن إرجاع الورقة المعلنة — أثبت الخمسين أو أنهِ الدور.',
       'The taken card cannot be discarded — use it in a meld or cover.' =>
-        'لا يمكن رمي الورقة المأخوذة — استخدمها في مجموعة أو تكميلة.',
+        'لا يمكن رمي الورقة المأخوذة — استخدمها في مجموعة أو تغطية.',
       'Use or return the taken card before ending the turn.' =>
         'استخدم الورقة المأخوذة أو أرجعها قبل إنهاء الدور.',
       'Take back your staged melds before returning the taken card.' =>
         'استرجع مجموعاتك المرحلية قبل إرجاع الورقة المأخوذة.',
-      'Final discard may use a cover.' => 'يمكن أن تكون الرمية الأخيرة تكملة.',
+      'Final discard may use a cover.' => 'يمكن أن تكون الرمية الأخيرة تغطية.',
       'This card is a cover and cannot be discarded normally.' =>
-        'هذه الورقة تكملة ولا يمكن رميها بشكل عادي.',
+        'هذه الورقة تغطية ولا يمكن رميها بشكل عادي.',
       'Card can be discarded.' => 'يمكن رمي الورقة.',
       'A finish needs exactly one final discard.' =>
         'الإنهاء يحتاج رمية أخيرة واحدة بالضبط.',
       'A finish needs played cards before the final discard.' =>
         'الإنهاء يحتاج أوراقا ملعوبة قبل الرمية الأخيرة.',
       'Unopened players must open or finish a perfect hand.' =>
-        'اللاعب الذي لم يفتح يجب أن يفتح أو ينهي يدا كاملة.',
+        'اللاعب الذي لم يفتتح يجب أن يفتتح أو ينهي يدا كاملة.',
       'Perfect hand finish bypasses opening.' =>
         'إنهاء اليد الكاملة يتجاوز الافتتاح.',
       'Valid finish.' => 'إنهاء صحيح.',
@@ -2152,12 +2219,12 @@ class AppStrings {
       'Strict penalty: +3.' => 'عقوبة الوضع الصارم: +3.',
       'Table mistake: +17 and out of this round.' =>
         'خطأ وضع الطاولة: +17 وخروج من هذه الجولة.',
-      'This player has already opened.' => 'هذا اللاعب فتح بالفعل.',
-      'Covers cannot satisfy opening.' => 'التكميلات لا تحقق الافتتاح.',
+      'This player has already opened.' => 'هذا اللاعب افتتح بالفعل.',
+      'Covers cannot satisfy opening.' => 'التغطيات لا تحقق الافتتاح.',
       'Opening needs at least one meld.' =>
         'الافتتاح يحتاج مجموعة واحدة على الأقل.',
       'Table plays returned to your hand.' => 'أعيدت لعبات الطاولة إلى يدك.',
-      'Covers returned to your hand.' => 'أعيدت التكميلات إلى يدك.',
+      'Covers returned to your hand.' => 'أعيدت التغطيات إلى يدك.',
       'Opening melds returned to your hand.' =>
         'أعيدت مجموعات الافتتاح إلى يدك.',
       'Valid table play.' => 'لعب طاولة صحيح.',
@@ -3064,7 +3131,7 @@ const _arabicValues = {
   'checkingSavedMatch': 'جاري التحقق من وجود مباراة محفوظة...',
   'abandonSavedMatch': 'حذف المباراة المحفوظة',
   'classicModeDescription':
-      'أربعة لاعبين، رزمتين من الأوراق، والحد الأدنى للنزول هو 51 نقطة.',
+      'أربعة لاعبين برزمتين، والافتتاح من 51، مع التغطيات والجوكر والخمسين.',
   'setupTitle': 'تجهيز المباراة',
   'startTable': 'ابدأ الطاولة',
   'couldNotSaveSetup':
@@ -3078,47 +3145,47 @@ const _arabicValues = {
   'settingsTitle': 'الإعدادات',
   'helpTitle': 'القوانين والتعليم',
   'helpIntro':
-      'لعبة الحريق هي لعبة أوراق تكتيكية كلاسيكية تُلعب بأربعة لاعبين وباستخدام رزمتي أوراق كاملتين مع الجواكر. الهدف الأساسي هو إفراغ يدك تماماً من الأوراق عبر تشكيل مجموعات قانونية، أو اقتناص ورقة يرميها الخصم لإعلان "الحريق" (خمسين) وتحقيق فوز ساحق.',
-  'helpSetupTitle': 'التوزيع والترتيب الأولي',
+      'مرجع سريع لقوانين الحريق الكلاسيكي: اللعب والنقاط والخمسين وحفظ المباراة.',
+  'helpSetupTitle': 'التوزيع',
   'helpSetupBody':
       'أربعة لاعبين: أنت وثلاثة من الكمبيوتر، ويدور اللعب عكس عقارب الساعة. يبدأ التطبيق برزمتين وجوكرين لتكفي الأوراق أربعة لاعبين. يأخذ كل لاعب 14 ورقة، ويأخذ صاحب البداية 15 ورقة ولا يسحب في دوره الأول.',
-  'helpTurnFlowTitle': 'سير وتتابع الدور',
+  'helpTurnFlowTitle': 'سير الدور',
   'helpTurnFlowBody':
       'يبدأ صاحب البداية باللعب مباشرة دون سحب. أما بقية الأدوار فتبدأ بالسحب من كومة السحب أو بأخذ آخر رمية. الورقة المأخوذة تصبح معلقة: يمكنك استخدامها في مجموعة أو تغطية في أي وقت من الدور، لكن الدور لا ينتهي وهي غير مستخدمة، ولا يمكن أن تكون هي رمية نهاية الدور. ويمكنك إرجاعها ما دمت لم تستخدمها.',
   'helpRoundResetTitle': 'إعادة التوزيع',
   'helpRoundResetBody':
       'قبل أن يلعب أحد، يمكن للاعب معه أربعة أزواج من الأوراق المتطابقة، أو ثلاثة أزواج وجوكر، أن يطلب إعادة التوزيع. يصوّت كل لاعب آخر، ويُقبل الطلب إذا وافق نصفهم على الأقل. تبقى النقاط والجولة وصاحب البداية كما هي. وإذا رُفض الطلب فلا يمكن لذلك اللاعب أن يطلب مرة أخرى في هذه الجولة.',
-  'helpOpeningTitle': 'شرط النزول الأول (51)',
+  'helpOpeningTitle': 'الافتتاح وحدّه',
   'helpOpeningBody':
       'شرط الافتتاح (النزول الأول) هو 51، ويمكن اختيار 75 من إعدادات المباراة. تفتتح بإنزال مجموعة جديدة أو أكثر يبلغ مجموع قيمها الشرط الحالي، ولا تُحسب التغطيات في الافتتاح. أول من يفتتح يملك حد الافتتاح ويمكنه رفعه حتى يفتتح لاعب ثانٍ، ثم يثبت الحد.',
-  'helpCoversTitle': 'تركيب الأوراق (التغطية)',
+  'helpCoversTitle': 'التغطية',
   'helpCoversBody':
       'ورقة التغطية هي ورقة يمكن إضافتها الآن إلى مجموعة موجودة على الطاولة. في السلاسل تصلح الورقة المجاورة مباشرة فقط، وبعد إضافتها قد تصبح الورقة التي تليها تغطية أيضاً. لا يمكن عادةً رمي ورقة التغطية، سواء افتتح اللاعب أم لم يفتتح، لكنها يمكن أن تكون الرمية الأخيرة عند الإنهاء.',
-  'helpJokersTitle': 'قوة واستخدام الجوكر',
+  'helpJokersTitle': 'الجوكر',
   'helpJokersBody':
       'يمثل الجوكر ورقة محددة عند إنزاله في مجموعة أو تغطية. إذا كان يصلح لأكثر من ورقة فعليك أن تختار، أما الكمبيوتر فيختار بطريقة ثابتة. يمكن لمن افتتح أن يستبدل جوكراً على الطاولة بالورقة التي يمثلها ويأخذ الجوكر. لا يُرمى الجوكر أثناء اللعب العادي أبداً، لكن يمكن أن يكون الرمية الأخيرة.',
-  'helpFiftyTitle': 'إعلان الحريق (خمسين - Khamsin)',
+  'helpFiftyTitle': 'الخمسين',
   'helpFiftyBody':
       'بعد كل رمية، لا يستطيع إعلان الخمسين إلا اللاعب التالي مباشرة، وقبل انتهاء المؤقت. الإعلان يأخذ الورقة المرمية إلى اليد، ثم يثبت اللاعب الإنهاء دون مؤقت: مجموعات أو تغطيات بأي ترتيب. يجب أن تنزل الورقة المأخوذة في مجموعة أو تغطية، ولا يجوز رميها. في وضعي التدريب والقياسي يظهر زر الخمسين فقط عندما يكون الإنهاء ممكناً، ولا يمكن إنهاء الدور دون إثبات. في الوضع الصارم يكلف إنهاء الدور دون إثبات +3 وينتهي الدور عادياً، وفي وضع الطاولة يخرج اللاعب من الجولة. إذا فات المؤقت فما زال بإمكان اللاعب أخذ الورقة أخذاً عادياً إن كان ذلك قانونياً، لكن الإنهاء يُحسب عادياً لا خمسين.',
   'helpScoringTitle': 'نهاية الجولة وحساب النقاط',
   'helpScoringBody':
       'الفائز بإنهاء عادي يسجل -1. في الخمسين يسجل الفائز -3 (أو -1 في الجولة الأولى)، ويضيف من رمى الورقة عدد أوراقه الباقية زائد 3. ويضيف بقية اللاعبين عدد أوراقهم الباقية؛ العبرة بعدد الأوراق لا بقيمها. الجولة التي تنتهي بالتعادل لا تغيّر النقاط. يخرج من المباراة كل من بلغ 31 نقطة أو أكثر، ويفوز آخر لاعب باقٍ.',
-  'helpMistakePresetsTitle': 'قوانين الطاولة والأخطاء',
+  'helpMistakePresetsTitle': 'الأخطاء على الطاولة',
   'helpMistakePresetsBody':
       'وضعا التدريب والقياسي يمنعان الحركات غير القانونية. الوضع الصارم يسمح بأخطاء محددة مع +3 ويبقي اللاعب في الجولة. وضع الطاولة يسمح بأخطاء محددة مع +17 ويخرج اللاعب من الجولة الحالية. رمي الجوكر أثناء اللعب العادي ممنوع في كل المستويات.',
-  'helpPauseResumeTitle': 'إدارة وتحكم المباراة',
+  'helpPauseResumeTitle': 'الإيقاف والمتابعة',
   'helpPauseResumeBody':
       'يحفظ التطبيق المباراة على جهازك أثناء اللعب، عند كل تغيير آمن على الطاولة. "متابعة اللعب" تعيد الأيدي وكومة السحب وساحة الرمي ومرحلة الدور والورقة المعلقة والإعدادات كما كانت. أما "حذف المباراة المحفوظة" فيمسح الحفظ من الجهاز.',
-  'helpPlannedModesTitle': 'ميزات قادمة في التحديثات',
+  'helpPlannedModesTitle': 'أوضاع قادمة',
   'helpPlannedModesBody':
-      'نخطط لإضافة حريق 14 وطور مخصص للخمسينات لاحقاً. الإصدار الأول يركز على الحريق الكلاسيكي.',
-  'splashTagline': 'لعبة الأوراق التكتيكية الأشهر برزمتين وجواكر.',
+      'نخطط لإضافة حريق 14 ووضع خاص بالخمسين لاحقاً. الإصدار الأول يركز على الحريق الكلاسيكي.',
+  'splashTagline': 'الحريق الكلاسيكي، دون إنترنت',
   'splashTapToContinue': 'اضغط للاستمرار',
-  'scores': 'جدول الترتيب',
+  'scores': 'النقاط',
   'pauseTable': 'إيقاف مؤقت',
   'skipToNextRound': 'التخطي إلى الجولة التالية',
-  'scoresTitle': 'ترتيب المتسابقين',
-  'pauseTitle': 'تم إيقاف الطاولة مؤقتاً',
+  'scoresTitle': 'نقاط المباراة',
+  'pauseTitle': 'توقف مؤقت',
   'resumeTable': 'مواصلة اللعب',
   'leaveTable': 'الخروج للقائمة',
   'pauseInMatchControls': 'التحكم في الطاولة',
@@ -3126,14 +3193,14 @@ const _arabicValues = {
   'fastCpuTurns': 'لعب سريع للكمبيوتر',
   'fastCpuTurnsDescription':
       'تقصير انتظار الكمبيوتر وحركة أوراقه لتنتهي أدوار الخصوم أسرع.',
-  'hapticsLabel': 'الاهتزاز (Haptic)',
-  'hapticsHelp': 'تفعيل اهتزاز الجهاز عند التفاعل مع الأوراق.',
+  'hapticsLabel': 'الاهتزاز',
+  'hapticsHelp': 'اهتزاز خفيف عند اللمس ووضع الأوراق والخمسين.',
   'soundLabel': 'المؤثرات الصوتية',
   'soundHelp': 'تشغيل أصوات تحريك الأوراق والإعلانات على الطاولة.',
   'highContrastCards': 'إشارات عالية التباين',
   'highContrastCardsDescription':
       'إبراز أوضح للأوراق المظللة ونوافذ الطاولة دون تغيير رسوم الأوراق المختارة.',
-  'aboutLicenses': 'التراخيص والمكونات الحرة',
+  'aboutLicenses': 'حول التطبيق والتراخيص',
   'aboutHeader': 'حول طاولة حريق',
   'aboutBody':
       'حريق سوداني مفتوح المصدر، يعمل دون اتصال، وبدون إعلانات. المصدر على GitHub.',
@@ -3153,57 +3220,51 @@ const _arabicValues = {
   'licensesFooter':
       'تحتفظ الملفات المضمنة بتراخيصها الأصلية CC0 / الملكية العامة.',
   'playMeld': 'أنزل المجموعة',
-  'sortByRank': 'ترتيب حسب الرتبة (الأرقام)',
-  'sortBySuit': 'ترتيب حسب الفئة (النوع)',
-  'sortManual': 'ترتيب يدوي حر',
-  'sortByRankDescription':
-      'ترتيب الأوراق حسب قيمتها ليسهل عليك رؤية المجاميع المتشابهة.',
-  'sortBySuitDescription':
-      'تجميع الأوراق حسب نوعها (قلوب، بستوني...) لمساعدتك في بناء المتواليات السلسة.',
-  'sortManualDescription':
-      'الاحتفاظ بالأوراق في الأماكن التي تضعها فيها بنفسك تماماً.',
-  'tableRules': 'قوانين الطاولة الحالية',
-  'tableRulesDescription': 'المعطيات والإعدادات التي تحكم جلسة اللعب الحالية.',
+  'sortByRank': 'حسب الرقم',
+  'sortBySuit': 'حسب النوع',
+  'sortManual': 'يدوي',
+  'sortByRankDescription': 'حسب الرقم أولاً، ثم النوع.',
+  'sortBySuitDescription': 'حسب النوع أولاً، ثم الرقم.',
+  'sortManualDescription': 'اسحب الأوراق لترتبها بنفسك.',
+  'tableRules': 'قوانين الطاولة',
+  'tableRulesDescription': 'عدد الرزم ومهلة الخمسين.',
   'deckCount': 'عدد رزم الأوراق',
-  'fiftyTimer': 'مهلة إعلان الحريق',
+  'fiftyTimer': 'مهلة الخمسين',
   'fiftyLapsedFinishOnly':
       'أُغلقت نافذة الخمسين. كومة السحب فارغة: خذ الرمية فقط لإنهاء يدك، أو أعدها لتنتهي الجولة.',
-  'handSort': 'الترتيب الافتراضي',
-  'handSortDescription':
-      'طريقة الترتيب التي تُطبق تلقائياً فور توزيع الأوراق في يدك.',
-  'tableStrictnessTitle': 'مستوى صرامة القوانين',
+  'handSort': 'ترتيب الأوراق',
+  'handSortDescription': 'ترتيب يدك عند بداية كل جولة.',
+  'tableStrictnessTitle': 'صرامة الطاولة',
   'tableStrictnessSectionDescription':
-      'تحدد كيفية قيام الحكم بالتحقق من الحركات واحتساب العقوبات على الأخطاء.',
+      'ما يُمنع من الأخطاء، والتلميحات، وتذكّر الجوكر. لا تتغير أثناء المباراة.',
   'strictnessLockedActiveMatch':
       'مستوى الصرامة مقفل أثناء المباراة. غادر الطاولة وابدأ مباراة جديدة لتغييره.',
   'look': 'المظهر',
-  'lookDescription':
-      'تخصيص أشكال وألوان الأوراق والسمات البصرية عالية التباين.',
-  'feel': 'التحكم والاستجابة',
-  'feelDescription':
-      'ضبط الاهتزازات، التنبيهات الصوتية، وسرعة تفكير الكمبيوتر.',
+  'lookDescription': 'شكل الأوراق والطاولة تحتها.',
+  'feel': 'الحركة والصوت',
+  'feelDescription': 'حركة الأوراق والاهتزاز والأصوات.',
   'language': 'اللغة / Language',
   'languageDescription': 'اختر لغة واجهة التطبيق.',
   'englishLanguage': 'English (الإنجليزية)',
   'arabicLanguage': 'العربية',
-  'tableSurface': 'مظهر خلفية الطاولة',
-  'tableSurfaceDescription': 'اختر لون ونوع خامة سطح طاولة اللعب.',
-  'themeLockedActiveMatch':
-      'يتم قفل تخصيص المظهر مؤقتاً أثناء اللعب لتفادي تشتت الانتباه.',
-  'codeRendered': 'برمجي بالكامل',
-  'bundledAsset': 'ملف ناقل مدمج',
-  'smallTableReady': 'تم تحسين وتنسيق الواجهة لتناسب شاشات الهواتف القياسية.',
+  'tableSurface': 'سطح الطاولة',
+  'tableSurfaceDescription':
+      'اضغط على لون لتغيير سطح الطاولة. القوانين ورسوم الأوراق لا تتغير.',
+  'themeLockedActiveMatch': 'لا يمكن تغيير شكل الأوراق أثناء المباراة.',
+  'codeRendered': 'مرسومة بالبرنامج',
+  'bundledAsset': 'صور مرفقة',
+  'smallTableReady': 'مناسبة للشاشات الصغيرة',
   'compactQaPending': 'لم يُختبر بعد على الشاشات الصغيرة.',
-  'cpuDifficulty': 'مستوى ذكاء المنافسين',
-  'beginner': 'كمبيوتر مبتدئ',
-  'casual': 'كمبيوتر متوسط',
-  'skilled': 'كمبيوتر محترف',
-  'expert': 'كمبيوتر خبير جداً',
-  'firstStarter': 'بادئ التوزيع الأول',
-  'youStart': 'يبدأ اللاعب (أنت) أولاً',
-  'random': 'اختيار عشوائي',
-  'openingRequirement': 'حد النزول الأدنى',
-  'jokers': 'أوراق الجوكر',
+  'cpuDifficulty': 'مستوى الكمبيوتر',
+  'beginner': 'مبتدئ',
+  'casual': 'متوسط',
+  'skilled': 'محترف',
+  'expert': 'خبير',
+  'firstStarter': 'من يبدأ',
+  'youStart': 'أنت تبدأ',
+  'random': 'عشوائي',
+  'openingRequirement': 'حد الافتتاح',
+  'jokers': 'الجوكر',
   'historyTitle': 'سجل المباريات',
   'historyMenuLabel': 'السجل',
   'historyEmptyTitle': 'لا توجد مباريات محفوظة بعد',
@@ -3325,13 +3386,13 @@ const _arabicValues = {
   'statsAverageMargin': 'متوسط الفارق',
   'statsMarginDirection':
       'القيمة الموجبة تعني أنك أنهيت المباراة متقدماً على أقوى منافسيك.',
-  'houseRules': 'قوانين البيت/الجلسة',
-  'edit': 'تعديل الإعدادات',
+  'houseRules': 'قوانين الطاولة',
+  'edit': 'تعديل',
   'normal': 'سرعة عادية',
   'fast': 'سريع',
   'reduced': 'حركة أقل',
-  'normalMotion': 'حركة عادية طبيعية',
-  'fastMotion': 'حركة متسارعة',
+  'normalMotion': 'حركة عادية',
+  'fastMotion': 'حركة سريعة',
   'reducedMotion': 'حركة أقل',
   'normalMotionHint': 'تنتقل الأوراق عبر الطاولة بإيقاع مريح.',
   'fastMotionHint': 'حركة أسرع للأوراق وانتظار أقصر بين الأدوار.',
@@ -3340,18 +3401,18 @@ const _arabicValues = {
   'osReducedMotionHint':
       'جهازك مضبوط على حركة أقل، فتظهر الأوراق في مكانها مهما اخترت هنا.',
   'sandlineLounge': 'صالون الرمال',
-  'darkFelt': 'مخمل داكن كلاسيكي',
-  'lightWood': 'خشب مصقول فاتح',
+  'darkFelt': 'جوخ داكن',
+  'lightWood': 'خشب فاتح',
   'midnightSapphire': 'ياقوت منتصف الليل',
-  'crimsonClay': 'طين قرمزي غني',
+  'crimsonClay': 'طين قرمزي',
   'close': 'إغلاق',
   'empty': 'مكان فارغ',
-  'matchOver': 'انتهت المباراة كاملة',
-  'youWinTheMatch': 'تهانينا الحارة! لقد فزت بالمباراة وتصدرت الطاولة!',
-  'newMatchSameSetup': 'إعادة اللعب (بنفس القوانين)',
-  'wonByFifty': 'انتهت الجولة بإعلان حريق (خمسين) ناجح.',
-  'wonByFinish': 'انتهت الجولة بإنهاء لاعب لكافة أوراقه (خروج).',
-  'returnToMenu': 'العودة للقائمة الرئيسية',
+  'matchOver': 'انتهت المباراة',
+  'youWinTheMatch': 'فزت بالمباراة',
+  'newMatchSameSetup': 'مباراة جديدة بنفس الإعدادات',
+  'wonByFifty': 'انتهت بالخمسين',
+  'wonByFinish': 'انتهت بإنهاء عادي',
+  'returnToMenu': 'القائمة الرئيسية',
   'leaveMatchTitle': 'مغادرة الطاولة؟',
   'leaveMatchBody': 'تم حفظ مباراتك — يمكنك استئنافها من القائمة.',
   'giveUpFiftyTitle': 'التخلي عن الخمسين؟',
@@ -3362,8 +3423,8 @@ const _arabicValues = {
   'giveUpFiftyConfirm': 'تخلَّ عنها',
   'keepTrying': 'متابعة المحاولة',
   'eliminated': 'خرج من المباراة',
-  'nextNow': 'الانتقال للخطوة التالية',
-  'menu': 'تصفح القائمة',
+  'nextNow': 'التالي الآن',
+  'menu': 'القائمة',
   'couldNotSaveTable': 'تعذر حفظ الطاولة. يمكنك متابعة اللعب.',
   'couldNotDiscardSave': 'تعذر تأكيد حذف الحفظ الحالي. أعد المحاولة.',
   'archiveRecoveryRequired':
@@ -3376,33 +3437,34 @@ const _arabicValues = {
   'historyPlacementUnknown': 'الترتيب غير معروف',
   'reportTableIssue': 'الإبلاغ عن مشكلة في الطاولة',
   'exportMatchReport': 'تصدير تقرير المباراة',
-  'matchReportShareReady': 'تم تجميع بيانات وسجل تقدم المباراة بنجاح.',
+  'matchReportShareReady': 'تقرير المباراة جاهز للمشاركة.',
   'matchReportCopyFallback':
       'مشاركة الملف غير متاحة هنا. هل تريد نسخ نص التقرير بدلاً من ذلك؟',
   'copyReport': 'نسخ التقرير',
-  'matchReportCopied': 'تم نسخ تقرير حالة المباراة إلى الحافظة بنجاح.',
-  'matchReportCopyFailed': 'فشل نسخ نص البيانات.',
+  'matchReportCopied': 'نُسخ تقرير المباراة.',
+  'matchReportCopyFailed': 'تعذّر نسخ تقرير المباراة.',
   'matchReportConfirmTitle': 'الإبلاغ عن هذه الطاولة',
   'matchReportConfirmBody':
       'يتضمن التقرير حالة اللعبة الحالية وبيانات التشخيص حتى يمكن إعادة إنتاج ما حدث على هذه الطاولة. لا يتضمن اسمك ولا إعداداتك ولا أي معلومات شخصية.',
-  'shareReport': 'إرسال حزمة تقرير الأخطاء',
-  'matchReportGenerationFailed': 'فشل التقاط حالة مسار تشغيل اللعبة الحالية.',
+  'shareReport': 'مشاركة التقرير',
+  'matchReportGenerationFailed': 'تعذّر إنشاء تقرير المباراة.',
   'cpuEast': 'الكمبيوتر (شرق)',
   'cpuNorth': 'الكمبيوتر (شمال)',
   'cpuWest': 'الكمبيوتر (غرب)',
   'joker': 'جوكر',
-  'chooseJokerIdentity': 'تحديد هوية وورقة الجوكر المنزل',
-  'unassignedJoker': 'جوكر حر غير محدد',
-  'unassignedJokerGuided': 'جوكر بحاجة إلى تحديد هويته حسب سياق المجموعة.',
-  'onboardingSkip': 'تخطي الشرح',
+  'chooseJokerIdentity': 'اختر هوية الجوكر',
+  'unassignedJoker': 'جوكر دون هوية.',
+  'unassignedJokerGuided':
+      'جوكر دون هوية. اختر هويته عندما تحتاجه مجموعة صحيحة.',
+  'onboardingSkip': 'تخطي المقدمة',
   'onboardingNext': 'التالي',
   'onboardingDone': 'تم',
-  'onboardingStartPractice': 'دخول وضع التدريب',
-  'onboardingStartPlaying': 'دخول الطاولة الرئيسية',
+  'onboardingStartPractice': 'جرّب التدريب الموجه',
+  'onboardingStartPlaying': 'ابدأ اللعب',
   'onboardingWelcomeTitle': 'مرحباً بك في طاولة حريق',
   'onboardingWelcomeBody':
       'الحريق الكلاسيكي لعبة ورق لأربعة لاعبين، ويدور اللعب عكس عقارب الساعة. كوّن المجموعات، وافتتح بالقيمة المطلوبة، وكن أول من ينهي أوراقه. آخر لاعب يبقى تحت 31 نقطة يفوز بالمباراة.',
-  'onboardingTurnTitle': 'إيقاع وتتابع الدور',
+  'onboardingTurnTitle': 'الدور في ثلاث خطوات',
   'onboardingTurnBody':
       'اسحب من كومة السحب أو خذ آخر رمية، وأنزل المجموعات والتغطيات متى استطعت، ثم أنهِ دورك برمي ورقة. الافتتاح والتغطية والجوكر والخمسين تزيد التحدي، ولكل منها تدريب قصير خاص.',
   'onboardingLearnTitle': 'تعلّم بطريقتك',
@@ -3413,151 +3475,135 @@ const _arabicValues = {
       'ابدأ بالتدريب الموجه، أو انتقل مباشرة إلى الطاولة. يمكنك إعادة هذه المقدمة في أي وقت من "القوانين والتعليم".',
   'practiceTitle': 'التدريب الموجه',
   'practiceIntro':
-      'أيادٍ قصيرة، آلية واحدة لكل منها، وتنتهي لحظة إتقانك للحركة. تخطَّ ما تعرفه وأعد ما نسيته — هذه القائمة لا تعيق اللعب العادي أبدا.',
+      'أيدٍ قصيرة، في كل منها حركة واحدة، وتنتهي عندما تنفذها. تخطَّ ما تعرفه وأعد ما نسيته. هذه القائمة لا تمنعك من اللعب العادي أبداً.',
   'practiceReplayIntro': 'إعادة المقدمة',
-  'practiceStatusNotStarted': 'متاح للبدء',
-  'practiceStatusSkipped': 'تم تخطيه',
-  'practiceStatusCompleted': 'تم الإتقان ✓',
-  'practiceStart': 'بدء الدرس',
-  'practiceReplay': 'إعادة الدرس للمراجعة',
-  'practiceSkip': 'تحديد كـ "تم تخطيه"',
-  'practiceUnskip': 'إعادة إلى قائمة الدروس',
-  'practiceComingSoon': 'جاري إعداد مواقف ودروس تدريبية إضافية.',
-  'practiceFollowStep':
-      'برجاء تنفيذ الحركة المحددة المطلوبة منك في خطوة الدرس التعليمي الحالية.',
-  'practiceNextLesson': 'الانتقال إلى الدرس التالي',
-  'practicePackFundamentalsTitle': '1. القواعد والأساسيات التقنية',
-  'practicePackCoreTitle': '2. آليات وطرق اللعب الجوهرية',
+  'practiceStatusNotStarted': 'لم يبدأ',
+  'practiceStatusSkipped': 'متخطّى',
+  'practiceStatusCompleted': 'مكتمل',
+  'practiceStart': 'ابدأ',
+  'practiceReplay': 'إعادة',
+  'practiceSkip': 'تخطي',
+  'practiceUnskip': 'إلغاء التخطي',
+  'practiceComingSoon': 'سيصل هذا الدرس في تحديث قادم.',
+  'practiceFollowStep': 'فكرة جيدة، لكن اتبع الخطوة الحالية أولاً.',
+  'practiceNextLesson': 'الدرس التالي',
+  'practicePackFundamentalsTitle': '1. الأساسيات',
+  'practicePackCoreTitle': '2. أساسيات الدور',
   'practicePackTableTitle': '3. آليات الطاولة',
   'practicePackFinishTitle': '4. الإنهاء والخمسين',
-  'practicePackTableStrictnessTitle': '5. مستويات الصرامة والعقوبات الجزائية',
-  'practiceProgress': 'أتقنت {completed} من أصل {total} دروس',
-  'practiceCardValuesTitle': 'قيم وحساب أوراق اللعب',
+  'practicePackTableStrictnessTitle': '5. صرامة الطاولة',
+  'practiceProgress': 'أكملت {completed} من {total}',
+  'practiceCardValuesTitle': 'قيم الأوراق',
   'practiceCardValuesSummary':
       'الأوراق المصورة والآس بـ 10 نقاط، والأوراق الرقمية بقيمة رقمها.',
-  'practiceMeldShapesTitle': 'المجموعات القانونية الصحيحة',
+  'practiceMeldShapesTitle': 'المجموعة المتشابهة والسلسلة',
   'practiceMeldShapesSummary':
-      'تعلم الفرق بين تجميع الأوراق المتشابهة في الرتبة، وتشكيل المتواليات (السلاسل) من نفس الفئة.',
-  'practiceTheAceTitle': 'سلوك وطبيعة ورقة الآس',
+      'شكلا المجموعات: أوراق من رقم واحد، أو سلسلة من نوع واحد.',
+  'practiceTheAceTitle': 'الآس',
   'practiceTheAceSummary':
-      'احترف القواعد الاستثنائية للآس عندما يأتي في بداية السلسلة أو نهايتها والتغير التلقائي لقيمته.',
-  'practiceTurnRhythmTitle': 'إيقاع وخطوات الدور الصحيحة',
+      'يأتي الآس في أول السلسلة أو آخرها، وتهبط قيمته إلى 1 إذا بلغت السلسلة المنخفضة الخمسة.',
+  'practiceTurnRhythmTitle': 'خطوات الدور',
   'practiceTurnRhythmSummary':
-      'تدرب على التتابع الأساسي السليم: اسحب ورقة أولاً، فكر في حركاتك، ثم اختر رميتك بدقة.',
-  'practiceFirstMeldTitle': 'نزولك الأول على الطاولة',
-  'practiceFirstMeldSummary':
-      'تعلم كيفية اختيار الأوراق وتثبيت أول مجموعة لك على سطح طاولة اللعب بشكل صحيح.',
-  'practiceDiscardOpeningTitle': 'النزول عبر ورقة الساحة',
+      'اسحب، والعب إن استطعت، ثم ارمِ ورقة لتنهي دورك.',
+  'practiceFirstMeldTitle': 'أول مجموعة لك',
+  'practiceFirstMeldSummary': 'افتتح بسلسلة واحدة كلها من يدك.',
+  'practiceDiscardOpeningTitle': 'الافتتاح بورقة مرمية',
   'practiceDiscardOpeningSummary':
-      'اكتشف كيف يمكن لاقتناص ورقة مناسبة رماها خصمك أن يفتح لك الطاولة ويحقق لك شرط النزول فوراً.',
+      'خذ الورقة المرمية التي ترفع افتتاحك فوق 51.',
   'practiceBaitDiscardTitle': 'رمية الطُعم',
   'practiceBaitDiscardSummary': 'ليست كل رمية تبدو مفيدة تستحق الأخذ.',
-  'practicePendingDiscardTitle': 'قانون ورقة الرمي المعلقة',
+  'practicePendingDiscardTitle': 'أخذ الورقة المرمية',
   'practicePendingDiscardSummary':
-      'افهم القيود الصارمة التي تفرض على يدك في نفس الدور فور قيامك بسحب ورقة مكشوفة من ساحة الرمي.',
-  'practiceOpeningTitle': 'حاجز الـ 51 نقطة للنزول',
+      'الورقة المأخوذة تُستخدم في لعبة، أو تُعاد قبل السحب.',
+  'practiceOpeningTitle': 'بلوغ 51 للافتتاح',
   'practiceOpeningSummary':
-      'احسب مجموع قيم أوراقك عبر مجاميع متعددة لتضمن تجاوز الحد الأدنى المطلوب لفتح الطاولة.',
+      'اجمع أكثر من مجموعة في دور واحد لتبلغ حد الافتتاح.',
   'practiceBenchmarkTitle': 'ضغط حد الافتتاح',
   'practiceBenchmarkSummary':
       'الافتتاح الأول العالي يرفع الحد الذي يجب أن يبلغه الآخرون.',
-  'practiceSequenceCoverTitle': 'تغطية وتمديد المتواليات',
+  'practiceSequenceCoverTitle': 'أكثر من تغطية',
   'practiceSequenceCoverSummary':
-      'تعلم الطريقة الصحيحة لتركيب أوراق فردية متوالية من يدك على سلاسل منزلة بالفعل في الطاولة.',
-  'practiceSetCoverTitle': 'تغطية وتمديد المجموعات المتشابهة',
-  'practiceSetCoverSummary':
-      'تعلم كيفية تركيب أوراق من نفس الرقم لتوسيع المجموعات المتشابهة الموجودة على سطح اللعب.',
-  'practiceCoverDiscardTitle': 'شرط وقيود رمي أوراق التركيب',
-  'practiceCoverDiscardSummary':
-      'افهم لماذا تمنعك القوانين تماماً من رمي ورقة في الساحة إذا كانت تصلح للتركيب على الطاولة.',
-  'practiceJokerIdentityTitle': 'إعلان هوية الجوكر',
-  'practiceJokerIdentitySummary':
-      'تحديد الرتبة والنوع الدقيق الذي سيمثله الجوكر بدقة لحظة نزوله إلى ساحة اللعب.',
-  'practiceJokerReplacementTitle': 'استبدال واسترجاع الجوكر',
+      'زد سلسلة بورقتين وأكمل مجموعة ثانية في الدور نفسه.',
+  'practiceSetCoverTitle': 'أول تغطية لك',
+  'practiceSetCoverSummary': 'أضف ورقة من يدك إلى مجموعة لاعب آخر.',
+  'practiceCoverDiscardTitle': 'رمي ورقة التغطية',
+  'practiceCoverDiscardSummary': 'لماذا لا يمكنك عادةً رمي ورقة تصلح للتغطية.',
+  'practiceJokerIdentityTitle': 'هوية الجوكر',
+  'practiceJokerIdentitySummary': 'اختر الورقة التي يمثلها الجوكر عند إنزاله.',
+  'practiceJokerReplacementTitle': 'استبدال الجوكر',
   'practiceJokerReplacementSummary':
-      'أنزل الورقة الحقيقية مكان جوكر مقلد على الطاولة لتستعيده وتضمه إلى يدك مجدداً.',
-  'practiceFinalDiscardTitle': 'قيد ورقة الرمية الأخيرة',
-  'practiceFinalDiscardSummary':
-      'تأكد من سبب اشتراط وجود ورقة زائدة مخصصة للرمي في الساحة لإعلان إنهاء يدك بشكل قانوني.',
-  'practiceNormalFinishTitle': 'الإنهاء العادي للجولة',
-  'practiceNormalFinishSummary':
-      'أفرغ يدك بالكامل وراجع كيف تتحول أوراق خصومك المحبوسة إلى نقاط خسارة تسجل عليهم.',
-  'practicePerfectHandTitle': 'الإنهاء باليد المثالية (بدون نزول)',
-  'practicePerfectHandSummary':
-      'إنزال يدك بالكامل كقطع مجاميع مترابطة في دور واحد لتفوز بالجولة وتتجاوز شرط الـ 51 تماماً.',
-  'practiceJokerOutTitle': 'استثناء ختام الجولة بالجوكر',
+      'ضع الورقة الحقيقية مكان الجوكر على الطاولة وخذه إلى يدك.',
+  'practiceFinalDiscardTitle': 'الرمية الأخيرة',
+  'practiceFinalDiscardSummary': 'الإنهاء يحتاج دائماً ورقة أخيرة ترميها.',
+  'practiceNormalFinishTitle': 'إنهاء الجولة',
+  'practiceNormalFinishSummary': 'أنهِ أوراقك وشاهد كيف تُحسب نقاط الجولة.',
+  'practicePerfectHandTitle': 'اليد الكاملة',
+  'practicePerfectHandSummary': 'يد كلها مجموعات تنهي الجولة دون افتتاح.',
+  'practiceJokerOutTitle': 'الجوكر ورقةً أخيرة',
   'practiceJokerOutSummary':
-      'تعرف على الشروط الصارمة والمحددة التي تسمح لك برمي الجوكر كورقة أخيرة لإنهاء يدك.',
-  'practiceFiftyClaimTitle': 'توقيت واقتناص الحريق (خمسين)',
+      'لا يُرمى الجوكر أثناء اللعب، لكن يمكن أن يكون رميتك الأخيرة.',
+  'practiceFiftyClaimTitle': 'توقيت الخمسين',
   'practiceFiftyClaimSummary':
-      'التقط رمية الخصم المناسبة وأعلن حريق فوراً قبل انقضاء العداد التنازلي للمهلة.',
-  'practiceFiftyScoringTitle': 'توزيع نقاط إعلان الحريق',
-  'practiceFiftyScoringSummary':
-      'راجع التحول الضخم والممتاز في جدول الترتيب الذي يحدثه إعلان حريق (خمسين) ناجح.',
-  'practiceStrictnessTitle': 'الفروقات بين مستويات القوانين',
+      'أعلن الخمسين على الورقة المرمية قبل انتهاء المهلة.',
+  'practiceFiftyScoringTitle': 'نقاط الخمسين',
+  'practiceFiftyScoringSummary': 'ما يكسبه الفائز، وما يدفعه من رمى الورقة.',
+  'practiceStrictnessTitle': 'مستويات صرامة الطاولة',
   'practiceStrictnessSummary':
-      'دراسة الاختلافات الهيكلية وآلية الاحتساب بين أوضاع: التدريب، القياسي، الصارم، والطاولة.',
-  'practiceStrictPenaltyTitle': 'الوضع الصارم: الخطأ مدفوع النقاط',
+      'ما الذي يتغير بين التدريب والقياسي والصارم والطاولة.',
+  'practiceStrictPenaltyTitle': 'الوضع الصارم: رمية بـ +3',
   'practiceStrictPenaltySummary':
-      'جرب بنفسك كيف يسمح لك الوضع الصارم بارتكاب حركة خاطئة لكنه يضيف إليك +3 نقاط جزائية فوراً.',
-  'practiceTablePenaltyTitle': 'وضع الطاولة: الاستبعاد المباشر',
+      'في الوضع الصارم، رمي ورقة تصلح للطاولة يكلف +3.',
+  'practiceTablePenaltyTitle': 'وضع الطاولة: +17 وخروج',
   'practiceTablePenaltySummary':
-      'شاهد العواقب الوخيمة لقوانين الجلسة الشديدة التي تعاقبك بـ +17 نقطة وتطرد يدك من الجولة الحالية.',
-  'practiceCardValuesPanelTitle': 'دليل حساب قيم الأوراق والنقاط',
+      'في وضع الطاولة، الرمية نفسها تكلف +17 وتخرجك من الجولة.',
+  'practiceCardValuesPanelTitle': 'قيم الأوراق',
   'practiceCardValuesIntro':
       'الافتتاح (النزول الأول) يجمع قيم الأوراق، وهذه قيمة كل ورقة. أما نقاط نهاية الجولة فتُحسب بعدد الأوراق الباقية في يدك، لا بقيمها.',
-  'practiceCardValuesNumberHeading': 'الأوراق الرقمية (من 2 إلى 10)',
-  'practiceCardValuesNumberLine':
-      'تحسب الأوراق الرقمية بنفس القيمة المكتوبة عليها تماماً. على سبيل المثال، ورقة الـ 7 تساوي 7 نقاط في الحساب.',
-  'practiceCardValuesFaceHeading':
-      'الآس والأوراق المصورة (الولد، الملكة، الملك)',
-  'practiceCardValuesFaceLine':
-      'الآس وكل الأوراق المصورة (الولد، الملكة، الملك) تحسب بـ 10 نقاط لكل ورقة منها.',
+  'practiceCardValuesNumberHeading': 'الأوراق الرقمية (2 إلى 10)',
+  'practiceCardValuesNumberLine': 'قيمتها الرقم المكتوب عليها. السبعة تساوي 7.',
+  'practiceCardValuesFaceHeading': 'الآس والولد والملكة والملك',
+  'practiceCardValuesFaceLine': 'كل ورقة منها تساوي 10.',
   'practiceCardValuesOutro': 'فثلاثة ملوك تساوي 30، والستة تساوي 6.',
   'practiceCardValue2': '= 2 نقطة',
   'practiceCardValue5': '= 5 نقاط',
   'practiceCardValue9': '= 9 نقاط',
   'practiceCardValue10Each': '= 10 نقاط لكل ورقة',
-  'practiceMeldShapesPanelTitle': 'هيكل المجموعات القانونية الصحيحة',
+  'practiceMeldShapesPanelTitle': 'المجموعة المتشابهة والسلسلة',
   'practiceMeldShapesIntro': 'المجموعة هي ثلاث أوراق أو أكثر في أحد شكلين.',
-  'practiceMeldShapesSetHeading': 'المجموعات المتشابهة (مجموعة الرتبة)',
+  'practiceMeldShapesSetHeading': 'المجموعة المتشابهة',
   'practiceMeldShapesSetLine':
-      'تتكون من ثلاث أو أربع أوراق تحمل نفس الرقم أو الرتبة تماماً، بشرط أن تكون من أنواع (فئات) مختلفة. مثال: ثلاثة تسعات مختلفة الأنواع تشكّل مجموعة متشابهة صحيحة.',
-  'practiceMeldShapesRunHeading': 'المتواليات / السلاسل (سلسلة الفئة)',
+      'أوراق من الرقم نفسه وأنواع مختلفة، ثلاث أوراق أو أربع.',
+  'practiceMeldShapesRunHeading': 'السلسلة',
   'practiceMeldShapesRunLine':
-      'تتكون من ثلاث أوراق أو أكثر متتالية في الترتيب الرقمي وتنتمي كلها لنفس النوع (نفس الفئة). مثال: 4 و5 و6 من فئة القلوب تشكّل متوالية صحيحة.',
+      'أوراق متتابعة من نوع واحد، مثل 5 و6 و7 من القلوب. ثلاث أوراق أو أكثر.',
   'practiceMeldShapesOutro':
-      'المجموعة المتشابهة لا تكرر نوعاً، والمتوالية من نوع واحد وأوراقها متتابعة.',
-  'practiceMeldShapesSetCaption':
-      'مجموعة متشابهة صحيحة: نفس الرقم، فئات مختلفة',
-  'practiceMeldShapesRunCaption':
-      'متوالية (سلسلة) صحيحة: أرقام متتالية، نفس الفئة تماماً',
-  'practiceTheAcePanelTitle': 'القواعد الخاصة لورقة الآس (الواحد)',
+      'المجموعة المتشابهة لا تكرر نوعاً، والسلسلة من نوع واحد وأوراقها متتابعة.',
+  'practiceMeldShapesSetCaption': 'مجموعة متشابهة: الرقم نفسه',
+  'practiceMeldShapesRunCaption': 'سلسلة: نوع واحد، أوراق متتابعة',
+  'practiceTheAcePanelTitle': 'الآس',
   'practiceTheAceIntro':
       'الآس أصعب الأوراق في تحديد قيمتها، وفي السلسلة يُلعب بطريقتين.',
-  'practiceTheAceHighHeading': 'الآس في السلسلة المرتفعة',
+  'practiceTheAceHighHeading': 'مرتفع',
   'practiceTheAceHighLine':
       'بعد الملك: ولد، ملكة، ملك، آس من السباتي. تُحسب قيمة الآس 10، فتساوي هذه السلسلة 40.',
-  'practiceTheAceLowHeading': 'الآس في السلسلة المنخفضة',
+  'practiceTheAceLowHeading': 'منخفض',
   'practiceTheAceLowLine':
       'قبل الاثنين: آس، 2، 3، 4 من البستوني. تبقى قيمة الآس 10، فتساوي هذه السلسلة 19.',
-  'practiceTheAceFlipHeading': 'قاعدة الهبوط التلقائي لقيمة الآس',
+  'practiceTheAceFlipHeading': 'هبوط القيمة',
   'practiceTheAceFlipLine':
       'لكن إذا بلغت السلسلة المنخفضة الخمسة عند إنزالها، تهبط قيمة الآس إلى 1. فالسلسلة (آس، 2، 3، 4، 5) من البستوني تساوي 15 لا 24.',
   'practiceTheAceOutro':
       'يُحسم هذا عند إنزال السلسلة. إضافة خمسة لاحقاً إلى سلسلة موجودة على الطاولة لا تغيّر قيمة الآس.',
-  'practiceTheAceHighCaption': 'الآس مرتفع (10 نقاط) ← مجموع نقاط السلسلة: 40',
-  'practiceTheAceLowCaption': 'الآس منخفض (10 نقاط) ← مجموع نقاط السلسلة: 19',
-  'practiceTheAceFlipCaption':
-      'وصلت السلسلة للرقم 5 ← هبط الآس لـ (1 نقطة) ← مجموع نقاط السلسلة: 15',
-  'helpLearningTitle': 'جديد على لعبة الحريق؟',
-  'helpLearningBody':
-      'تعلم أصول اللعبة التكتيكية عبر جولات تدريبية موجهة وقصيرة، أو أعد تشغيل العرض التعريفي الأول.',
-  'practiceLessonCompleteTitle': 'تم إتقان الدرس بنجاح!',
+  'practiceTheAceHighCaption': 'الآس = 10، والسلسلة تساوي 40',
+  'practiceTheAceLowCaption': 'الآس = 10، والسلسلة تساوي 19',
+  'practiceTheAceFlipCaption': 'الآس يهبط إلى 1، والسلسلة تساوي 15',
+  'helpLearningTitle': 'جديد على الحريق؟',
+  'helpLearningBody': 'جرّب أيدي تدريب قصيرة، أو أعد المقدمة الأولى.',
+  'practiceLessonCompleteTitle': 'أكملت الدرس!',
   'practiceLessonCompleteBody':
-      'عمل ممتاز ومتقن! لقد قمت بتنفيذ الحركات المطلوبة بدقة وأثبتَّ فهمك الكامل لهذا المفهوم التكتيكي.',
-  'practiceBackToList': 'العودة لقائمة الدروس',
-  'practiceReplayLesson': 'مراجعة وإعادة الدرس',
+      'أحسنت، نفذت الحركة. يمكنك إعادة الدرس متى شئت من قائمة التدريب.',
+  'practiceBackToList': 'العودة إلى التدريب',
+  'practiceReplayLesson': 'إعادة الدرس',
   'practiceStepLabel': 'الخطوة {step} من أصل {total}',
   'practiceTurnRhythmStep1':
       'يبدأ دورك دائماً بالسحب: اضغط أو اسحب الورقة المقلوبة العليا من كومة السحب لتدخلها إلى يدك.',
@@ -3755,27 +3801,27 @@ const _arabicValues = {
       'اضغط على الخمستين وخمسة القلوب المأخوذة، ثم على زر المجموعة الذهبي.',
   'practiceFiftyScoringStep3': 'ارمِ الملك، ثم انظر ماذا يحدث في جدول النقاط.',
   'practiceFiftyMissed':
-      'انتهت المهلة الزمنية المتاحة لاقتناص الورقة. فاتت فرصة إعلان الحريق للجولة الحالية.',
-  'practiceRestartLesson': 'إعادة ضبط وبدء الدرس التعليمي',
+      'انتهت المهلة، والخمسين لا تنتظر. أعد الدرس وأعلنها أسرع.',
+  'practiceRestartLesson': 'إعادة الدرس من البداية',
   'practiceFiftyScoringCompletion':
       'للخمسين وجهان: تسجل أنت -3، ويضيف لاعب الغرب، الذي رمى الورقة، عدد أوراقه الباقية زائد 3. (الجولة الأولى استثناء: يأخذ الفائز فيها -1.)',
   'practiceTiersIntro':
-      'تطبق الجلسات المختلفة قوانين متفاوتة في الصرامة. فهم هذه المستويات وطريقة عمل الحكم ضروري جداً قبل دخول غمار المباريات التنافسية الكبرى.',
-  'practiceTiersGotIt': 'فهمت ذلك تماماً',
+      'أربع طرق لإدارة الطاولة: القوانين نفسها، والتساهل مختلف.',
+  'practiceTiersGotIt': 'فهمت',
   'practiceTierCoachingBody':
-      'وضع التدريب التفاعلي: يمنع الحركات الخاطئة تماماً، ويمنحك نصائح وإرشادات ذكية ومباشرة في الوقت الفعلي حول سلامة رمياتك وقيم أوراقك.',
+      'الحركات غير القانونية ممنوعة، والمدرب المباشر يعطيك تلميحات. تعلّم هنا.',
   'practiceTierStandardBody':
-      'الوضع القياسي: يقوم الحكم الرقمي بحجب ومنع أي حركة غير قانونية أو رمية خاطئة تلقائياً بصمت، مما يضمن سير اللعب بنظافة وبدون تلميحات.',
+      'الحركات غير القانونية ممنوعة، دون تلميحات. هذا هو الوضع المعتاد.',
   'practiceTierStrictBody':
-      'الوضع الصارم: يسمح بمرور بعض الأخطاء، ولكنه يضيف فوراً +3 نقاط جزائية إلى رصيدك وتبقى في الجولة. وعليك أن تتذكر ما يمثله كل جوكر.',
+      'بعض الأخطاء تمر وتكلف +3 وتبقى في الجولة. وعليك أن تتذكر ما يمثله كل جوكر.',
   'practiceTierTableBody':
-      'قوانين الطاولة (قوانين الجلسة): الوضع الأقسى على الإطلاق. الأخطاء تمر ولكنها تكلفك فوراً عقوبة +17 نقطة جزائية ثقيلة ويتم طرد يدك واستبعادك من بقية الجولة الحالية.',
+      'قوانين الجلسة: الخطأ يكلف +17 وتخرج من بقية الجولة.',
   'practiceStrictPenaltyStep1':
       'العشرة العالقة نفسها، لكن هذه طاولة صارمة. الوضع القياسي يمنع هذه الرمية، أما الصارم فيسمح بها ويحاسبك عليها. ارمِ عشرة القلوب عمداً وانظر كم تكلف.',
   'practiceStrictPenaltyStep1Hint':
       'اسحب عشرة القلوب إلى ساحة الرمي. ستنزل ثم ترجع إلى يدك ويضاف +3 إلى نقاطك، وبهذه العقوبة ينتهي الدرس.',
   'practiceStrictPenaltyStep1Done':
-      'لقد جربتها بنفسك — مرت الرمية الخاطئة، فتم تغريمك بـ +3 نقاط جزائية فوراً وارتدت ورقة الـ 10 إلى يدك مجدداً.',
+      'هذا هو الثمن: +3، وعادت العشرة إلى يدك. الوضع الصارم يحاسبك على الخطأ ويبقيك في الجولة.',
   'practiceStrictPenaltyCompletion':
       'على الطاولة الصارمة يُسمح برمي ورقة تصلح للطاولة، لكنها تكلف +3 بدلاً من أن تُمنع. عادت الورقة إلى يدك وبقيت النقاط. الوضع القياسي كان سيمنع الرمية، أما الصارم فيجعلك تدفع ثمنها.',
   'practiceTablePenaltyStep1':
@@ -3783,7 +3829,7 @@ const _arabicValues = {
   'practiceTablePenaltyStep1Hint':
       'اسحب عشرة القلوب إلى ساحة الرمي. ستمر الرمية، ويضاف +17 إلى نقاطك، وتخرج من الجولة.',
   'practiceTablePenaltyStep1Done':
-      'هذا ما يحدث تماماً — تم تسجيل عقوبة ثقيلة بلغت +17 نقطة جزائية ضدك، وصدر قرار فوري باستبعاد مقعدك وطرد يدك من بقية الجولة الحالية!',
+      'هذا هو الثمن كاملاً: +17 وخرجت من الجولة. وضع الطاولة أقسى المستويات.',
   'practiceTablePenaltyCompletion':
       'في وضع الطاولة تكلف الرمية نفسها +17 وتخرجك من الجولة، وهو أقسى مستوى. تخرج الورقة من يدك نهائياً ولا تلعب في بقية الجولة.',
   'updateAvailableTitle': 'الإصدار {version} متاح الآن',
