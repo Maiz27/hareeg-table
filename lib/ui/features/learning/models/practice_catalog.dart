@@ -8,7 +8,8 @@ import 'practice_lesson_delivery.dart';
 /// Guided practice packs, in teaching order.
 enum PracticePackId {
   /// What a brand-new player needs before the Core turn: card values, meld
-  /// shapes, the ace, and how a match is won. Reading panels, no board.
+  /// shapes, the ace, how a match is won, and round resets. Reading panels, no
+  /// board.
   fundamentals,
 
   /// Core turn basics every new player needs before normal matches feel fair.
@@ -102,6 +103,13 @@ abstract final class PracticeCatalog {
       pack: PracticePackId.fundamentals,
       title: (s) => s.practiceMatchWinTitle,
       summary: (s) => s.practiceMatchWinSummary,
+      delivery: PracticeLessonDelivery.readingPanel(),
+    ),
+    PracticeLesson(
+      id: 'round-reset',
+      pack: PracticePackId.fundamentals,
+      title: (s) => s.practiceRoundResetTitle,
+      summary: (s) => s.practiceRoundResetSummary,
       delivery: PracticeLessonDelivery.readingPanel(),
     ),
     // Core turn basics, in strict teaching order: the loop, then a first

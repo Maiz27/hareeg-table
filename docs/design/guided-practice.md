@@ -250,7 +250,10 @@ Reading panels with real card faces; no board and no turn.
 
 `match-win`, "How a match is won", is a reading panel at the end of the
 Fundamentals pack (`practice_reading_panels.dart`): points, elimination at 31,
-who starts the next round, and the draw when the stock runs out.
+who starts the next round, and the draw when the stock runs out. `round-reset`,
+"Asking for a reset", follows it: which hands qualify, how the table votes, and
+what a passed or refused vote changes. It has no board, because practice tables
+keep the vote closed.
 
 ### Table strictness (`TableStrictnessPracticePack`) — 3
 

@@ -69,7 +69,7 @@ void main() {
     await tester.pumpAndSettle();
     await scrollChecklistToTop(tester);
 
-    expect(find.text('1 of 26 completed'), findsOneWidget);
+    expect(find.text('1 of 27 completed'), findsOneWidget);
     // turn-rhythm now sits below the Fundamentals pack; scroll its tile in to
     // confirm it reads as completed.
     final completedTile = find.byKey(
@@ -179,7 +179,7 @@ void main() {
     await tester.pumpAndSettle();
     await scrollChecklistToTop(tester);
 
-    expect(find.text('0 of 26 completed'), findsOneWidget);
+    expect(find.text('0 of 27 completed'), findsOneWidget);
     expect(matches.saved, same(savedMatch));
     expect(
       learning.progress.statusFor('turn-rhythm'),
@@ -263,7 +263,7 @@ void main() {
     await tester.tap(find.text('Back to practice'));
     await tester.pumpAndSettle();
     await scrollChecklistToTop(tester);
-    expect(find.text('1 of 26 completed'), findsOneWidget);
+    expect(find.text('1 of 27 completed'), findsOneWidget);
   });
 
   testWidgets('discard-opening lesson: take the eight, open with both sets', (
