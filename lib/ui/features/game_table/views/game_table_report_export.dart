@@ -7,8 +7,8 @@ extension _MatchReportExport on _GameTableScreenState {
 
   Future<void> _exportActiveMatchReport() {
     return _exportMatchReport(
-      (generatedAt) => ClassicHareegMatchReport.active(
-        app: HareegAppMetadata.reportMetadata,
+      (app, generatedAt) => ClassicHareegMatchReport.active(
+        app: app,
         platform: currentMatchReportPlatform(),
         generatedAt: generatedAt,
         snapshot: _controller.toPositionSnapshot(savedAt: generatedAt),
@@ -22,8 +22,8 @@ extension _MatchReportExport on _GameTableScreenState {
     ClassicHareegRoundResultPresentation presentation,
   ) {
     return _exportMatchReport(
-      (generatedAt) => ClassicHareegMatchReport.completed(
-        app: HareegAppMetadata.reportMetadata,
+      (app, generatedAt) => ClassicHareegMatchReport.completed(
+        app: app,
         platform: currentMatchReportPlatform(),
         generatedAt: generatedAt,
         snapshot: _controller.toSnapshot(savedAt: generatedAt),
@@ -38,7 +38,11 @@ extension _MatchReportExport on _GameTableScreenState {
   /// Confirms the export, builds the report via [buildReport] and hands it to
   /// the share sheet or the clipboard, as the player chose.
   Future<void> _exportMatchReport(
-    ClassicHareegMatchReport Function(DateTime generatedAt) buildReport,
+    ClassicHareegMatchReport Function(
+      MatchReportAppMetadata app,
+      DateTime generatedAt,
+    )
+    buildReport,
   ) async {
     final choice = await showMatchReportConfirmation(
       context,
@@ -47,9 +51,13 @@ extension _MatchReportExport on _GameTableScreenState {
     if (!mounted || choice == null) {
       return;
     }
+    final app = await HareegAppMetadata.reportMetadata();
+    if (!mounted) {
+      return;
+    }
     final ClassicHareegMatchReport report;
     try {
-      report = buildReport(DateTime.now().toUtc());
+      report = buildReport(app, DateTime.now().toUtc());
     } on Object catch (error, stackTrace) {
       debugPrint('[hareeg:reports] Failed to generate match report: $error');
       debugPrintStack(stackTrace: stackTrace);

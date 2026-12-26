@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +28,7 @@ import 'package:hareeg_table/ui/features/game_table/widgets/fifty_ring.dart';
 import 'package:hareeg_table/ui/features/game_table/widgets/pause_overlay.dart';
 import 'package:hareeg_table/ui/features/game_table/widgets/physical_table_playfield.dart';
 import 'package:hareeg_table/ui/features/game_table/widgets/score_overlay.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../support/test_fixtures.dart';
 import '../../../support/tooltip_finder.dart';
@@ -146,6 +149,45 @@ void main() {
       await tester.tap(find.tooltip('Close'));
       await tester.pumpAndSettle();
       expect(find.text('Report this table'), findsNothing);
+    });
+
+    testWidgets('a copied report names the installed version and build', (
+      tester,
+    ) async {
+      PackageInfo.setMockInitialValues(
+        appName: 'Hareeg Table',
+        packageName: 'com.maiz27.hareegtable',
+        version: '1.0.0-alpha.77',
+        buildNumber: '4242',
+        buildSignature: '',
+      );
+      String? copied;
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+
+      await _openTable(tester);
+      await tester.tap(find.tooltip('Pause'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Report table issue'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy report'));
+      await tester.pumpAndSettle();
+
+      final app = (jsonDecode(copied!) as Map<String, dynamic>)['app'];
+      expect(app, containsPair('version', '1.0.0-alpha.77'));
+      expect(app, containsPair('buildNumber', '4242'));
+
+      // Let the "copied" toast time out.
+      await tester.pumpAndSettle(const Duration(seconds: 4));
     });
 
     testWidgets('turning off table sounds keeps card-tap haptics active', (
