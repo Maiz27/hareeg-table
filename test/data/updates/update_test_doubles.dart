@@ -52,10 +52,14 @@ class FakeUpdateChannel implements UpdateChannel {
 
 /// A fixed installed version.
 class FakeInstalledVersionSource implements InstalledVersionSource {
-  const FakeInstalledVersionSource(this.version);
+  const FakeInstalledVersionSource(this.version, {this.buildNumber = '1'});
 
   final String version;
+  final String buildNumber;
 
   @override
   Future<String> installedVersion() async => version;
+
+  @override
+  Future<String> installedBuildNumber() async => buildNumber;
 }
