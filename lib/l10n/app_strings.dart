@@ -3,6 +3,9 @@ import 'package:flutter/widgets.dart';
 import '../domain/classic_hareeg/models/classic_hareeg_setup.dart';
 import '../domain/classic_hareeg/models/player_seat.dart';
 import '../domain/classic_hareeg/models/playing_card.dart';
+import 'opponent_names.dart';
+
+export 'opponent_names.dart' show OpponentNames;
 
 /// Locale-aware string catalog for user-facing copy.
 ///
@@ -11,7 +14,11 @@ import '../domain/classic_hareeg/models/playing_card.dart';
 /// generated ARB localizations later without changing most app call sites.
 @immutable
 class AppStrings {
-  const AppStrings._(this.languageCode, this._values);
+  const AppStrings._(
+    this.languageCode,
+    this._values, [
+    this._opponents = OpponentNames.none,
+  ]);
 
   /// English strings.
   static const english = AppStrings._('en', _englishValues);
@@ -34,6 +41,25 @@ class AppStrings {
   final String languageCode;
 
   final Map<String, String> _values;
+
+  final OpponentNames _opponents;
+
+  /// This catalog with one match's opponent names in it, so [seatLabel] and
+  /// every sentence naming a seat use them.
+  ///
+  /// Surfaces that show one match put the result in an [AppStringsScope];
+  /// everything below keeps reading `context.strings`.
+  AppStrings withOpponents(OpponentNames opponents) =>
+      AppStrings._(languageCode, _values, opponents);
+
+  @override
+  bool operator ==(Object other) =>
+      other is AppStrings &&
+      other.languageCode == languageCode &&
+      other._opponents == _opponents;
+
+  @override
+  int get hashCode => Object.hash(languageCode, _opponents);
 
   /// Whether this language should be presented right-to-left.
   bool get isRtl => languageCode == 'ar';
@@ -852,10 +878,10 @@ class AppStrings {
     } else if (suit != null) {
       target = suitWord(suit);
     } else {
-      target = isRtl ? 'أوراقًا مشابهة' : 'cards like it';
+      target = isRtl ? 'أوراق مشابهة' : 'cards like it';
     }
     return isRtl
-        ? 'أمسِك $name — $who يلتقط $target.'
+        ? 'أمسِك $name — تكرّر أخذ $target من جانب $who.'
         : 'Hold back the $name — $who has been picking up $target.';
   }
 
@@ -903,7 +929,7 @@ class AppStrings {
   }) {
     final who = seatLabel(opponent);
     return isRtl
-        ? 'يمكنك الفوز الآن (−1). خمسين على رمية $who القادمة تمنحك −3 وتضيف +3 عليه — وهو على $score نقطة.'
+        ? 'يمكنك الفوز الآن (−1). خمسين على رمية $who القادمة تمنحك −3 وتضيف +3 إلى نقاط $who ($score الآن).'
         : 'You can finish now (−1). A Fifty on $who\'s next discard pays you '
               '−3 and hits them with +3 — they already sit at $score points.';
   }
@@ -968,7 +994,7 @@ class AppStrings {
   }) {
     final who = seatLabel(opponent);
     return isRtl
-        ? '$who على $score نقطة — إنهاء هذه الجولة قد يُقصيه من المباراة.'
+        ? '$who على $score نقطة — إنهاؤك هذه الجولة قد يعني إقصاء $who من المباراة.'
         : '$who is at $score points — finishing this round could eliminate '
               'them.';
   }
@@ -995,7 +1021,7 @@ class AppStrings {
         ? (count == 1 ? 'ورقة واحدة' : '$count ورقات')
         : (count == 1 ? 'one card' : '$count cards');
     return isRtl
-        ? 'لدى $who $cards فقط. كل ورقة في يدك تُحسب عليك إذا أنهى.'
+        ? 'لدى $who $cards فقط. كل ورقة في يدك تُحسب عليك إذا انتهت الجولة.'
         : '$who is down to $cards. Every card you still hold scores against '
               'you if they finish.';
   }
@@ -1008,7 +1034,7 @@ class AppStrings {
   }) {
     final who = seatLabel(owner);
     return isRtl
-        ? 'رفع $who حد الافتتاح إلى $requirement — وقد يواصل رفعه حتى يفتتح لاعب آخر.'
+        ? 'صار حد الافتتاح $requirement بعد لعب $who — وقد يرتفع أكثر حتى يفتتح لاعب آخر.'
         : '$who raised the opening requirement to $requirement — and can keep '
               'raising it until a second player opens.';
   }
@@ -1163,9 +1189,11 @@ class AppStrings {
     return isRtl ? 'بداية الجولة $round' : 'Round $round begins';
   }
 
+  /// Arabic verbs agree with their subject's gender, so an Arabic line reads
+  /// "name: action" with the action as a noun.
   String replayActionLine(PlayerSeat seat, String phrase) {
     final who = seatLabel(seat);
-    return isRtl ? '$who $phrase' : '$who $phrase';
+    return isRtl ? '$who: $phrase' : '$who $phrase';
   }
 
   String replayActionDraw() =>
@@ -1176,11 +1204,11 @@ class AppStrings {
   }
 
   String replayActionUsePending(String card) {
-    return isRtl ? 'استخدم $card المأخوذة' : 'used the taken $card';
+    return isRtl ? 'استخدام $card المأخوذة' : 'used the taken $card';
   }
 
   String replayActionReturnPending() {
-    return isRtl ? 'أعاد الورقة المأخوذة' : 'put the taken card back';
+    return isRtl ? 'إعادة الورقة المأخوذة' : 'put the taken card back';
   }
 
   String replayActionReturnMelds() {
@@ -1192,37 +1220,37 @@ class AppStrings {
   }
 
   String replayActionClaimFifty() {
-    return isRtl ? 'طالب بالخمسين' : 'claimed Fifty';
+    return isRtl ? 'مطالبة بالخمسين' : 'claimed Fifty';
   }
 
   String replayActionPlayMeld() {
-    return isRtl ? 'أنزل تشكيلة' : 'laid down a meld';
+    return isRtl ? 'إنزال تشكيلة' : 'laid down a meld';
   }
 
   String replayActionPlayMeldJoker() {
-    return isRtl ? 'أنزل تشكيلة بجوكر' : 'laid down a meld using a joker';
+    return isRtl ? 'إنزال تشكيلة بجوكر' : 'laid down a meld using a joker';
   }
 
   String replayActionCover(String card) {
-    return isRtl ? 'أضاف $card إلى تشكيلة' : 'laid the $card onto a meld';
+    return isRtl ? 'إضافة $card إلى تشكيلة' : 'laid the $card onto a meld';
   }
 
   String replayActionReplaceJoker(String card) {
-    return isRtl ? 'استبدل جوكرًا بـ$card' : 'swapped the $card in for a joker';
+    return isRtl ? 'استبدال جوكر بـ$card' : 'swapped the $card in for a joker';
   }
 
   String replayActionDiscard(String card) {
-    return isRtl ? 'رمى $card' : 'discarded the $card';
+    return isRtl ? 'رمي $card' : 'discarded the $card';
   }
 
   String replayActionDiscardBlocked(String card) {
     return isRtl
-        ? 'رمى $card رغم أنها تصلح للإضافة'
+        ? 'رمي $card رغم أنها تصلح للإضافة'
         : 'discarded the $card even though it fitted a meld';
   }
 
   String replayActionDiscardJoker(String card) {
-    return isRtl ? 'رمى الجوكر $card' : 'discarded the joker $card';
+    return isRtl ? 'رمي الجوكر $card' : 'discarded the joker $card';
   }
 
   // Insight sentences.
@@ -1242,14 +1270,14 @@ class AppStrings {
   String replayInsightFeedRisk(String card, PlayerSeat target) {
     final who = seatLabel(target);
     return isRtl
-        ? 'رميتَ $card إلى $who، والدليل المعروض على الطاولة يشير إلى أنها قد تفيدهم.'
+        ? 'رميتَ $card، والدليل المعروض على الطاولة يشير إلى أنها قد تفيد $who.'
         : 'You passed the $card to $who, and what they have shown at the table suggests it may help them.';
   }
 
   String replayInsightSafeDiscard(String card, PlayerSeat target) {
     final who = seatLabel(target);
     return isRtl
-        ? 'لا شيء مما أظهره $who يشير إلى أن $card تفيدهم.'
+        ? 'لا شيء مما ظهر على الطاولة يشير إلى أن $card تفيد $who.'
         : 'Nothing $who has shown suggests the $card helps them.';
   }
 
@@ -1262,13 +1290,13 @@ class AppStrings {
   String replayInsightCollectingTell(PlayerSeat seat, String card) {
     final who = seatLabel(seat);
     return isRtl
-        ? 'أخذ $who $card، وهو ما يتّسق مع ما يجمعه علنًا.'
+        ? '$who: أخذ $card، وهذا يتّسق مع الأوراق المجموعة علنًا.'
         : '$who took the $card, which fits what they have been collecting in the open.';
   }
 
   String replayInsightOpponentOpened(PlayerSeat seat) {
     final who = seatLabel(seat);
-    return isRtl ? 'فتح $who هنا.' : '$who opened here.';
+    return isRtl ? 'هنا كان فتح $who.' : '$who opened here.';
   }
 
   String replayInsightFiftyWindow(String card, int seconds) {
@@ -1298,7 +1326,7 @@ class AppStrings {
   String replayEvidencePickup(PlayerSeat seat, String cards) {
     final who = seatLabel(seat);
     return isRtl
-        ? 'أخذ $who من الكومة: $cards.'
+        ? 'أوراق $who المأخوذة من الكومة: $cards.'
         : '$who took from the pile: $cards.';
   }
 
@@ -1311,9 +1339,9 @@ class AppStrings {
   String replayEvidenceHandCount(PlayerSeat seat, int count) {
     final who = seatLabel(seat);
     if (count == 1) {
-      return isRtl ? 'يحمل $who ورقة واحدة.' : '$who is holding 1 card.';
+      return isRtl ? 'في يد $who ورقة واحدة.' : '$who is holding 1 card.';
     }
-    return isRtl ? 'يحمل $who $count ورقة.' : '$who is holding $count cards.';
+    return isRtl ? 'في يد $who $count ورقة.' : '$who is holding $count cards.';
   }
 
   String replayEvidenceOpeningState(PlayerSeat seat, int requirement) {
@@ -1342,7 +1370,7 @@ class AppStrings {
   String replayEvidenceNoPublicTell(PlayerSeat seat, int meldCount) {
     final who = seatLabel(seat);
     return isRtl
-        ? 'لم يأخذ $who من الكومة ما يناسب هذه الورقة، ولا في تشكيلاته المكشوفة ($meldCount) ما تُضاف إليه.'
+        ? 'أوراق $who المأخوذة من الكومة لا تناسب هذه الورقة، ولا مكان لها في تشكيلات $who المكشوفة ($meldCount).'
         : '$who has taken nothing from the pile that this card fits, and none of their $meldCount face-up melds accepts it.';
   }
 
@@ -1664,13 +1692,39 @@ class AppStrings {
     return isRtl ? 'القيمة $value. $suit.' : 'Value $value. $suit.';
   }
 
+  /// How the player reads [seat]: "You", the opponent's name in this match,
+  /// or "CPU North" where the match has no names (guided practice, and
+  /// matches from before match seeds were kept).
   String seatLabel(PlayerSeat seat) {
-    return switch (seat) {
-      PlayerSeat.south => humanSeat,
-      PlayerSeat.east => cpuEast,
-      PlayerSeat.north => cpuNorth,
-      PlayerSeat.west => cpuWest,
+    return opponentName(seat) ??
+        switch (seat) {
+          PlayerSeat.south => humanSeat,
+          PlayerSeat.east => cpuEast,
+          PlayerSeat.north => cpuNorth,
+          PlayerSeat.west => cpuWest,
+        };
+  }
+
+  /// The opponent's name on [seat], or null when that seat has none.
+  String? opponentName(PlayerSeat seat) {
+    final name = _opponents.nameFor(seat);
+    return isRtl ? name?.arabic : name?.english;
+  }
+
+  /// [seatLabel] with the seat's place at the table, for screen readers: a
+  /// name alone does not say where that player sits.
+  String seatLabelWithPosition(PlayerSeat seat) {
+    final name = opponentName(seat);
+    if (name == null) {
+      return seatLabel(seat);
+    }
+    final position = switch (seat) {
+      PlayerSeat.south => isRtl ? 'جنوب' : 'South',
+      PlayerSeat.east => isRtl ? 'شرق' : 'East',
+      PlayerSeat.north => isRtl ? 'شمال' : 'North',
+      PlayerSeat.west => isRtl ? 'غرب' : 'West',
     };
+    return '$name ($position)';
   }
 
   String rankWord(CardRank rank) {
@@ -1744,7 +1798,7 @@ class AppStrings {
   String jokerDeclaredBySeat(PlayerSeat seat, CardIdentity identity) {
     final name = cardName(identity);
     return isRtl
-        ? '${seatLabel(seat)} أعلن الجوكر كـ $name.'
+        ? '${seatLabel(seat)}: إعلان الجوكر كـ $name.'
         : '${seatLabel(seat)} declared joker as $name.';
   }
 
@@ -1753,7 +1807,7 @@ class AppStrings {
   String seatTookDiscard(PlayerSeat seat, CardIdentity? identity) {
     final name = identity == null ? joker : cardName(identity);
     return isRtl
-        ? '${seatLabel(seat)} أخذ $name من الأرض.'
+        ? '${seatLabel(seat)}: أخذ $name من الأرض.'
         : '${seatLabel(seat)} took the $name from the discard.';
   }
 
@@ -1764,13 +1818,13 @@ class AppStrings {
 
   String playerFinished(PlayerSeat seat) {
     return isRtl
-        ? '${seatLabel(seat)} أنهى الجولة'
+        ? 'إنهاء الجولة: ${seatLabel(seat)}'
         : '${seatLabel(seat)} finished';
   }
 
   String playerHitFifty(PlayerSeat seat) {
     return isRtl
-        ? '${seatLabel(seat)} أعلن الخمسين'
+        ? 'إعلان الخمسين: ${seatLabel(seat)}'
         : '${seatLabel(seat)} hit Fifty';
   }
 
@@ -1778,7 +1832,8 @@ class AppStrings {
     final seatName = seatLabel(seat);
     return isRtl
         ? 'الجولة $roundNumber، دور $seatName'
-        : 'Round $roundNumber, ${seatName.toLowerCase()} to play';
+        : 'Round $roundNumber, '
+              '${seat == PlayerSeat.south ? 'you' : seatName} to play';
   }
 
   /// Spoken summary of a seat plate: name, match score, cards in hand.
@@ -1812,7 +1867,7 @@ class AppStrings {
       : '$seatName: $total, ${delta >= 0 ? '+' : ''}$delta this round';
 
   String startedBy(String starterLabel) {
-    return isRtl ? 'بدأها $starterLabel' : 'Started by $starterLabel';
+    return isRtl ? 'البداية: $starterLabel' : 'Started by $starterLabel';
   }
 
   String onTheTable(String currentLabel) {
@@ -1829,7 +1884,7 @@ class AppStrings {
 
   String playerWinsMatch(PlayerSeat seat) {
     return isRtl
-        ? '${seatLabel(seat)} فاز بالمباراة.'
+        ? 'الفائز بالمباراة: ${seatLabel(seat)}.'
         : '${seatLabel(seat)} wins the match.';
   }
 
@@ -1838,12 +1893,12 @@ class AppStrings {
       return youWinTheMatch;
     }
     return isRtl
-        ? '${seatLabel(seat)} فاز بالمباراة'
+        ? 'الفائز بالمباراة: ${seatLabel(seat)}'
         : '${seatLabel(seat)} wins the match';
   }
 
   String eliminatedInRound(int round) {
-    return isRtl ? 'خرج في الجولة $round' : 'Eliminated in round $round';
+    return isRtl ? 'الخروج في الجولة $round' : 'Eliminated in round $round';
   }
 
   /// Heading of the end-of-match round-by-round table.

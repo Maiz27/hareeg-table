@@ -33,6 +33,7 @@ class BranchSandboxHost extends StatefulWidget {
     required this.coachEligible,
     required this.preferences,
     super.key,
+    this.opponentNames,
     this.clock,
     this.onAppliedAction,
   });
@@ -56,6 +57,10 @@ class BranchSandboxHost extends StatefulWidget {
   /// Presentation preferences the table reads. Never written back: a sandbox
   /// has no route to a preferences store at all.
   final GamePreferences preferences;
+
+  /// Opponent names the replay showed, or null to derive them from the
+  /// recording.
+  final OpponentNames? opponentNames;
 
   /// Clock the sandbox runs on, or null for the wall clock.
   final DateTime Function()? clock;
@@ -164,6 +169,7 @@ class _BranchSandboxHostState extends State<BranchSandboxHost> {
       // one place instead of at every row.
       onPreferencesChanged: (_) {},
       clock: widget.clock,
+      opponentNames: widget.opponentNames,
       onSandboxActionApplied: (applied) {
         if (!mounted) return;
         widget.onAppliedAction?.call(applied);

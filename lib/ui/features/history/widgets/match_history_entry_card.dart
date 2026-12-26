@@ -37,7 +37,9 @@ class MatchHistoryEntryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final strings = context.strings;
+    final strings = context.strings.withOpponents(
+      OpponentNames(summary.matchSeed),
+    );
     final setup = summary.setup;
 
     final won = summary.winner == PlayerSeat.south;
@@ -113,7 +115,7 @@ class MatchHistoryEntryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: LoungeTokens.space2),
-          _ScoreLine(summary: summary),
+          _ScoreLine(summary: summary, strings: strings),
           const SizedBox(height: LoungeTokens.space3),
           Text(strings.historySetupHeading, style: _sectionLabel),
           const SizedBox(height: LoungeTokens.space1),
@@ -184,13 +186,15 @@ class MatchHistoryEntryCard extends StatelessWidget {
 }
 
 class _ScoreLine extends StatelessWidget {
-  const _ScoreLine({required this.summary});
+  const _ScoreLine({required this.summary, required this.strings});
 
   final MatchHistorySummary summary;
 
+  /// Strings carrying the summarized match's opponent names.
+  final AppStrings strings;
+
   @override
   Widget build(BuildContext context) {
-    final strings = context.strings;
     // Declared seat order, so two matches never list their scores differently.
     final seats = [
       for (final seat in PlayerSeat.values)

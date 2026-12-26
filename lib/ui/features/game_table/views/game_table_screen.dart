@@ -159,6 +159,7 @@ class GameTableScreen extends StatefulWidget {
     this.onPracticeFinished,
     this.nextPracticeScript,
     this.clock,
+    this.opponentNames,
     this.onSandboxActionApplied,
     this.onSandboxExit,
     this.onSandboxRestart,
@@ -196,6 +197,11 @@ class GameTableScreen extends StatefulWidget {
   /// instant, so the seconds it has left are only assertable when the clock
   /// can be advanced by hand instead of slept through.
   final DateTime Function()? clock;
+
+  /// Opponent names to show, or null to derive them from the match itself.
+  ///
+  /// A branch sandbox passes the names its replay showed.
+  final OpponentNames? opponentNames;
 
   /// Called after every action this sandbox actually applies, CPU or South.
   ///
@@ -413,6 +419,17 @@ class _GameTableScreenState extends State<GameTableScreen>
   /// were two independent facts that could disagree; now one closed set of
   /// factories derives both, so they cannot.
   TableMode get _mode => widget.session.mode;
+
+  /// Strings carrying this match's opponent names. [build] puts them in scope
+  /// for the widgets below; use this rather than `context.strings` in the
+  /// state itself, whose context sits above that scope.
+  ///
+  /// Lessons refer to seats by direction, so practice has no names.
+  AppStrings get _strings => context.strings.withOpponents(
+    _mode.isPractice
+        ? OpponentNames.none
+        : widget.opponentNames ?? OpponentNames(_controller.matchSeed),
+  );
 
   bool get _practiceComplete => _practiceRun?.isComplete ?? false;
 
@@ -697,7 +714,7 @@ class _GameTableScreenState extends State<GameTableScreen>
         // draws it). With stock left the lapse is the ordinary one: the ring
         // goes and the player draws as usual, so nothing is said.
         _replaceHumanFeedback(
-          context.strings.fiftyLapsedFinishOnly,
+          _strings.fiftyLapsedFinishOnly,
           isError: false,
         );
       }
@@ -951,7 +968,7 @@ class _GameTableScreenState extends State<GameTableScreen>
 
   @override
   Widget build(BuildContext context) {
-    final strings = context.strings;
+    final strings = _strings;
     final humanSeat = PlayerSeat.south;
     final isHumanSeat = _controller.currentSeat == humanSeat;
     final isHumanTurn = isHumanSeat && _canAcceptHumanInput;
@@ -1360,7 +1377,7 @@ class _GameTableScreenState extends State<GameTableScreen>
       ),
     );
 
-    return PopScope(
+    final screen = PopScope(
       // Practice rides a pushed route under the hub; the system back simply
       // pops to it. A real match owns the root stack and exits to home. A
       // sandbox intercepts instead, so Android system Back and browser Back
@@ -1601,6 +1618,7 @@ class _GameTableScreenState extends State<GameTableScreen>
         ),
       ),
     );
+    return AppStringsScope(strings: strings, child: screen);
   }
 
   /// Builds the persistent step prompt for the active practice lesson.
@@ -1810,7 +1828,7 @@ class _GameTableScreenState extends State<GameTableScreen>
   void _replaceHumanFeedback(String? message, {required bool isError}) {
     final nextText = message == null || message.isEmpty
         ? null
-        : context.strings.gameMessage(message);
+        : _strings.gameMessage(message);
     final next = nextText == null
         ? null
         : TableFeedbackMessage(text: nextText, isError: isError);
@@ -1881,7 +1899,7 @@ class _GameTableScreenState extends State<GameTableScreen>
   TableFeedbackMessage _jokerCueMessage(
     ({PlayerSeat seat, CardIdentity identity}) cue,
   ) {
-    final strings = context.strings;
+    final strings = _strings;
     final text = cue.seat == PlayerSeat.south
         ? strings.youDeclaredJoker(cue.identity)
         : strings.jokerDeclaredBySeat(cue.seat, cue.identity);
@@ -1968,7 +1986,7 @@ class _GameTableScreenState extends State<GameTableScreen>
   /// line: a pickup tells the player what that seat is collecting, and the
   /// card is gone from the pile a moment later.
   void _announceCpuPickup(PlayerSeat seat, HareegCard card) {
-    final text = context.strings.seatTookDiscard(
+    final text = _strings.seatTookDiscard(
       seat,
       card.isJoker ? null : card.identity,
     );
@@ -2142,7 +2160,7 @@ class _GameTableScreenState extends State<GameTableScreen>
       _placedJokerSnapshot = null;
       setState(() {
         _replaceHumanFeedback(
-          context.strings.practiceFollowStep,
+          _strings.practiceFollowStep,
           isError: false,
         );
       });
@@ -2497,7 +2515,7 @@ class _GameTableScreenState extends State<GameTableScreen>
         _meldFlight.clear();
         if (hitCpuSafetyLimit && !shouldAutoRestart) {
           _replaceHumanFeedback(
-            context.strings.cpuTurnSafetyCapReached(
+            _strings.cpuTurnSafetyCapReached(
               _cpuActionLimit,
               _controller.currentSeat,
             ),
@@ -2538,7 +2556,7 @@ class _GameTableScreenState extends State<GameTableScreen>
           _activeFlights.clear();
           _meldFlight.clear();
           _replaceHumanFeedback(
-            context.strings.cpuTurnPaused(_controller.currentSeat),
+            _strings.cpuTurnPaused(_controller.currentSeat),
             isError: true,
           );
         });
@@ -2709,7 +2727,7 @@ class _GameTableScreenState extends State<GameTableScreen>
       debugPrintStack(stackTrace: stackTrace);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.strings.couldNotSaveTable)),
+          SnackBar(content: Text(_strings.couldNotSaveTable)),
         );
       }
       return false;

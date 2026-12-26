@@ -88,6 +88,10 @@ class _MatchReplayScreenState extends State<MatchReplayScreen> {
 
   bool get _isOverridden => _settings != widget.analysisCoach;
 
+  /// Taken from the summary, like the history entry that opened this replay,
+  /// so the two never name the same opponent differently.
+  OpponentNames get _opponentNames => OpponentNames(widget.summary.matchSeed);
+
   Future<void> _load() async {
     setState(() => _state = const ReplayViewerLoading());
 
@@ -278,6 +282,7 @@ class _MatchReplayScreenState extends State<MatchReplayScreen> {
           visibility: visibility,
           coachEligible: widget.summary.coachWasEnabled,
           preferences: widget.preferences ?? GamePreferences.defaults(),
+          opponentNames: _opponentNames,
         ),
       ),
     );
@@ -291,16 +296,19 @@ class _MatchReplayScreenState extends State<MatchReplayScreen> {
     // HUD capsule like the live table's. Loading and failure states keep the
     // header, or there would be no way out of them.
     if (_state case ReplayViewerReady(:final review)) {
-      return Scaffold(
-        backgroundColor: LoungeTokens.surface,
-        body: ReplayReviewBody(
-          review: review,
-          settings: _settings,
-          isOverridden: _isOverridden,
-          onSettingsChanged: (value) => setState(() => _settings = value),
-          onSeek: _seek,
-          branchLabel: _branchLabel(strings),
-          onBranch: _onBranch,
+      return AppStringsScope(
+        strings: strings.withOpponents(_opponentNames),
+        child: Scaffold(
+          backgroundColor: LoungeTokens.surface,
+          body: ReplayReviewBody(
+            review: review,
+            settings: _settings,
+            isOverridden: _isOverridden,
+            onSettingsChanged: (value) => setState(() => _settings = value),
+            onSeek: _seek,
+            branchLabel: _branchLabel(strings),
+            onBranch: _onBranch,
+          ),
         ),
       );
     }

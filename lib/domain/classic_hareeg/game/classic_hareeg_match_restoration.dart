@@ -63,11 +63,7 @@ abstract final class ClassicHareegMatchRestoration {
           entry.key: List<HareegCard>.of(entry.value),
       },
       seed: snapshot.seed,
-      // A save from before match seeds were kept still knows it on its first
-      // round, where the round seed is the match seed.
-      matchSeed:
-          snapshot.matchSeed ??
-          (snapshot.roundNumber == 1 ? snapshot.seed : null),
+      matchSeed: snapshot.recoveredMatchSeed,
       stock: List<HareegCard>.of(snapshot.stock),
       discardPile: List<HareegCard>.of(snapshot.discardPile),
       tableMelds: {

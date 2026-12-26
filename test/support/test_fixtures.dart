@@ -171,6 +171,7 @@ class MemoryMatchHistoryRepository implements MatchHistoryRepository {
       fiftyCounters: terminal.fiftyCounters,
       fiftyCountersComplete: terminal.fiftyCountersComplete,
       replayable: terminal.recorderState != null && !terminal.replayIneligible,
+      matchSeed: terminal.snapshot.recoveredMatchSeed,
     );
     summaries[terminal.matchId] = summary;
     await matches?.abandonActiveMatch();
@@ -276,6 +277,7 @@ MatchHistorySummary historySummary({
   int southFiftySuccesses = 0,
   bool fiftyCountersComplete = true,
   bool replayable = true,
+  int? matchSeed,
 }) {
   return MatchHistorySummary(
     matchId: matchId,
@@ -299,6 +301,7 @@ MatchHistorySummary historySummary({
     ),
     fiftyCountersComplete: fiftyCountersComplete,
     replayable: replayable,
+    matchSeed: matchSeed,
   );
 }
 
