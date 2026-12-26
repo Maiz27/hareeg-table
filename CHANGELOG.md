@@ -1,5 +1,42 @@
 # Changelog
 
+## [1.0.0-alpha.15](https://github.com/Maiz27/hareeg-table/compare/v1.0.0-alpha.14...v1.0.0-alpha.15) (2026-12-26)
+
+
+### Features
+
+* **cpu:** let CPU seats ask for and vote on round resets ([4cf8ad7](https://github.com/Maiz27/hareeg-table/commit/4cf8ad79b8ccfd8432f63c1e07af794e93aa3424))
+* **learning:** play the reset lesson at the table ([844ac96](https://github.com/Maiz27/hareeg-table/commit/844ac9637c2090ed96fa5d0f278d0301872be8af))
+* **learning:** teach how a match is won and keeping a cover for a Fifty ([60d4d80](https://github.com/Maiz27/hareeg-table/commit/60d4d8063db8baf0030b4e9c56a821c0dbc5678d))
+* **learning:** teach the round reset ([b16c29b](https://github.com/Maiz27/hareeg-table/commit/b16c29b85e5fd89f61d03fac51dcf48bca4c7961))
+* **replay:** replay round reset votes ([2f9c8f1](https://github.com/Maiz27/hareeg-table/commit/2f9c8f142a36aea7ffc868779bbaf1a655e0583c))
+* **replay:** say how a round reset vote went ([d0a619c](https://github.com/Maiz27/hareeg-table/commit/d0a619cf20e9ecee0720ea33e0e795e8544a6600))
+* round reset vote, opponent names and three lessons ([b1d2141](https://github.com/Maiz27/hareeg-table/commit/b1d2141b07325ed651bdc990c777c10357b7c907))
+* **rules:** add the round reset vote ([8faf7a8](https://github.com/Maiz27/hareeg-table/commit/8faf7a860885065c0e4d511bfc41835f44179c00))
+* **ui:** name the CPU opponents in each match ([b3adddd](https://github.com/Maiz27/hareeg-table/commit/b3addddd693a8a3a679c52e76cc789ad45031f2e))
+* **ui:** vote on a round reset at the table ([ff981e2](https://github.com/Maiz27/hareeg-table/commit/ff981e22193877a4b165f0fc5a246660ad27b3aa))
+
+
+### Bug Fixes
+
+* correct the lessons, Arabic rules text and report version ([976d451](https://github.com/Maiz27/hareeg-table/commit/976d45165a3d3f4fb3cf0d71fa43e3fd703a5b42))
+* **game:** stop the reset vote cleanly when the player leaves mid-save ([d238865](https://github.com/Maiz27/hareeg-table/commit/d2388653711fa38196f6a1f780df1e1b09d88d2e))
+* **l10n:** correct lesson, help and settings text ([9c96049](https://github.com/Maiz27/hareeg-table/commit/9c96049edd196e0403a25a57f5b6e7e2a8533256))
+* **l10n:** say the perfect hand still ends with a throw ([987335d](https://github.com/Maiz27/hareeg-table/commit/987335d62cc1bc72de2d647e59c111f8b30c8d8e))
+* **l10n:** use one Arabic term per idea and tidy counts and labels ([442a172](https://github.com/Maiz27/hareeg-table/commit/442a17297d80fb6a2cde6b9be1a968e7b33ea961))
+* **learning:** keep the reset lesson's cards inside the panel ([61214d0](https://github.com/Maiz27/hareeg-table/commit/61214d05b21e0094c20963ed0b598fdb45934349))
+* **learning:** say that the table waits for a reset decision ([12cc18f](https://github.com/Maiz27/hareeg-table/commit/12cc18f8b69577684cdd33525fe68e9667d639d8))
+* polish pass and a more reliable update check ([16c35c5](https://github.com/Maiz27/hareeg-table/commit/16c35c500eb495044fcf862b0badaaabda12872a))
+* **reports:** carry the installed version and build number ([e8e95d4](https://github.com/Maiz27/hareeg-table/commit/e8e95d40b8f42b04c401ec0f5b85aafb546c8860))
+* **reports:** export the board the transcript has reached ([410ca46](https://github.com/Maiz27/hareeg-table/commit/410ca46ee73a73396a79a23cd8071aa1b87eda6a))
+* **reports:** keep an export on the match it was asked for ([cc2151b](https://github.com/Maiz27/hareeg-table/commit/cc2151bcdb4ad7cd53c78bc54f7d5f82a7a62abd))
+* **ui:** hold the new deal until the vote result closes ([4b4e7e4](https://github.com/Maiz27/hareeg-table/commit/4b4e7e4dae4736c67ca1ab93a73f025c750db97d))
+* **ui:** keep setup labels whole on narrow phones ([6e3b17a](https://github.com/Maiz27/hareeg-table/commit/6e3b17a4e7bf2bad7107443f4f3d0a14b475bd98))
+* **ui:** keep Undo, suggestions and the Fifty ring off the melds ([b9b224c](https://github.com/Maiz27/hareeg-table/commit/b9b224cc63f50ce07191cf8f1f59fb3b0a5a12b2))
+* **ui:** save a reset vote before showing its result ([ba5a6f8](https://github.com/Maiz27/hareeg-table/commit/ba5a6f84df8ef36b3899b162616b8ae01fb6ada3))
+* **ui:** show the whole standings when a match ends ([395d1f2](https://github.com/Maiz27/hareeg-table/commit/395d1f2a25dee4c5df6c4d00b2b354fa399723ef))
+* **updates:** check whenever the app is opened or returned to ([601e9a6](https://github.com/Maiz27/hareeg-table/commit/601e9a6c6240db939eacb6baed9591f77fdb8846))
+
 ## [1.0.0-alpha.14](https://github.com/Maiz27/hareeg-table/compare/v1.0.0-alpha.13...v1.0.0-alpha.14) (2026-12-08)
 
 
