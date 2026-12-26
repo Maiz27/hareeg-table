@@ -3,6 +3,9 @@ import 'package:flutter/widgets.dart';
 import '../domain/classic_hareeg/models/classic_hareeg_setup.dart';
 import '../domain/classic_hareeg/models/player_seat.dart';
 import '../domain/classic_hareeg/models/playing_card.dart';
+import 'opponent_names.dart';
+
+export 'opponent_names.dart' show OpponentNames;
 
 /// Locale-aware string catalog for user-facing copy.
 ///
@@ -11,7 +14,11 @@ import '../domain/classic_hareeg/models/playing_card.dart';
 /// generated ARB localizations later without changing most app call sites.
 @immutable
 class AppStrings {
-  const AppStrings._(this.languageCode, this._values);
+  const AppStrings._(
+    this.languageCode,
+    this._values, [
+    this._opponents = OpponentNames.none,
+  ]);
 
   /// English strings.
   static const english = AppStrings._('en', _englishValues);
@@ -34,6 +41,25 @@ class AppStrings {
   final String languageCode;
 
   final Map<String, String> _values;
+
+  final OpponentNames _opponents;
+
+  /// This catalog with one match's opponent names in it, so [seatLabel] and
+  /// every sentence naming a seat use them.
+  ///
+  /// Surfaces that show one match put the result in an [AppStringsScope];
+  /// everything below keeps reading `context.strings`.
+  AppStrings withOpponents(OpponentNames opponents) =>
+      AppStrings._(languageCode, _values, opponents);
+
+  @override
+  bool operator ==(Object other) =>
+      other is AppStrings &&
+      other.languageCode == languageCode &&
+      other._opponents == _opponents;
+
+  @override
+  int get hashCode => Object.hash(languageCode, _opponents);
 
   /// Whether this language should be presented right-to-left.
   bool get isRtl => languageCode == 'ar';
@@ -72,6 +98,8 @@ class AppStrings {
   String get helpSetupBody => _v('helpSetupBody');
   String get helpTurnFlowTitle => _v('helpTurnFlowTitle');
   String get helpTurnFlowBody => _v('helpTurnFlowBody');
+  String get helpRoundResetTitle => _v('helpRoundResetTitle');
+  String get helpRoundResetBody => _v('helpRoundResetBody');
   String get helpOpeningTitle => _v('helpOpeningTitle');
   String get helpOpeningBody => _v('helpOpeningBody');
   String get helpCoversTitle => _v('helpCoversTitle');
@@ -572,6 +600,57 @@ class AppStrings {
   String get practiceFiftyScoringCompletion =>
       _v('practiceFiftyScoringCompletion');
 
+  // "How a match is won" reading panel.
+  String get practiceMatchWinTitle => _v('practiceMatchWinTitle');
+  String get practiceMatchWinSummary => _v('practiceMatchWinSummary');
+  String get practiceMatchWinIntro => _v('practiceMatchWinIntro');
+  String get practiceMatchWinPointsHeading =>
+      _v('practiceMatchWinPointsHeading');
+  String get practiceMatchWinPointsLine => _v('practiceMatchWinPointsLine');
+  String get practiceMatchWinOutHeading => _v('practiceMatchWinOutHeading');
+  String get practiceMatchWinOutLine => _v('practiceMatchWinOutLine');
+  String get practiceMatchWinStarterHeading =>
+      _v('practiceMatchWinStarterHeading');
+  String get practiceMatchWinStarterLine => _v('practiceMatchWinStarterLine');
+  String get practiceMatchWinDrawHeading => _v('practiceMatchWinDrawHeading');
+  String get practiceMatchWinDrawLine => _v('practiceMatchWinDrawLine');
+  String get practiceMatchWinDrawAfterLine =>
+      _v('practiceMatchWinDrawAfterLine');
+  String get practiceMatchWinOutro => _v('practiceMatchWinOutro');
+
+  // "Asking for a reset" reading panel.
+  String get practiceRoundResetTitle => _v('practiceRoundResetTitle');
+  String get practiceRoundResetSummary => _v('practiceRoundResetSummary');
+  String get practiceRoundResetIntro => _v('practiceRoundResetIntro');
+  String get practiceRoundResetPairsHeading =>
+      _v('practiceRoundResetPairsHeading');
+  String get practiceRoundResetPairsLine => _v('practiceRoundResetPairsLine');
+  String get practiceRoundResetJokerHeading =>
+      _v('practiceRoundResetJokerHeading');
+  String get practiceRoundResetJokerLine => _v('practiceRoundResetJokerLine');
+  String get practiceRoundResetVoteHeading =>
+      _v('practiceRoundResetVoteHeading');
+  String get practiceRoundResetVoteLine => _v('practiceRoundResetVoteLine');
+  String get practiceRoundResetAfterHeading =>
+      _v('practiceRoundResetAfterHeading');
+  String get practiceRoundResetAfterLine => _v('practiceRoundResetAfterLine');
+  String get practiceRoundResetRefusedLine =>
+      _v('practiceRoundResetRefusedLine');
+  String get practiceRoundResetOutro => _v('practiceRoundResetOutro');
+
+  // "Keep a cover for a Fifty" lesson.
+  String get practiceFiftyCoverTitle => _v('practiceFiftyCoverTitle');
+  String get practiceFiftyCoverSummary => _v('practiceFiftyCoverSummary');
+  String get practiceFiftyCoverStep1 => _v('practiceFiftyCoverStep1');
+  String get practiceFiftyCoverStep2 => _v('practiceFiftyCoverStep2');
+  String get practiceFiftyCoverStep2Hint => _v('practiceFiftyCoverStep2Hint');
+  String get practiceFiftyCoverStep2Done => _v('practiceFiftyCoverStep2Done');
+  String get practiceFiftyCoverStep3 => _v('practiceFiftyCoverStep3');
+  String get practiceFiftyCoverStep3Hint => _v('practiceFiftyCoverStep3Hint');
+  String get practiceFiftyCoverStep4 => _v('practiceFiftyCoverStep4');
+  String get practiceFiftyCoverStep4Hint => _v('practiceFiftyCoverStep4Hint');
+  String get practiceFiftyCoverCompletion => _v('practiceFiftyCoverCompletion');
+
   // Strictness tier explainer.
   String get practiceTiersIntro => _v('practiceTiersIntro');
   String get practiceTiersGotIt => _v('practiceTiersGotIt');
@@ -852,10 +931,10 @@ class AppStrings {
     } else if (suit != null) {
       target = suitWord(suit);
     } else {
-      target = isRtl ? 'أوراقًا مشابهة' : 'cards like it';
+      target = isRtl ? 'أوراق مشابهة' : 'cards like it';
     }
     return isRtl
-        ? 'أمسِك $name — $who يلتقط $target.'
+        ? 'أمسِك $name — تكرّر أخذ $target من جانب $who.'
         : 'Hold back the $name — $who has been picking up $target.';
   }
 
@@ -903,7 +982,7 @@ class AppStrings {
   }) {
     final who = seatLabel(opponent);
     return isRtl
-        ? 'يمكنك الفوز الآن (−1). خمسين على رمية $who القادمة تمنحك −3 وتضيف +3 عليه — وهو على $score نقطة.'
+        ? 'يمكنك الفوز الآن (−1). خمسين على رمية $who القادمة تمنحك −3 وتضيف +3 إلى نقاط $who ($score الآن).'
         : 'You can finish now (−1). A Fifty on $who\'s next discard pays you '
               '−3 and hits them with +3 — they already sit at $score points.';
   }
@@ -968,7 +1047,7 @@ class AppStrings {
   }) {
     final who = seatLabel(opponent);
     return isRtl
-        ? '$who على $score نقطة — إنهاء هذه الجولة قد يُقصيه من المباراة.'
+        ? '$who على $score نقطة — إنهاؤك هذه الجولة قد يعني إقصاء $who من المباراة.'
         : '$who is at $score points — finishing this round could eliminate '
               'them.';
   }
@@ -995,7 +1074,7 @@ class AppStrings {
         ? (count == 1 ? 'ورقة واحدة' : '$count ورقات')
         : (count == 1 ? 'one card' : '$count cards');
     return isRtl
-        ? 'لدى $who $cards فقط. كل ورقة في يدك تُحسب عليك إذا أنهى.'
+        ? 'لدى $who $cards فقط. كل ورقة في يدك تُحسب عليك إذا انتهت الجولة.'
         : '$who is down to $cards. Every card you still hold scores against '
               'you if they finish.';
   }
@@ -1008,7 +1087,7 @@ class AppStrings {
   }) {
     final who = seatLabel(owner);
     return isRtl
-        ? 'رفع $who حد الافتتاح إلى $requirement — وقد يواصل رفعه حتى يفتتح لاعب آخر.'
+        ? 'صار حد الافتتاح $requirement بعد لعب $who — وقد يرتفع أكثر حتى يفتتح لاعب آخر.'
         : '$who raised the opening requirement to $requirement — and can keep '
               'raising it until a second player opens.';
   }
@@ -1163,9 +1242,11 @@ class AppStrings {
     return isRtl ? 'بداية الجولة $round' : 'Round $round begins';
   }
 
+  /// Arabic verbs agree with their subject's gender, so an Arabic line reads
+  /// "name: action" with the action as a noun.
   String replayActionLine(PlayerSeat seat, String phrase) {
     final who = seatLabel(seat);
-    return isRtl ? '$who $phrase' : '$who $phrase';
+    return isRtl ? '$who: $phrase' : '$who $phrase';
   }
 
   String replayActionDraw() =>
@@ -1176,11 +1257,11 @@ class AppStrings {
   }
 
   String replayActionUsePending(String card) {
-    return isRtl ? 'استخدم $card المأخوذة' : 'used the taken $card';
+    return isRtl ? 'استخدام $card المأخوذة' : 'used the taken $card';
   }
 
   String replayActionReturnPending() {
-    return isRtl ? 'أعاد الورقة المأخوذة' : 'put the taken card back';
+    return isRtl ? 'إعادة الورقة المأخوذة' : 'put the taken card back';
   }
 
   String replayActionReturnMelds() {
@@ -1192,37 +1273,48 @@ class AppStrings {
   }
 
   String replayActionClaimFifty() {
-    return isRtl ? 'طالب بالخمسين' : 'claimed Fifty';
+    return isRtl ? 'مطالبة بالخمسين' : 'claimed Fifty';
   }
 
   String replayActionPlayMeld() {
-    return isRtl ? 'أنزل تشكيلة' : 'laid down a meld';
+    return isRtl ? 'إنزال تشكيلة' : 'laid down a meld';
   }
 
   String replayActionPlayMeldJoker() {
-    return isRtl ? 'أنزل تشكيلة بجوكر' : 'laid down a meld using a joker';
+    return isRtl ? 'إنزال تشكيلة بجوكر' : 'laid down a meld using a joker';
   }
 
   String replayActionCover(String card) {
-    return isRtl ? 'أضاف $card إلى تشكيلة' : 'laid the $card onto a meld';
+    return isRtl ? 'إضافة $card إلى تشكيلة' : 'laid the $card onto a meld';
   }
 
   String replayActionReplaceJoker(String card) {
-    return isRtl ? 'استبدل جوكرًا بـ$card' : 'swapped the $card in for a joker';
+    return isRtl ? 'استبدال جوكر بـ$card' : 'swapped the $card in for a joker';
   }
 
   String replayActionDiscard(String card) {
-    return isRtl ? 'رمى $card' : 'discarded the $card';
+    return isRtl ? 'رمي $card' : 'discarded the $card';
   }
 
   String replayActionDiscardBlocked(String card) {
     return isRtl
-        ? 'رمى $card رغم أنها تصلح للإضافة'
+        ? 'رمي $card رغم أنها تصلح للإضافة'
         : 'discarded the $card even though it fitted a meld';
   }
 
   String replayActionDiscardJoker(String card) {
-    return isRtl ? 'رمى الجوكر $card' : 'discarded the joker $card';
+    return isRtl ? 'رمي الجوكر $card' : 'discarded the joker $card';
+  }
+
+  String replayActionRoundReset({required bool passed}) {
+    if (isRtl) {
+      return passed
+          ? 'طلب إعادة التوزيع، وتمت الموافقة'
+          : 'طلب إعادة التوزيع، ورُفض الطلب';
+    }
+    return passed
+        ? 'asked for a reset, and the table agreed'
+        : 'asked for a reset, and the table refused';
   }
 
   // Insight sentences.
@@ -1242,14 +1334,14 @@ class AppStrings {
   String replayInsightFeedRisk(String card, PlayerSeat target) {
     final who = seatLabel(target);
     return isRtl
-        ? 'رميتَ $card إلى $who، والدليل المعروض على الطاولة يشير إلى أنها قد تفيدهم.'
+        ? 'رميتَ $card، والدليل المعروض على الطاولة يشير إلى أنها قد تفيد $who.'
         : 'You passed the $card to $who, and what they have shown at the table suggests it may help them.';
   }
 
   String replayInsightSafeDiscard(String card, PlayerSeat target) {
     final who = seatLabel(target);
     return isRtl
-        ? 'لا شيء مما أظهره $who يشير إلى أن $card تفيدهم.'
+        ? 'لا شيء مما ظهر على الطاولة يشير إلى أن $card تفيد $who.'
         : 'Nothing $who has shown suggests the $card helps them.';
   }
 
@@ -1262,13 +1354,13 @@ class AppStrings {
   String replayInsightCollectingTell(PlayerSeat seat, String card) {
     final who = seatLabel(seat);
     return isRtl
-        ? 'أخذ $who $card، وهو ما يتّسق مع ما يجمعه علنًا.'
+        ? '$who: أخذ $card، وهذا يتّسق مع الأوراق المجموعة علنًا.'
         : '$who took the $card, which fits what they have been collecting in the open.';
   }
 
   String replayInsightOpponentOpened(PlayerSeat seat) {
     final who = seatLabel(seat);
-    return isRtl ? 'فتح $who هنا.' : '$who opened here.';
+    return isRtl ? 'هنا كان فتح $who.' : '$who opened here.';
   }
 
   String replayInsightFiftyWindow(String card, int seconds) {
@@ -1298,7 +1390,7 @@ class AppStrings {
   String replayEvidencePickup(PlayerSeat seat, String cards) {
     final who = seatLabel(seat);
     return isRtl
-        ? 'أخذ $who من الكومة: $cards.'
+        ? 'أوراق $who المأخوذة من الكومة: $cards.'
         : '$who took from the pile: $cards.';
   }
 
@@ -1311,9 +1403,9 @@ class AppStrings {
   String replayEvidenceHandCount(PlayerSeat seat, int count) {
     final who = seatLabel(seat);
     if (count == 1) {
-      return isRtl ? 'يحمل $who ورقة واحدة.' : '$who is holding 1 card.';
+      return isRtl ? 'في يد $who ورقة واحدة.' : '$who is holding 1 card.';
     }
-    return isRtl ? 'يحمل $who $count ورقة.' : '$who is holding $count cards.';
+    return isRtl ? 'في يد $who $count ورقة.' : '$who is holding $count cards.';
   }
 
   String replayEvidenceOpeningState(PlayerSeat seat, int requirement) {
@@ -1342,7 +1434,7 @@ class AppStrings {
   String replayEvidenceNoPublicTell(PlayerSeat seat, int meldCount) {
     final who = seatLabel(seat);
     return isRtl
-        ? 'لم يأخذ $who من الكومة ما يناسب هذه الورقة، ولا في تشكيلاته المكشوفة ($meldCount) ما تُضاف إليه.'
+        ? 'أوراق $who المأخوذة من الكومة لا تناسب هذه الورقة، ولا مكان لها في تشكيلات $who المكشوفة ($meldCount).'
         : '$who has taken nothing from the pile that this card fits, and none of their $meldCount face-up melds accepts it.';
   }
 
@@ -1664,13 +1756,80 @@ class AppStrings {
     return isRtl ? 'القيمة $value. $suit.' : 'Value $value. $suit.';
   }
 
-  String seatLabel(PlayerSeat seat) {
-    return switch (seat) {
-      PlayerSeat.south => humanSeat,
-      PlayerSeat.east => cpuEast,
-      PlayerSeat.north => cpuNorth,
-      PlayerSeat.west => cpuWest,
+  // Round reset vote.
+  String get roundResetOfferTitle => _v('roundResetOfferTitle');
+  String get roundResetOfferBody => _v('roundResetOfferBody');
+  String get roundResetAsk => _v('roundResetAsk');
+  String get roundResetKeep => _v('roundResetKeep');
+  String get roundResetYouAsked => _v('roundResetYouAsked');
+  String get roundResetVoteBody => _v('roundResetVoteBody');
+  String get roundResetAgree => _v('roundResetAgree');
+  String get roundResetRefuse => _v('roundResetRefuse');
+  String get roundResetPassed => _v('roundResetPassed');
+  String get roundResetRefused => _v('roundResetRefused');
+
+  String roundResetSeatAsked(PlayerSeat seat) => isRtl
+      ? '${seatLabel(seat)}: طلب إعادة التوزيع'
+      : '${seatLabel(seat)} asks for a reset';
+
+  /// What a CPU says as it votes. Any [variant] picks one of the lines.
+  ///
+  /// Arabic lines avoid words that agree with the speaker's gender.
+  String roundResetVoteLine({required bool agrees, required int variant}) {
+    final lines = switch ((isRtl, agrees)) {
+      (false, true) => const [
+        'Fine by me.',
+        'Yes, deal again.',
+        'New cards? Sure.',
+      ],
+      (false, false) => const [
+        'No, let\'s play.',
+        'I\'ll keep mine.',
+        'Not this time.',
+      ],
+      (true, true) => const [
+        'لا مانع عندي.',
+        'نعم، نوزّع من جديد.',
+        'أوراق جديدة؟ تمام.',
+      ],
+      (true, false) => const ['لا، نلعب.', 'سأحتفظ بأوراقي.', 'ليس هذه المرة.'],
     };
+    return lines[variant % lines.length];
+  }
+
+  /// How the player reads [seat]: "You", the opponent's name in this match,
+  /// or "CPU North" where the match has no names (guided practice, and
+  /// matches from before match seeds were kept).
+  String seatLabel(PlayerSeat seat) {
+    return opponentName(seat) ??
+        switch (seat) {
+          PlayerSeat.south => humanSeat,
+          PlayerSeat.east => cpuEast,
+          PlayerSeat.north => cpuNorth,
+          PlayerSeat.west => cpuWest,
+        };
+  }
+
+  /// The opponent's name on [seat], or null when that seat has none.
+  String? opponentName(PlayerSeat seat) {
+    final name = _opponents.nameFor(seat);
+    return isRtl ? name?.arabic : name?.english;
+  }
+
+  /// [seatLabel] with the seat's place at the table, for screen readers: a
+  /// name alone does not say where that player sits.
+  String seatLabelWithPosition(PlayerSeat seat) {
+    final name = opponentName(seat);
+    if (name == null) {
+      return seatLabel(seat);
+    }
+    final position = switch (seat) {
+      PlayerSeat.south => isRtl ? 'جنوب' : 'South',
+      PlayerSeat.east => isRtl ? 'شرق' : 'East',
+      PlayerSeat.north => isRtl ? 'شمال' : 'North',
+      PlayerSeat.west => isRtl ? 'غرب' : 'West',
+    };
+    return '$name ($position)';
   }
 
   String rankWord(CardRank rank) {
@@ -1744,7 +1903,7 @@ class AppStrings {
   String jokerDeclaredBySeat(PlayerSeat seat, CardIdentity identity) {
     final name = cardName(identity);
     return isRtl
-        ? '${seatLabel(seat)} أعلن الجوكر كـ $name.'
+        ? '${seatLabel(seat)}: إعلان الجوكر كـ $name.'
         : '${seatLabel(seat)} declared joker as $name.';
   }
 
@@ -1753,7 +1912,7 @@ class AppStrings {
   String seatTookDiscard(PlayerSeat seat, CardIdentity? identity) {
     final name = identity == null ? joker : cardName(identity);
     return isRtl
-        ? '${seatLabel(seat)} أخذ $name من الأرض.'
+        ? '${seatLabel(seat)}: أخذ $name من الأرض.'
         : '${seatLabel(seat)} took the $name from the discard.';
   }
 
@@ -1764,13 +1923,13 @@ class AppStrings {
 
   String playerFinished(PlayerSeat seat) {
     return isRtl
-        ? '${seatLabel(seat)} أنهى الجولة'
+        ? 'إنهاء الجولة: ${seatLabel(seat)}'
         : '${seatLabel(seat)} finished';
   }
 
   String playerHitFifty(PlayerSeat seat) {
     return isRtl
-        ? '${seatLabel(seat)} أعلن الخمسين'
+        ? 'إعلان الخمسين: ${seatLabel(seat)}'
         : '${seatLabel(seat)} hit Fifty';
   }
 
@@ -1778,7 +1937,8 @@ class AppStrings {
     final seatName = seatLabel(seat);
     return isRtl
         ? 'الجولة $roundNumber، دور $seatName'
-        : 'Round $roundNumber, ${seatName.toLowerCase()} to play';
+        : 'Round $roundNumber, '
+              '${seat == PlayerSeat.south ? 'you' : seatName} to play';
   }
 
   /// Spoken summary of a seat plate: name, match score, cards in hand.
@@ -1812,7 +1972,7 @@ class AppStrings {
       : '$seatName: $total, ${delta >= 0 ? '+' : ''}$delta this round';
 
   String startedBy(String starterLabel) {
-    return isRtl ? 'بدأها $starterLabel' : 'Started by $starterLabel';
+    return isRtl ? 'البداية: $starterLabel' : 'Started by $starterLabel';
   }
 
   String onTheTable(String currentLabel) {
@@ -1829,7 +1989,7 @@ class AppStrings {
 
   String playerWinsMatch(PlayerSeat seat) {
     return isRtl
-        ? '${seatLabel(seat)} فاز بالمباراة.'
+        ? 'الفائز بالمباراة: ${seatLabel(seat)}.'
         : '${seatLabel(seat)} wins the match.';
   }
 
@@ -1838,12 +1998,12 @@ class AppStrings {
       return youWinTheMatch;
     }
     return isRtl
-        ? '${seatLabel(seat)} فاز بالمباراة'
+        ? 'الفائز بالمباراة: ${seatLabel(seat)}'
         : '${seatLabel(seat)} wins the match';
   }
 
   String eliminatedInRound(int round) {
-    return isRtl ? 'خرج في الجولة $round' : 'Eliminated in round $round';
+    return isRtl ? 'الخروج في الجولة $round' : 'Eliminated in round $round';
   }
 
   /// Heading of the end-of-match round-by-round table.
@@ -2068,6 +2228,9 @@ const _englishValues = {
   'helpTurnFlowTitle': 'Turn flow',
   'helpTurnFlowBody':
       'The starter begins in action phase. Other turns begin by drawing from stock or taking the previous discard. A taken discard becomes pending: it may be used in a meld or cover at any point of the turn, but the turn cannot end while it sits unused and it can never be the turn\'s closing discard. Until it is used, it may be returned instead.',
+  'helpRoundResetTitle': 'Round reset',
+  'helpRoundResetBody':
+      'Before anyone plays, a player holding four pairs of identical cards, or three pairs and a joker, can ask for a new deal. Every other player votes, and it passes when at least half agree. Scores, round and starter stay the same. If it is refused, that player cannot ask again this round.',
   'helpOpeningTitle': 'Opening and benchmark',
   'helpOpeningBody':
       'The default opening requirement is 51, with 75 available as a setup option. A player opens by placing one or more new melds whose combined value reaches the current requirement. Covers do not count toward opening. The first opener owns the benchmark and can raise it until a second player opens, then the benchmark locks.',
@@ -2815,6 +2978,79 @@ const _englishValues = {
   'updateViewOffer': 'View update',
   'updateVersionUnknown': 'unknown',
   'updateEarlierReleasesUnlisted': 'Earlier releases are not listed.',
+  // How a match is won.
+  'practiceMatchWinTitle': 'How a match is won',
+  'practiceMatchWinSummary':
+      'Reach 31 points and you are out. The last player left wins.',
+  'practiceMatchWinIntro':
+      'A match runs over many rounds. Points count against you, and the last player left wins.',
+  'practiceMatchWinPointsHeading': 'Points',
+  'practiceMatchWinPointsLine':
+      'In a normal finish, the round winner loses one point. Every other player adds one point for each card left in hand.',
+  'practiceMatchWinOutHeading': 'Out at 31',
+  'practiceMatchWinOutLine':
+      'After a round, anyone with 31 points or more is out of the match. The others play on, but if you are out, the match ends for you.',
+  'practiceMatchWinStarterHeading': 'Who starts the next round',
+  'practiceMatchWinStarterLine':
+      'The player who won the round. The starter gets 15 cards and skips the first draw.',
+  'practiceMatchWinDrawHeading': 'When the stock runs out',
+  'practiceMatchWinDrawLine':
+      'With no cards left to draw, the round is a draw, unless the next player can finish with the last discard.',
+  'practiceMatchWinDrawAfterLine':
+      'A draw changes no scores, and the same player starts again.',
+  'practiceMatchWinOutro':
+      'So a small hand is safer: if someone else finishes first, you pay for fewer cards.',
+  // Asking for a reset.
+  'practiceRoundResetTitle': 'Asking for a reset',
+  'practiceRoundResetSummary':
+      'Dealt too many duplicates? The table can vote for a new deal.',
+  'practiceRoundResetIntro':
+      'With two decks in play, you can be dealt the same card twice. A set cannot use both, so a hand full of duplicates is hard to open. Before anyone plays, you can ask for a new deal.',
+  'practiceRoundResetPairsHeading': 'Four pairs',
+  'practiceRoundResetPairsLine':
+      'Four pairs of identical cards, the same number and suit, are enough to ask.',
+  'practiceRoundResetJokerHeading': 'Three pairs and a joker',
+  'practiceRoundResetJokerLine':
+      'Three pairs are enough if you also hold a joker. Two pairs and two jokers are not.',
+  'practiceRoundResetVoteHeading': 'The vote',
+  'practiceRoundResetVoteLine':
+      'Every other player votes. The reset passes when at least half of them agree: 2 of 3 at a full table.',
+  'practiceRoundResetAfterHeading': 'What happens next',
+  'practiceRoundResetAfterLine':
+      'If it passes, everyone gets new cards. The scores, the round and the starter stay the same.',
+  'practiceRoundResetRefusedLine':
+      'If it is refused, you play the hand you have, and you cannot ask again this round.',
+  'practiceRoundResetOutro':
+      'Opponents can ask too. Agree when your own hand is weak, and refuse when it is strong.',
+  'roundResetOfferTitle': 'Too many duplicates',
+  'roundResetOfferBody':
+      'You can ask the table for a new deal. At least half of the other players must agree.',
+  'roundResetAsk': 'Ask for a reset',
+  'roundResetKeep': 'Keep my hand',
+  'roundResetYouAsked': 'You asked for a reset',
+  'roundResetVoteBody':
+      'Too many duplicates in that hand. Do you agree to a new deal?',
+  'roundResetAgree': 'Agree',
+  'roundResetRefuse': 'Refuse',
+  'roundResetPassed': 'Agreed. Dealing again.',
+  'roundResetRefused': 'Refused. Play on.',
+  // Keep a cover for a Fifty.
+  'practiceFiftyCoverTitle': 'Keep a cover for a Fifty',
+  'practiceFiftyCoverSummary':
+      'Two cards can make a Fifty when one is a cover you kept.',
+  'practiceFiftyCoverStep1':
+      'You hold two cards, the 9♣ and the 4♥. The 9♣ already fits your 6-7-8 of clubs, but you kept it. West just threw the 10♣: call Fifty before the timer runs out.',
+  'practiceFiftyCoverStep2':
+      'The 10♣ does not fit your run yet. Lay the 9♣ on it first.',
+  'practiceFiftyCoverStep2Hint': 'Drag the 9♣ onto your 6-7-8 of clubs.',
+  'practiceFiftyCoverStep2Done':
+      'Your run now ends at the 9♣, so the 10♣ fits.',
+  'practiceFiftyCoverStep3': 'Now lay the 10♣ you claimed on the same run.',
+  'practiceFiftyCoverStep3Hint': 'Drag the 10♣ onto your club run.',
+  'practiceFiftyCoverStep4': 'Throw the 4♥ to finish the round.',
+  'practiceFiftyCoverStep4Hint': 'Drag the 4♥ onto the discard pile.',
+  'practiceFiftyCoverCompletion':
+      'A Fifty from two cards. If you had laid the 9♣ earlier, the 10♣ would have been a cover, and a cover cannot be thrown. The risk: if someone else finishes first, a kept card counts against you.',
 };
 
 const _arabicValues = {
@@ -2849,6 +3085,9 @@ const _arabicValues = {
   'helpTurnFlowTitle': 'سير وتتابع الدور',
   'helpTurnFlowBody':
       'يبدأ صاحب البداية باللعب مباشرة دون سحب. أما بقية الأدوار فتبدأ بالسحب من كومة السحب أو بأخذ آخر رمية. الورقة المأخوذة تصبح معلقة: يمكنك استخدامها في مجموعة أو تغطية في أي وقت من الدور، لكن الدور لا ينتهي وهي غير مستخدمة، ولا يمكن أن تكون هي رمية نهاية الدور. ويمكنك إرجاعها ما دمت لم تستخدمها.',
+  'helpRoundResetTitle': 'إعادة التوزيع',
+  'helpRoundResetBody':
+      'قبل أن يلعب أحد، يمكن للاعب معه أربعة أزواج من الأوراق المتطابقة، أو ثلاثة أزواج وجوكر، أن يطلب إعادة التوزيع. يصوّت كل لاعب آخر، ويُقبل الطلب إذا وافق نصفهم على الأقل. تبقى النقاط والجولة وصاحب البداية كما هي. وإذا رُفض الطلب فلا يمكن لذلك اللاعب أن يطلب مرة أخرى في هذه الجولة.',
   'helpOpeningTitle': 'شرط النزول الأول (51)',
   'helpOpeningBody':
       'شرط الافتتاح (النزول الأول) هو 51، ويمكن اختيار 75 من إعدادات المباراة. تفتتح بإنزال مجموعة جديدة أو أكثر يبلغ مجموع قيمها الشرط الحالي، ولا تُحسب التغطيات في الافتتاح. أول من يفتتح يملك حد الافتتاح ويمكنه رفعه حتى يفتتح لاعب ثانٍ، ثم يثبت الحد.',
@@ -3570,4 +3809,79 @@ const _arabicValues = {
   'updateViewOffer': 'عرض التحديث',
   'updateVersionUnknown': 'غير معروف',
   'updateEarlierReleasesUnlisted': 'الإصدارات الأقدم غير مدرجة هنا.',
+  // How a match is won.
+  'practiceMatchWinTitle': 'كيف تفوز بالمباراة',
+  'practiceMatchWinSummary':
+      'من يصل إلى 31 نقطة يخرج، وآخر لاعب يبقى هو الفائز.',
+  'practiceMatchWinIntro':
+      'المباراة عدة جولات. النقاط تُحسب عليك لا لك، وآخر لاعب يبقى هو الفائز.',
+  'practiceMatchWinPointsHeading': 'النقاط',
+  'practiceMatchWinPointsLine':
+      'في الإنهاء العادي تنقص نقاط الفائز بالجولة نقطة واحدة، وتزيد نقاط كل لاعب آخر نقطة عن كل ورقة بقيت في يده.',
+  'practiceMatchWinOutHeading': 'الخروج عند 31',
+  'practiceMatchWinOutLine':
+      'بعد كل جولة يخرج من المباراة كل من بلغت نقاطه 31 أو أكثر، ويواصل الباقون اللعب. أما إذا خرجت أنت، فتنتهي المباراة بالنسبة إليك.',
+  'practiceMatchWinStarterHeading': 'من يبدأ الجولة التالية',
+  'practiceMatchWinStarterLine':
+      'الفائز بالجولة. ومن يبدأ يأخذ 15 ورقة، ولا يسحب في دوره الأول.',
+  'practiceMatchWinDrawHeading': 'إذا نفدت كومة السحب',
+  'practiceMatchWinDrawLine':
+      'إذا لم تبقَ أوراق للسحب تنتهي الجولة بالتعادل، إلا إذا استطاع اللاعب التالي إنهاء الجولة بآخر ورقة مرمية.',
+  'practiceMatchWinDrawAfterLine':
+      'التعادل لا يغيّر النقاط، ومن بدأ هذه الجولة يبدأ الجولة التالية أيضًا.',
+  'practiceMatchWinOutro':
+      'لذلك كلما قلّت أوراق يدك كان ذلك أسلم: إذا أنهى غيرك الجولة أولًا، حُسبت عليك أوراق أقل.',
+  // Asking for a reset.
+  'practiceRoundResetTitle': 'طلب إعادة التوزيع',
+  'practiceRoundResetSummary':
+      'وصلتك أوراق مكررة كثيرة؟ يمكن للطاولة أن تصوّت على إعادة التوزيع.',
+  'practiceRoundResetIntro':
+      'اللعب برزمتين، فقد تصلك الورقة نفسها مرتين. لا تقبل المجموعة المتشابهة الورقتين معاً، فاليد المليئة بالمكرر يصعب الافتتاح بها. قبل أن يلعب أحد يمكنك أن تطلب إعادة التوزيع.',
+  'practiceRoundResetPairsHeading': 'أربعة أزواج',
+  'practiceRoundResetPairsLine':
+      'أربعة أزواج من الأوراق المتطابقة، بالرقم والنوع نفسيهما، تكفي للطلب.',
+  'practiceRoundResetJokerHeading': 'ثلاثة أزواج وجوكر',
+  'practiceRoundResetJokerLine':
+      'تكفي ثلاثة أزواج إذا كان معك جوكر. أما زوجان وجوكران فلا يكفيان.',
+  'practiceRoundResetVoteHeading': 'التصويت',
+  'practiceRoundResetVoteLine':
+      'يصوّت كل لاعب آخر. تُقبل إعادة التوزيع إذا وافق نصفهم على الأقل: 2 من 3 على طاولة كاملة.',
+  'practiceRoundResetAfterHeading': 'ماذا يحدث بعد ذلك',
+  'practiceRoundResetAfterLine':
+      'إذا قُبل الطلب يأخذ الجميع أوراقاً جديدة، وتبقى النقاط والجولة وصاحب البداية كما هي.',
+  'practiceRoundResetRefusedLine':
+      'إذا رُفض الطلب تلعب باليد التي معك، ولا يمكنك الطلب مرة أخرى في هذه الجولة.',
+  'practiceRoundResetOutro':
+      'يمكن للخصوم أن يطلبوا أيضاً. وافق إذا كانت يدك ضعيفة، وارفض إذا كانت قوية.',
+  'roundResetOfferTitle': 'أوراق مكررة كثيرة',
+  'roundResetOfferBody':
+      'يمكنك أن تطلب إعادة التوزيع. يجب أن يوافق نصف اللاعبين الآخرين على الأقل.',
+  'roundResetAsk': 'طلب إعادة التوزيع',
+  'roundResetKeep': 'الاحتفاظ بيدي',
+  'roundResetYouAsked': 'طلبك: إعادة التوزيع',
+  'roundResetVoteBody':
+      'في تلك اليد أوراق مكررة كثيرة. هل توافق على إعادة التوزيع؟',
+  'roundResetAgree': 'موافقة',
+  'roundResetRefuse': 'رفض',
+  'roundResetPassed': 'تمت الموافقة. نوزّع من جديد.',
+  'roundResetRefused': 'رُفض الطلب. نواصل اللعب.',
+  // Keep a cover for a Fifty.
+  'practiceFiftyCoverTitle': 'احتفظ بتغطية للخمسين',
+  'practiceFiftyCoverSummary':
+      'ورقتان تكفيان للخمسين إذا كانت إحداهما تغطية احتفظت بها.',
+  'practiceFiftyCoverStep1':
+      'في يدك ورقتان: تسعة السباتي وأربعة القلوب. تصلح التسعة تغطيةً لسلسلتك ستة وسبعة وثمانية السباتي، لكنك احتفظت بها. رمى لاعب الغرب الآن عشرة السباتي: طالِب بالخمسين قبل انتهاء الوقت.',
+  'practiceFiftyCoverStep2':
+      'عشرة السباتي لا تناسب سلسلتك بعد. ضع تسعة السباتي على السلسلة أولًا.',
+  'practiceFiftyCoverStep2Hint':
+      'اسحب تسعة السباتي إلى سلسلتك ستة وسبعة وثمانية السباتي.',
+  'practiceFiftyCoverStep2Done':
+      'صارت سلسلتك تنتهي بتسعة السباتي، فأصبحت العشرة مناسبة لها.',
+  'practiceFiftyCoverStep3':
+      'الآن ضع عشرة السباتي التي طالبت بها على السلسلة نفسها.',
+  'practiceFiftyCoverStep3Hint': 'اسحب عشرة السباتي إلى سلسلة السباتي.',
+  'practiceFiftyCoverStep4': 'ارمِ أربعة القلوب لتنهي الجولة.',
+  'practiceFiftyCoverStep4Hint': 'اسحب أربعة القلوب إلى ساحة الرمي.',
+  'practiceFiftyCoverCompletion':
+      'خمسين من ورقتين فقط. لو وضعت تسعة السباتي من قبل، لصارت العشرة تغطية، والتغطية لا يجوز رميها. لكن انتبه: إذا أنهى غيرك الجولة أولًا، فالورقة التي احتفظت بها تُحسب عليك.',
 };

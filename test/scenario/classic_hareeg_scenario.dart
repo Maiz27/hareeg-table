@@ -87,6 +87,7 @@ class ClassicHareegScenario {
     DateTime? fiftyWindowOpenedAt,
     DateTime Function()? now,
     MatchRecorder? recorder,
+    bool roundResetsEnabled = false,
   }) {
     final effectiveSetup = setup ?? ClassicHareegSetup.defaults();
     final base = ClassicHareegRound.deal(setup: effectiveSetup, seed: seed);
@@ -143,6 +144,7 @@ class ClassicHareegScenario {
         snapshot,
         now: now,
         recorder: recorder,
+        roundResetsEnabled: roundResetsEnabled,
       ),
     );
   }

@@ -69,7 +69,7 @@ void main() {
     await tester.pumpAndSettle();
     await scrollChecklistToTop(tester);
 
-    expect(find.text('1 of 24 completed'), findsOneWidget);
+    expect(find.text('1 of 27 completed'), findsOneWidget);
     // turn-rhythm now sits below the Fundamentals pack; scroll its tile in to
     // confirm it reads as completed.
     final completedTile = find.byKey(
@@ -179,7 +179,7 @@ void main() {
     await tester.pumpAndSettle();
     await scrollChecklistToTop(tester);
 
-    expect(find.text('0 of 24 completed'), findsOneWidget);
+    expect(find.text('0 of 27 completed'), findsOneWidget);
     expect(matches.saved, same(savedMatch));
     expect(
       learning.progress.statusFor('turn-rhythm'),
@@ -263,7 +263,7 @@ void main() {
     await tester.tap(find.text('Back to practice'));
     await tester.pumpAndSettle();
     await scrollChecklistToTop(tester);
-    expect(find.text('1 of 24 completed'), findsOneWidget);
+    expect(find.text('1 of 27 completed'), findsOneWidget);
   });
 
   testWidgets('discard-opening lesson: take the eight, open with both sets', (
@@ -927,6 +927,67 @@ void main() {
     expect(find.text('Lesson complete!'), findsOneWidget);
     expect(find.textContaining('Fifty pays double-edged'), findsOneWidget);
     expect(finished, ['fifty-scoring']);
+  });
+
+  testWidgets('fifty-cover lesson: claim the ten, chain it behind the kept '
+      'nine, throw the four', (tester) async {
+    final learning = MemoryLearningProgressRepository();
+    await tester.pumpWidget(practiceApp(learning: learning));
+    await tester.pumpAndSettle();
+    await openLesson(tester, 'fifty-cover');
+    await pumpThroughIntro(tester);
+
+    expect(find.textContaining('West just threw the 10♣'), findsOneWidget);
+    expect(ringedCard(CardRank.nine, CardSuit.clubs), findsOneWidget);
+    await tapFiftyCue(tester);
+
+    await dragToMeld(
+      tester,
+      CardRank.nine,
+      CardSuit.clubs,
+      owner: 'south',
+      meldIndex: 0,
+    );
+    // The claimed ten keeps its pending look in the hand, so the prompt and
+    // the ringed run carry this step.
+    expect(find.textContaining('lay the 10♣ you claimed'), findsOneWidget);
+    await dragToMeld(
+      tester,
+      CardRank.ten,
+      CardSuit.clubs,
+      owner: 'south',
+      meldIndex: 0,
+    );
+    await dragToDiscard(tester, CardRank.four, CardSuit.hearts);
+
+    expect(find.text('Lesson complete!'), findsOneWidget);
+    expect(find.textContaining('A Fifty from two cards'), findsOneWidget);
+    expect(
+      learning.progress.statusFor('fifty-cover'),
+      PracticeLessonStatus.completed,
+    );
+  });
+
+  testWidgets('the match-win panel opens from the checklist and completes', (
+    tester,
+  ) async {
+    final learning = MemoryLearningProgressRepository();
+    await tester.pumpWidget(practiceApp(learning: learning));
+    await tester.pumpAndSettle();
+    await openLesson(tester, 'match-win');
+
+    expect(find.text('Out at 31'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Got it'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    expect(
+      learning.progress.statusFor('match-win'),
+      PracticeLessonStatus.completed,
+    );
   });
 
   testWidgets('fifty-claim lesson: an expiring window (practice hold off) '

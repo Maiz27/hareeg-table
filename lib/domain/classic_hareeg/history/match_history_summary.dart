@@ -25,6 +25,7 @@ class MatchHistorySummary {
     required this.fiftyCounters,
     required this.fiftyCountersComplete,
     required this.replayable,
+    this.matchSeed,
   }) : completedAt = completedAt.toUtc(),
        finalScores = Map.unmodifiable(finalScores) {
     if (!isValidMatchId(matchId)) {
@@ -86,6 +87,7 @@ class MatchHistorySummary {
       fiftyCounters: MatchFiftyCounters.fromJson(countersJson),
       fiftyCountersComplete: countersComplete,
       replayable: replayable,
+      matchSeed: asJsonInt(json['matchSeed']),
     );
   }
 
@@ -136,6 +138,12 @@ class MatchHistorySummary {
   /// Whether a replay record is available for this match.
   final bool replayable;
 
+  /// Seed the match was dealt from, which its opponents' names derive from.
+  ///
+  /// Additive to version 1. Null on entries written before it was kept, whose
+  /// seats read by direction instead.
+  final int? matchSeed;
+
   /// Returns a copy with [replayable] set.
   MatchHistorySummary withReplayable(bool value) {
     return MatchHistorySummary(
@@ -150,6 +158,7 @@ class MatchHistorySummary {
       fiftyCounters: fiftyCounters,
       fiftyCountersComplete: fiftyCountersComplete,
       replayable: value,
+      matchSeed: matchSeed,
     );
   }
 
@@ -169,6 +178,7 @@ class MatchHistorySummary {
     'fiftyCounters': fiftyCounters.toJson(),
     'fiftyCountersComplete': fiftyCountersComplete,
     'replayable': replayable,
+    'matchSeed': ?matchSeed,
   };
 
   static Map<PlayerSeat, int> _decodeSeatInts(Object? raw) {

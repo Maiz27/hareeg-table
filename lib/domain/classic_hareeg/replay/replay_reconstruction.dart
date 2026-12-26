@@ -35,6 +35,10 @@ enum ReplayFrameKind {
 
   /// The state produced by applying one recorded action.
   actionApplied,
+
+  /// A settled round reset vote: the new deal when it passed, the unchanged
+  /// board when it was refused. [ReplayFrame.roundReset] holds the votes.
+  roundReset,
 }
 
 /// Why a reconstruction refused to produce a timeline.
@@ -95,9 +99,15 @@ class ReplayFrame {
   /// timestamp predates this run by however long ago the match was played.
   final DateTime clock;
 
-  /// The action this frame applied, non-null exactly for
-  /// [ReplayFrameKind.actionApplied].
+  /// The transcript entry this frame applied, non-null exactly for
+  /// [ReplayFrameKind.actionApplied] and [ReplayFrameKind.roundReset].
   final MatchActionTranscriptEntry? appliedEntry;
+
+  /// The settled vote, non-null exactly for [ReplayFrameKind.roundReset]. The
+  /// seat that asked is [appliedEntry]'s seat.
+  RoundResetBallot? get roundReset => kind == ReplayFrameKind.roundReset
+      ? RoundResetBallot.fromActionId(appliedEntry!.actionId)
+      : null;
 
   /// Winner the reconstructed match had reached at this frame, if any.
   final PlayerSeat? matchWinner;
@@ -207,10 +217,7 @@ class ReplayReconstruction {
     ReplayApplyHook applyHook = _defaultApply,
   }) : _applyHook = applyHook {
     _clock = replayClockEpoch;
-    _controller = ClassicHareegGameController.fromSnapshot(
-      _initialFor(RoundSeedAlgorithm.exact32),
-      now: _now,
-    );
+    _controller = _controllerFrom(_initialFor(RoundSeedAlgorithm.exact32));
   }
 
   /// Transcript being reconstructed.
@@ -227,6 +234,18 @@ class ReplayReconstruction {
   bool _cancelled = false;
   ReplayTimelineFailure? _failure;
   bool _triedLegacyWeb = false;
+
+  /// Whether any hand came from a derived seed rather than the base snapshot,
+  /// which is what makes the legacy seed arithmetic worth retrying.
+  bool _dealt = false;
+
+  ClassicHareegGameController _controllerFrom(
+    ClassicHareegMatchSnapshot snapshot,
+  ) => ClassicHareegGameController.fromSnapshot(
+    snapshot,
+    now: _now,
+    roundResetsEnabled: true,
+  );
 
   ClassicHareegMatchSnapshot _initialFor(RoundSeedAlgorithm fallback) {
     final initial = transcript.initialSnapshot;
@@ -273,17 +292,14 @@ class ReplayReconstruction {
     if (_failure != null &&
         !_triedLegacyWeb &&
         transcript.initialSnapshot.roundSeedAlgorithm == null &&
-        _controller.roundNumber > transcript.initialSnapshot.roundNumber &&
+        _dealt &&
         _applyHook == _defaultApply) {
       // Old archives omitted their platform's seed arithmetic. Retry the one
       // historical alternative, from the beginning, never splice two deals or
       // waive an illegal action. Explicitly versioned recordings never retry.
       _triedLegacyWeb = true;
       _clock = replayClockEpoch;
-      _controller = ClassicHareegGameController.fromSnapshot(
-        _initialFor(RoundSeedAlgorithm.legacyWeb),
-        now: _now,
-      );
+      _controller = _controllerFrom(_initialFor(RoundSeedAlgorithm.legacyWeb));
       _frames.clear();
       _entryIndex = 0;
       _emittedInitial = false;
@@ -348,7 +364,8 @@ class ReplayReconstruction {
         );
         return false;
       }
-      _controller = ClassicHareegGameController.fromSnapshot(next, now: _now);
+      _controller = _controllerFrom(next);
+      _dealt = true;
       _emit(
         kind: ReplayFrameKind.roundStart,
         roundNumber: _controller.roundNumber,
@@ -357,10 +374,19 @@ class ReplayReconstruction {
       return true;
     }
 
-    final metadataFailure = _validateMetadata(entry);
+    final isRoundReset = RoundResetBallot.isRoundResetId(entry.actionId);
+    final metadataFailure = _validateMetadata(
+      entry,
+      // Any active seat may ask for a reset, whoever's turn it is.
+      anySeat: isRoundReset,
+    );
     if (metadataFailure != null) {
       _failure = metadataFailure;
       return false;
+    }
+
+    if (isRoundReset) {
+      return _applyRoundReset(entry);
     }
 
     // The Fifty retry, preserved exactly: an action the original applied after
@@ -393,6 +419,44 @@ class ReplayReconstruction {
       snapshot: _controller.toPositionSnapshot(savedAt: _clock),
       appliedEntry: entry,
       effectivePreActionClock: effectivePreActionClock,
+    );
+    return true;
+  }
+
+  /// Settles a recorded reset vote. The votes are inputs, so they are taken
+  /// from the recording and never asked of a CPU again.
+  bool _applyRoundReset(MatchActionTranscriptEntry entry) {
+    final ballot = RoundResetBallot.fromActionId(entry.actionId);
+    final resolution = ballot == null
+        ? null
+        : _controller.resolveRoundReset(
+            requester: entry.seat,
+            votes: ballot.votes,
+            savedAt: _clock,
+          );
+    if (resolution == null) {
+      _fail(
+        kind: ReplayTimelineFailureKind.actionRejected,
+        entry: entry,
+        message:
+            'Round reset ${entry.order} (${entry.actionId}) by '
+            '${entry.seat.name} in round ${entry.roundNumber} was rejected '
+            'during replay.',
+      );
+      return false;
+    }
+    final redeal = resolution.redeal;
+    if (redeal != null) {
+      _controller = _controllerFrom(redeal);
+      _dealt = true;
+    }
+    _clock = _clock.add(const Duration(seconds: 1));
+    _entryIndex += 1;
+    _emit(
+      kind: ReplayFrameKind.roundReset,
+      roundNumber: entry.roundNumber,
+      snapshot: _controller.toPositionSnapshot(savedAt: _clock),
+      appliedEntry: entry,
     );
     return true;
   }
@@ -438,8 +502,11 @@ class ReplayReconstruction {
   /// `legalActionIdsFor` is deliberately NOT used here. The same probe found it
   /// omits 105 of those 4751 real action ids — every `play-meld` form — so a
   /// legality check would reject genuine history.
-  ReplayTimelineFailure? _validateMetadata(MatchActionTranscriptEntry entry) {
-    if (entry.seat != _controller.currentSeat) {
+  ReplayTimelineFailure? _validateMetadata(
+    MatchActionTranscriptEntry entry, {
+    required bool anySeat,
+  }) {
+    if (!anySeat && entry.seat != _controller.currentSeat) {
       return _failureFor(
         ReplayTimelineFailureKind.seatMismatch,
         entry,
@@ -570,6 +637,10 @@ class ReplayReconstruction {
       discardHistoryEvents: List<DiscardEvent>.unmodifiable(
         snapshot.discardHistoryEvents,
       ),
+      roundResetRefusedSeats: List<PlayerSeat>.unmodifiable(
+        snapshot.roundResetRefusedSeats,
+      ),
+      roundPlayStarted: snapshot.roundPlayStarted,
     );
   }
 

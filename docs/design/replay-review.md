@@ -35,15 +35,19 @@ replay that disagrees with the history entry it came from.
 
 ## 2. The frame model
 
-A frame is a position you can stand on. There are three kinds and they are all
+A frame is a position you can stand on. There are four kinds and they are all
 ordinary step positions — the viewer does not treat any of them as a marker to
 skip past:
 
 - `initial` — the transcript's base state, before any recorded action.
 - `roundStart` — the deterministic deal that opened a later round.
 - `actionApplied` — the state produced by applying one recorded action.
+- `roundReset` — a settled reset vote: the new deal when it passed, the
+  unchanged board when it was refused. Its entry names the seat that asked, who
+  need not be the current seat, and `ReplayFrame.roundReset` holds the votes. It
+  is not a move, so the coach never reviews it.
 
-For a transcript with `N` actions crossing `K` round boundaries there are
+For a transcript with `N` entries crossing `K` round boundaries there are
 `1 + K + N` frames. The transcript's first round "opens" at the initial frame;
 later rounds open at their own round-start frame, so `startIndexOfRound` always
 has an answer and round navigation never lands somewhere ambiguous.
@@ -100,7 +104,7 @@ only; nothing renders it.
 | --- | --- |
 | `actionRejected` | The rules engine refused a recorded action |
 | `roundUnavailable` | The transcript expected another round but the match had ended |
-| `seatMismatch` | The entry names a seat the reconstructed state was not on |
+| `seatMismatch` | The entry names a seat the reconstructed state was not on (reset votes are exempt) |
 | `phaseMismatch` | The entry names a turn phase the state was not in |
 | `roundRegression` | The entry names a round earlier than the reconstructed round |
 

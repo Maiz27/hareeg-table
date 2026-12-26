@@ -114,6 +114,25 @@ the player's hand at balanced.
 Both behaviors are testable in isolation against `FakeCpuObservation` per the
 CpuObservation test surface design.
 
+## Round reset votes
+
+A CPU agrees to a round reset, or asks for one, when it would rather have a new
+hand (`CpuRoundReset`). It reads only its own hand and public facts, and table
+strictness plays no part.
+
+- **Beginner** compares the melds it could lay now with the opening requirement
+  and keeps only an outstanding hand (125% of it), so it nearly always agrees.
+- **Casual** makes the same comparison but keeps a hand from 80%.
+- **Skilled** weighs that opening progress equally with how many cards are
+  working toward a finish, and keeps about two deals in five.
+- **Expert** weighs the hand the same way with a slightly lower line, and reads
+  the scores. A seat within one full hand (14 points) of elimination drops a
+  doubtful hand sooner, and refuses more often when the seat asking is the one
+  in danger.
+
+Temperament moves the line a little for close calls: cautious seats take the
+new hand, daring seats play on.
+
 ## Implementation slotting
 
 Rows 1-9: split across `PriorityCpuMovePlanner` (Beginner/Casual columns) and

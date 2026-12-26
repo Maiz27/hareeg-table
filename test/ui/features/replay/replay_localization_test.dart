@@ -9,6 +9,7 @@ import 'package:hareeg_table/domain/classic_hareeg/game/classic_hareeg_round.dar
     show TurnPhase;
 import 'package:hareeg_table/domain/classic_hareeg/replay/match_replay_timeline.dart';
 import 'package:hareeg_table/domain/classic_hareeg/reporting/match_action_transcript.dart';
+import 'package:hareeg_table/domain/classic_hareeg/rules/round_reset_rules.dart';
 import 'package:hareeg_table/ui/features/replay/review_insight_presenter.dart';
 
 import '../../../scenario/classic_hareeg_scenario.dart';
@@ -69,7 +70,10 @@ void main() {
           presenter.evidenceLines(insight).single,
           contains(catalog.replayUnnamedCard),
         );
-        expect(presenter.evidenceLines(insight).single, isNot(contains('deck-')));
+        expect(
+          presenter.evidenceLines(insight).single,
+          isNot(contains('deck-')),
+        );
         expect(presenter.sentenceFor(insight), isNot(contains('deck-')));
       });
       test('every action kind reads as a sentence', () {
@@ -302,5 +306,42 @@ void main() {
       expect(line, contains(AppStrings.english.replayUnnamedCard));
       expect(line, isNot(contains(AppStrings.english.joker)));
     });
+  });
+
+  test('a round reset says who asked and how the table answered', () {
+    final snapshot = ClassicHareegScenario.deal().controller.toSnapshot(
+      savedAt: replayClockEpoch,
+    );
+    for (final entry in _catalogs.entries) {
+      final lines = [
+        for (final agrees in [true, false])
+          _presenter(entry.value).describeFrame(
+            ReplayFrame(
+              index: 1,
+              kind: ReplayFrameKind.roundReset,
+              roundNumber: snapshot.roundNumber,
+              snapshot: snapshot,
+              clock: replayClockEpoch,
+              appliedEntry: MatchActionTranscriptEntry(
+                order: 0,
+                seat: PlayerSeat.north,
+                roundNumber: snapshot.roundNumber,
+                phase: TurnPhase.action,
+                actionId: RoundResetBallot({
+                  PlayerSeat.south: agrees,
+                  PlayerSeat.east: agrees,
+                  PlayerSeat.west: agrees,
+                }).actionId,
+              ),
+            ),
+          ),
+      ];
+
+      expect(lines.first, isNot(lines.last), reason: entry.key);
+      for (final line in lines) {
+        _readsLikeProse(line, '${entry.key} round reset');
+        expect(line, contains(entry.value.seatLabel(PlayerSeat.north)));
+      }
+    }
   });
 }

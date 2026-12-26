@@ -39,6 +39,11 @@ class _RulesHelpScreenState extends State<RulesHelpScreen> {
         body: strings.helpTurnFlowBody,
       ),
       _HelpSectionData(
+        icon: Icons.how_to_vote_outlined,
+        title: strings.helpRoundResetTitle,
+        body: strings.helpRoundResetBody,
+      ),
+      _HelpSectionData(
         icon: Icons.flag_outlined,
         title: strings.helpOpeningTitle,
         body: strings.helpOpeningBody,

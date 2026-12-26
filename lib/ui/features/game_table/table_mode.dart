@@ -33,6 +33,7 @@ final class TableModeCapabilities {
     required this.writesDurableMatchState,
     required this.revealsAllHands,
     required this.runsMatchProgression,
+    this.offersRoundResets = false,
   });
 
   /// Whether the player can act on this surface.
@@ -62,6 +63,12 @@ final class TableModeCapabilities {
   /// table from a lesson script and has its own completion overlay, so the
   /// round-result pipeline would fight it.
   final bool runsMatchProgression;
+
+  /// Whether players can ask for a new deal before anyone plays.
+  ///
+  /// Live matches only. A sandbox explores one recorded deal, and a lesson's
+  /// board is fixed.
+  final bool offersRoundResets;
 }
 
 /// The distinct kinds of table surface in the app.
@@ -81,6 +88,7 @@ enum TableMode {
       writesDurableMatchState: true,
       revealsAllHands: false,
       runsMatchProgression: true,
+      offersRoundResets: true,
     ),
   ),
 

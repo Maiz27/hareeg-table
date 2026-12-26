@@ -7,6 +7,10 @@ import 'classic_hareeg_match_snapshot.dart';
 import 'classic_hareeg_round.dart';
 import 'round_seed_algorithm.dart';
 
+/// Separates a redeal's seed from every other seed. Changing it would break
+/// the replay of recorded resets.
+const int _roundResetSeedMarker = 0x72657365;
+
 /// Match-level progression for completed Classic Hareeg rounds.
 ///
 /// Keeps scoring, elimination, next starter, and next-round snapshot assembly
@@ -76,12 +80,49 @@ class ClassicHareegMatchFlow {
       return null;
     }
 
+    return _dealtSnapshot(
+      seed: _nextRoundSeed(progress),
+      starter: progress.nextStarter,
+      scores: progress.scores,
+      activeSeats: progress.activeSeats,
+      roundNumber: roundNumber + 1,
+      savedAt: savedAt,
+    );
+  }
+
+  /// Deals the current round again after a passed round reset.
+  ///
+  /// Only the cards change: the round number, starter, scores, active seats
+  /// and match seed all carry over. [roundSeed] is the seed of the deal being
+  /// thrown away.
+  ClassicHareegMatchSnapshot redealSnapshot({
+    required int? roundSeed,
+    DateTime? savedAt,
+  }) {
+    return _dealtSnapshot(
+      seed: _hashSeed([roundSeed ?? 0, _roundResetSeedMarker]),
+      starter: currentStarter,
+      scores: scores,
+      activeSeats: activeSeats,
+      roundNumber: roundNumber,
+      savedAt: savedAt,
+    );
+  }
+
+  ClassicHareegMatchSnapshot _dealtSnapshot({
+    required int seed,
+    required PlayerSeat starter,
+    required Map<PlayerSeat, int> scores,
+    required List<PlayerSeat> activeSeats,
+    required int roundNumber,
+    required DateTime? savedAt,
+  }) {
     final round = ClassicHareegRound.deal(
       setup: setup,
       rules: rules,
-      activeSeats: progress.activeSeats,
-      starterOverride: progress.nextStarter,
-      seed: _nextRoundSeed(progress),
+      activeSeats: activeSeats,
+      starterOverride: starter,
+      seed: seed,
     );
     return ClassicHareegMatchSnapshot(
       setup: setup,
@@ -98,9 +139,9 @@ class ClassicHareegMatchFlow {
       currentSeat: round.currentSeat,
       turnPhase: round.turnPhase,
       openingState: OpeningState.initial(setup.openingRequirement),
-      scores: progress.scores,
-      activeSeats: progress.activeSeats,
-      roundNumber: roundNumber + 1,
+      scores: Map<PlayerSeat, int>.of(scores),
+      activeSeats: List<PlayerSeat>.of(activeSeats),
+      roundNumber: roundNumber,
       removedSeats: const [],
       savedAt: savedAt ?? DateTime.now().toUtc(),
     );
@@ -117,24 +158,30 @@ class ClassicHareegMatchFlow {
   /// the identical match state therefore reshuffle identically, so a full match
   /// replays byte-for-byte — the property committed golden transcripts rely on.
   int _nextRoundSeed(MatchProgressState progress) {
-    // Build the seed from stable integers only (enum indices and int scores) so
-    // it is reproducible both within and across processes — String/default
-    // hashCodes are per-process-randomised in Dart and must not feed the seed.
+    return _hashSeed([
+      roundNumber + 1,
+      progress.nextStarter.index,
+      for (final seat in PlayerSeat.values) ...[
+        seat.index,
+        progress.scores[seat] ?? 0,
+        progress.activeSeats.contains(seat) ? 1 : 0,
+      ],
+    ]);
+  }
+
+  /// Hashes [values] into a 32-bit deal seed.
+  ///
+  /// Takes stable integers only (enum indices, scores, earlier seeds) so the
+  /// seed is reproducible both within and across processes — String/default
+  /// hashCodes are per-process-randomised in Dart and must not feed it.
+  int _hashSeed(List<int> values) {
     var hash = 0x811c9dc5; // FNV-1a 32-bit offset basis.
-    void mix(int value) {
+    for (final value in values) {
       hash = (hash ^ (value & 0xFFFFFFFF)) & 0xFFFFFFFF;
       hash = switch (roundSeedAlgorithm) {
         RoundSeedAlgorithm.exact32 => fnvMultiply32(hash),
         RoundSeedAlgorithm.legacyWeb => legacyWebFnvMultiply(hash),
       };
-    }
-
-    mix(roundNumber + 1);
-    mix(progress.nextStarter.index);
-    for (final seat in PlayerSeat.values) {
-      mix(seat.index);
-      mix(progress.scores[seat] ?? 0);
-      mix(progress.activeSeats.contains(seat) ? 1 : 0);
     }
     return hash;
   }

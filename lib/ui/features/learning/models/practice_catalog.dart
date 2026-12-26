@@ -7,8 +7,9 @@ import 'practice_lesson_delivery.dart';
 
 /// Guided practice packs, in teaching order.
 enum PracticePackId {
-  /// Vocabulary a brand-new player needs before the Core turn: card values,
-  /// meld shapes, and the ace. Conceptual reading panels, no board.
+  /// What a brand-new player needs before the Core turn: card values, meld
+  /// shapes, the ace, how a match is won, and round resets. Reading panels, no
+  /// board.
   fundamentals,
 
   /// Core turn basics every new player needs before normal matches feel fair.
@@ -95,6 +96,20 @@ abstract final class PracticeCatalog {
       pack: PracticePackId.fundamentals,
       title: (s) => s.practiceTheAceTitle,
       summary: (s) => s.practiceTheAceSummary,
+      delivery: PracticeLessonDelivery.readingPanel(),
+    ),
+    PracticeLesson(
+      id: 'match-win',
+      pack: PracticePackId.fundamentals,
+      title: (s) => s.practiceMatchWinTitle,
+      summary: (s) => s.practiceMatchWinSummary,
+      delivery: PracticeLessonDelivery.readingPanel(),
+    ),
+    PracticeLesson(
+      id: 'round-reset',
+      pack: PracticePackId.fundamentals,
+      title: (s) => s.practiceRoundResetTitle,
+      summary: (s) => s.practiceRoundResetSummary,
       delivery: PracticeLessonDelivery.readingPanel(),
     ),
     // Core turn basics, in strict teaching order: the loop, then a first
@@ -266,6 +281,15 @@ abstract final class PracticeCatalog {
       summary: (s) => s.practiceFiftyScoringSummary,
       delivery: PracticeLessonDelivery.scriptedTable(
         FinishFiftyPracticePack.fiftyScoring,
+      ),
+    ),
+    PracticeLesson(
+      id: 'fifty-cover',
+      pack: PracticePackId.finishAndFifty,
+      title: (s) => s.practiceFiftyCoverTitle,
+      summary: (s) => s.practiceFiftyCoverSummary,
+      delivery: PracticeLessonDelivery.scriptedTable(
+        FinishFiftyPracticePack.fiftyCover,
       ),
     ),
     // Table strictness: the reading panel introduces the four tiers, then two

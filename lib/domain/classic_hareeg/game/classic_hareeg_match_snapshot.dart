@@ -30,6 +30,9 @@ import 'round_seed_algorithm.dart';
 ///   reset for the round (the prior behaviour). When the wire format
 ///   needs an incompatible change instead, bump to a `v2.dart` sibling and
 ///   register it on the dispatcher.
+/// - `roundResetRefusedSeats` and `roundPlayStarted`: round reset state,
+///   written only when it says something the board does not. Missing fields
+///   mean nobody was refused and the board itself shows whether play began.
 class ClassicHareegMatchSnapshot {
   /// Creates a saved match snapshot.
   const ClassicHareegMatchSnapshot({
@@ -71,6 +74,8 @@ class ClassicHareegMatchSnapshot {
     this.previousDiscardSeat,
     this.discardNextSequence,
     this.lastReturnedPendingDiscard,
+    this.roundResetRefusedSeats = const [],
+    this.roundPlayStarted = false,
   });
 
   /// Restores a saved match from JSON-compatible data, dispatching to the
@@ -105,6 +110,10 @@ class ClassicHareegMatchSnapshot {
   /// This is v1-additive. Older saves do not contain it; restoring one on its
   /// first round recovers it from [seed], otherwise it stays null.
   final int? matchSeed;
+
+  /// [matchSeed], recovered from [seed] for an older save still on its first
+  /// round, where the round seed is the match seed.
+  int? get recoveredMatchSeed => matchSeed ?? (roundNumber == 1 ? seed : null);
 
   /// Exact-position discard attribution, including an intentionally absent one.
   /// [turnJournal] distinguishes exact saves from legacy geometric inference.
@@ -217,6 +226,30 @@ class ClassicHareegMatchSnapshot {
 
   /// Null only on recordings/saves made before deal arithmetic was versioned.
   final RoundSeedAlgorithm? roundSeedAlgorithm;
+
+  /// Seats whose round reset request the table refused this round.
+  final List<PlayerSeat> roundResetRefusedSeats;
+
+  /// Whether an action was already applied this round.
+  ///
+  /// Usually the board says so by itself. It cannot when the starter laid
+  /// melds and took them back, or when a rollback save returned them to the
+  /// hand, so the live controller records the fact here. Read
+  /// [isBeforeFirstPlay], which combines both, rather than this flag.
+  final bool roundPlayStarted;
+
+  /// Whether the board still looks exactly as it was dealt.
+  bool get boardLooksUntouched =>
+      turnPhase == TurnPhase.action &&
+      currentSeat == starter &&
+      pendingDiscard == null &&
+      discardPile.isEmpty &&
+      discardHistoryEvents.isEmpty &&
+      removedSeats.isEmpty &&
+      tableMelds.values.every((melds) => melds.isEmpty);
+
+  /// Whether nobody has played since the deal.
+  bool get isBeforeFirstPlay => !roundPlayStarted && boardLooksUntouched;
 
   /// Converts the snapshot to JSON-compatible data in the current schema.
   Map<String, Object?> toJson() => encodeMatchSnapshotV1(this);

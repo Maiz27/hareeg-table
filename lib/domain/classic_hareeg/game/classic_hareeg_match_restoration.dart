@@ -63,11 +63,7 @@ abstract final class ClassicHareegMatchRestoration {
           entry.key: List<HareegCard>.of(entry.value),
       },
       seed: snapshot.seed,
-      // A save from before match seeds were kept still knows it on its first
-      // round, where the round seed is the match seed.
-      matchSeed:
-          snapshot.matchSeed ??
-          (snapshot.roundNumber == 1 ? snapshot.seed : null),
+      matchSeed: snapshot.recoveredMatchSeed,
       stock: List<HareegCard>.of(snapshot.stock),
       discardPile: List<HareegCard>.of(snapshot.discardPile),
       tableMelds: {
@@ -146,6 +142,8 @@ abstract final class ClassicHareegMatchRestoration {
       turnJournal: snapshot.turnJournal,
       roundSeedAlgorithm:
           snapshot.roundSeedAlgorithm ?? legacyLocalRoundSeedAlgorithm,
+      roundResetRefusedSeats: snapshot.roundResetRefusedSeats.toSet(),
+      roundPlayStarted: !snapshot.isBeforeFirstPlay,
     );
   }
 }
@@ -188,6 +186,8 @@ class ClassicHareegRestoredMatchState {
     required this.currentSeat,
     required this.turnPhase,
     required this.turnSource,
+    required this.roundResetRefusedSeats,
+    required this.roundPlayStarted,
     DiscardHistory? discardHistory,
     this.turnJournal,
     this.matchSeed,
@@ -295,6 +295,12 @@ class ClassicHareegRestoredMatchState {
   final FinishCardSource turnSource;
   final ClassicHareegTurnJournalSnapshot? turnJournal;
   final RoundSeedAlgorithm roundSeedAlgorithm;
+
+  /// Seats already refused a round reset this round (live, mutable).
+  final Set<PlayerSeat> roundResetRefusedSeats;
+
+  /// Whether anyone has played since the deal.
+  final bool roundPlayStarted;
 
   /// Restored per-round discard memory (live, mutable). Pre-populated from
   /// the snapshot when the saved match carried `discardHistoryEvents`;

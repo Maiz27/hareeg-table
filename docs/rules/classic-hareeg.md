@@ -14,6 +14,28 @@ This document captures the working rule spec for Hareeg Table's default Classic 
 - Starter receives 15 cards and skips the first draw.
 - Active matches are saved locally at safe table changes so the player can resume or abandon from the main menu.
 
+## Round Reset
+
+A player dealt too many duplicates can ask for the round to be dealt again.
+
+Asking:
+
+- The hand must hold four pairs of identical cards (same rank and suit), or three pairs and at least one joker. Two pairs and two jokers do not qualify.
+- The starter's 15 cards count.
+- With more than two decks, each card belongs to one pair: three copies are one pair, four copies are two.
+- A player can ask only after the deal and before anyone plays. Any active player can ask, whoever the starter is.
+- Laying melds and taking them back counts as playing.
+
+Voting:
+
+- Every other active player votes.
+- The reset passes when at least half of them agree: 2 of 3 with four players, 1 of 2 with three, and the only other player with two.
+
+Result:
+
+- Passed: all cards are dealt again. The round number, starter, scores, and active players stay the same. The new hands can ask again.
+- Refused: play carries on with the same cards. The others learn only that the player asked. That player cannot ask again this round; others still can.
+
 ## Melds
 
 Valid melds have at least three cards:

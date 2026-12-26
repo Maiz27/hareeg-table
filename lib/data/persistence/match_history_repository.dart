@@ -705,6 +705,7 @@ class LocalMatchHistoryRepository implements MatchHistoryRepository {
       fiftyCounters: terminal.fiftyCounters,
       fiftyCountersComplete: terminal.fiftyCountersComplete,
       replayable: replayable,
+      matchSeed: terminal.snapshot.recoveredMatchSeed,
     );
 
     try {

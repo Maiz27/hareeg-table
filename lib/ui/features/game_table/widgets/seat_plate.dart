@@ -26,13 +26,19 @@ class SeatPlate extends StatelessWidget {
     required this.thinking,
     required this.eliminated,
     required this.compact,
+    this.name,
     this.score,
     this.eliminationScore = 31,
     this.axis = Axis.horizontal,
   });
 
-  /// Accessible / tooltip name of the seat (for example "CPU North").
+  /// Accessible / tooltip name of the seat (for example "Omar (North)", or
+  /// "CPU North" when the seat has no name).
   final String label;
+
+  /// The opponent's name, printed over the hand-size pill, or null when the
+  /// seat has none and the plate shows only numbers.
+  final String? name;
 
   /// Cards currently in the seat's hand.
   final int cardCount;
@@ -80,16 +86,33 @@ class SeatPlate extends StatelessWidget {
       duration: motion.scale(LoungeTokens.motionEmphasis),
       curve: motion.curve(Curves.easeOutCubic),
     );
-    final pill = _CountPill(
+    final countPill = _CountPill(
       count: cardCount,
       compact: compact,
       active: active && !eliminated,
     );
+    final name = this.name;
+    final pill = name == null
+        ? countPill
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 1,
+            children: [
+              _NameCaption(name: name, compact: compact),
+              countPill,
+            ],
+          );
     final children = value == null
         ? <Widget>[medallion]
         : axis == Axis.horizontal
         ? <Widget>[medallion, SizedBox(width: compact ? 4 : 6), pill]
-        : <Widget>[medallion, SizedBox(height: compact ? 3 : 4), pill];
+        : <Widget>[
+            medallion,
+            // The caption's own line height already sets it off, and a short
+            // table has little room between the rail and the HUD capsule.
+            SizedBox(height: name != null ? 1 : (compact ? 3 : 4)),
+            pill,
+          ];
 
     final strings = context.strings;
     return Semantics(
@@ -288,6 +311,35 @@ class _MedallionPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _MedallionPainter oldDelegate) =>
       oldDelegate.danger != danger || oldDelegate.active != active;
+}
+
+/// The opponent's name on one line of fixed height, scaled down rather than
+/// clipped, so neither a long name nor a large text scale can push the plate
+/// out of the rail column.
+class _NameCaption extends StatelessWidget {
+  const _NameCaption({required this.name, required this.compact});
+
+  final String name;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: compact ? 11 : 15,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          name,
+          maxLines: 1,
+          style: LoungeTokens.body.copyWith(
+            fontSize: compact ? 10 : 12,
+            height: 1.2,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _CountPill extends StatelessWidget {

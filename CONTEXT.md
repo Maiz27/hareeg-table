@@ -123,6 +123,21 @@ progress mutations. Screens delegate onboarding completion, lesson completion,
 skip, and unskip through it; `LearningProgressRepository` remains only the
 storage adapter and owns write serialization.
 
+### Round reset
+
+A vote, before anyone plays, to deal the current round again for a seat holding
+too many duplicate cards. `ClassicHareegRoundResetRules` decides which hands
+qualify and when a vote passes; the controller owns the window
+(`canRequestRoundReset`) and settles the complete vote in one step
+(`resolveRoundReset`). Resets are opt-in per controller, so practice boards and
+branch sandboxes stay closed. `CpuRoundReset` supplies the CPU requests and
+votes.
+
+A `RoundResetBallot` is the recorded form: every vote plus the outcome, in one
+transcript entry. Replay reads the votes back and never asks a CPU again.
+
+Reference: [classic-hareeg.md](docs/rules/classic-hareeg.md#round-reset).
+
 ### `DiscardHistory`
 
 Passive, per-round, per-seat discard and pickup log. The controller owns and
@@ -258,7 +273,8 @@ replay review, and branch seeding.
 ### `ReplayFrame`
 
 A stable position on a `MatchReplayTimeline`. Frames represent the initial
-state, a labelled round start, or the state after one applied action.
+state, a labelled round start, a settled round reset vote, or the state after
+one applied action.
 
 ### `ReplayBranchSeed`
 

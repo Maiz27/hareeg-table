@@ -11,7 +11,13 @@ final class _ClassicHareegActionApplication {
   final ClassicHareegGameController _controller;
 
   ApplyActionResult apply(String actionId) {
+    if (_controller._wasRedealt) {
+      return const ApplyActionResult.failure('The round was dealt again.');
+    }
     final result = _applyRouted(actionId);
+    if (result.isSuccess) {
+      _controller._roundPlayStarted = true;
+    }
     if (result.isSuccess && !result.wasReverted) {
       // Keep the active Fifty proof script (if any) in step with what was
       // just played, so the CPU surface serves the next proof action.
