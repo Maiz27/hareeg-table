@@ -111,6 +111,10 @@ class ClassicHareegMatchSnapshot {
   /// first round recovers it from [seed], otherwise it stays null.
   final int? matchSeed;
 
+  /// [matchSeed], recovered from [seed] for an older save still on its first
+  /// round, where the round seed is the match seed.
+  int? get recoveredMatchSeed => matchSeed ?? (roundNumber == 1 ? seed : null);
+
   /// Exact-position discard attribution, including an intentionally absent one.
   /// [turnJournal] distinguishes exact saves from legacy geometric inference.
   final PlayerSeat? previousDiscardSeat;

@@ -436,7 +436,8 @@ class PhysicalTablePlayfield extends StatelessWidget {
         final northCueHeight = northStack.height + (compact ? 14 : 18);
         final medallion = SeatPlate.medallionSize(compact: compact);
         Widget seatPlate(PlayerSeat seat, Axis axis) => SeatPlate(
-          label: strings.seatLabel(seat),
+          label: strings.seatLabelWithPosition(seat),
+          name: strings.opponentName(seat),
           cardCount: cardCounts[seat] ?? 0,
           score: seatScores[seat],
           eliminationScore: eliminationScore,

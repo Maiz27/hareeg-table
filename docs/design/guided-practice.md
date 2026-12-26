@@ -225,7 +225,7 @@ a shipped id without a migration.
 | `joker-identity` | A melded joker is exactly what its owner declares. |
 | `joker-replacement` | Reclaiming a table joker with the real card it stands for. |
 
-### Finishing & Fifty (`FinishFiftyPracticePack`) — 6
+### Finishing & Fifty (`FinishFiftyPracticePack`) — 7
 
 | id | Teaches |
 |---|---|
@@ -235,6 +235,11 @@ a shipped id without a migration.
 | `joker-final-discard` | A joker can't be thrown in play, but it **may be the closing throw**. |
 | `fifty-claim` | Claim the previous discard before the window closes, then prove the finish by hand (timer holds at 3s). |
 | `fifty-scoring` | The same claim, read through the score sheet: claimant −3, discarder's full hand +3. |
+| `fifty-cover` | Two cards make a Fifty when one is a kept cover: 9♣ on south's own 6-7-8♣, the claimed 10♣ beside it, 4♥ out. |
+
+`match-win`, "How a match is won", is a reading panel at the end of the
+Fundamentals pack (`practice_reading_panels.dart`): points, elimination at 31,
+who starts the next round, and the draw when the stock runs out.
 
 ### Table strictness (`TableStrictnessPracticePack`) — 3
 

@@ -8,6 +8,7 @@ import 'package:hareeg_table/domain/classic_hareeg/history/match_replay_record.d
 import 'package:hareeg_table/domain/classic_hareeg/models/player_seat.dart';
 import 'package:hareeg_table/domain/classic_hareeg/reporting/match_action_transcript.dart';
 import 'package:hareeg_table/l10n/app_strings.dart';
+import 'package:hareeg_table/ui/features/game_table/views/game_table_screen.dart';
 import 'package:hareeg_table/ui/features/game_table/widgets/physical_table_playfield.dart';
 import 'package:hareeg_table/ui/features/replay/views/match_replay_screen.dart';
 import 'package:hareeg_table/ui/features/replay/widgets/replay_transport.dart';
@@ -104,6 +105,36 @@ void main() {
     expect(find.byType(ReviewTablePlayfield), findsOneWidget);
     expect(find.byType(PhysicalTablePlayfield), findsOneWidget);
     expect(find.text(AppStrings.english.replayLoading), findsNothing);
+  });
+
+  testWidgets('a replay and its branch name the opponents as the history '
+      'entry does', timeout: _slow, (tester) async {
+    final repository = _ScriptedHistoryRepository(
+      (_) => MatchReplayOpened(
+        MatchReplayRecord(matchId: _matchId, transcript: _transcript),
+      ),
+    );
+    // Seed 7 seats Khalid, Mona and Huda. The recording was dealt from
+    // another seed, so these names can only have come from the summary.
+    await tester.pumpWidget(
+      _app(
+        repository,
+        summary: historySummary(matchId: _matchId, matchSeed: 7),
+      ),
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    for (final name in ['Khalid', 'Mona', 'Huda']) {
+      expect(find.text(name), findsOneWidget);
+    }
+
+    await tester.tap(find.tooltip(AppStrings.english.branchStart));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.english.branchEntryBlind));
+    await tester.pumpAndSettle();
+    expect(find.byType(GameTableScreen), findsOneWidget);
+    for (final name in ['Khalid', 'Mona', 'Huda']) {
+      expect(find.text(name), findsOneWidget);
+    }
   });
 
   testWidgets('stepping forward moves through the match', timeout: _slow, (

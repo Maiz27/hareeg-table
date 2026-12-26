@@ -20,8 +20,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(PracticeCatalog.lessons, hasLength(24));
-    expect(find.text('0 of 24 completed'), findsOneWidget);
+    expect(PracticeCatalog.lessons, hasLength(26));
+    expect(find.text('0 of 26 completed'), findsOneWidget);
     // The checklist builds lazily; walk it top to bottom, checking each pack
     // header followed by its lessons.
     for (final pack in PracticePackId.values) {
@@ -49,7 +49,7 @@ void main() {
     await tester.pumpWidget(practiceApp(learning: learning));
     await tester.pumpAndSettle();
 
-    expect(find.text('1 of 24 completed'), findsOneWidget);
+    expect(find.text('1 of 26 completed'), findsOneWidget);
     expect(find.text('Completed'), findsOneWidget);
     expect(find.text('Skipped'), findsOneWidget);
     // Completed lessons offer replay instead of start.
@@ -101,7 +101,7 @@ void main() {
     await tester.tap(find.text('Skip intro'));
     await tester.pumpAndSettle();
 
-    expect(find.text('0 of 24 completed'), findsOneWidget);
+    expect(find.text('0 of 26 completed'), findsOneWidget);
   });
 
   testWidgets(

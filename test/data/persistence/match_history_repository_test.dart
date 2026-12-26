@@ -56,6 +56,7 @@ void main() {
       currentSeat: round.currentSeat,
       turnPhase: round.turnPhase,
       savedAt: DateTime.utc(2026, 8, 22),
+      seed: round.seed,
     );
   }
 
@@ -124,6 +125,13 @@ void main() {
       expect(store.values.containsKey(LocalMatchHistoryRepository.pendingKey),
           isFalse);
       expect(matches.savedCheckpoint, isNull);
+    });
+
+    test('the summary keeps the match seed, for the opponents\' names',
+        () async {
+      await repository.archiveCompletedMatch(terminal());
+
+      expect((await listed()).single.matchSeed, 7);
     });
 
     test('writes the replay before the summary', () async {

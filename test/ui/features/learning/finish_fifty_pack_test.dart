@@ -541,6 +541,106 @@ void main() {
     });
   });
 
+  group('fifty-cover lesson', () {
+    final nineClubs = practiceCard(CardRank.nine, CardSuit.clubs);
+    final tenClubs = practiceCard(CardRank.ten, CardSuit.clubs);
+    final fourHearts = practiceCard(CardRank.four, CardSuit.hearts);
+    // The club run is the first of south's four melds.
+    String cover(HareegCard card) => ClassicHareegActionIds.placeCoverActionId(
+      targetSeat: PlayerSeat.south,
+      meldIndex: 0,
+      cardIds: [card.id],
+    );
+
+    PracticeSession started([PracticeTestClock? clock]) {
+      final session = PracticeSession(
+        script: FinishFiftyPracticePack.fiftyCover(),
+        now: (clock ?? PracticeTestClock()).now,
+      );
+      runPracticeIntro(session);
+      return session;
+    }
+
+    test('two cards, one of them a kept cover, prove a -3 Fifty', () {
+      final session = started();
+      final controller = session.controller;
+      expect(
+        controller.handFor(PlayerSeat.south).map((card) => card.id),
+        [nineClubs.id, fourHearts.id],
+      );
+      expect(controller.topDiscard?.id, tenClubs.id);
+      expect(controller.fiftyClaimant, PlayerSeat.south);
+
+      expect(
+        session.submit(ClassicHareegActionIds.claimFifty).status,
+        PracticeSubmitStatus.stepCompleted,
+      );
+      expect(controller.isFiftyProofTurn, isTrue);
+      expect(
+        controller.applyAction(cover(tenClubs)).isSuccess,
+        isFalse,
+        reason: 'the ten only fits once the nine is down',
+      );
+
+      expect(
+        session.submit(cover(nineClubs)).status,
+        PracticeSubmitStatus.stepCompleted,
+      );
+      expect(
+        session.submit(practiceDiscardId(fourHearts)).status,
+        PracticeSubmitStatus.notAllowed,
+        reason: 'the claimed ten must be used before the throw',
+      );
+      expect(
+        session.submit(cover(tenClubs)).status,
+        PracticeSubmitStatus.stepCompleted,
+      );
+      expect(
+        session.submit(practiceDiscardId(fourHearts)).status,
+        PracticeSubmitStatus.lessonCompleted,
+      );
+
+      expect(controller.roundOutcome, RoundOutcomeType.fiftyFinish);
+      expect(controller.scores[PlayerSeat.south], -3);
+      expect(
+        controller.scores[PlayerSeat.west],
+        17,
+        reason: 'the thrower pays a full hand plus 3',
+      );
+    });
+
+    test('taking the nine back returns the lesson to its step', () {
+      final session = started();
+      session.submit(ClassicHareegActionIds.claimFifty);
+      session.submit(cover(nineClubs));
+      expect(session.stepIndex, 2);
+
+      final retract = session.submit(
+        ClassicHareegActionIds.returnTablePlayActionId(
+          owner: PlayerSeat.south,
+          meldIndex: 0,
+        ),
+      );
+      expect(retract.status, PracticeSubmitStatus.corrected);
+      expect(session.stepIndex, 1);
+    });
+
+    test('the copy names the cards on the board in both languages', () {
+      final steps = FinishFiftyPracticePack.fiftyCover().steps;
+      String copy(AppStrings strings) =>
+          [for (final step in steps) step.prompt(strings)].join(' ');
+
+      final english = copy(AppStrings.english);
+      for (final card in ['9♣', '10♣', '4♥', '6-7-8 of clubs']) {
+        expect(english, contains(card));
+      }
+      final arabic = copy(AppStrings.arabic);
+      for (final card in ['تسعة السباتي', 'عشرة السباتي', 'أربعة القلوب']) {
+        expect(arabic, contains(card));
+      }
+    });
+  });
+
   group('lesson scripts registry (finish & Fifty)', () {
     test('every pack lesson replays an identical deterministic board', () {
       for (final id in [
@@ -550,6 +650,7 @@ void main() {
         'joker-final-discard',
         'fifty-claim',
         'fifty-scoring',
+        'fifty-cover',
       ]) {
         final first = PracticeLessonRegistry.scriptFor(id)!.buildSnapshot();
         final second = PracticeLessonRegistry.scriptFor(id)!.buildSnapshot();
@@ -590,7 +691,11 @@ void main() {
         'fifty-scoring',
       );
       expect(
-        PracticeLessonRegistry.nextScriptInPack('fifty-scoring'),
+        PracticeLessonRegistry.nextScriptInPack('fifty-scoring')?.lessonId,
+        'fifty-cover',
+      );
+      expect(
+        PracticeLessonRegistry.nextScriptInPack('fifty-cover'),
         isNull,
         reason: 'strictness-tiers is a reading panel, not a scripted hand',
       );

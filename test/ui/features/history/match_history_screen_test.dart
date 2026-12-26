@@ -46,6 +46,30 @@ Future<void> pumpHistory(
 }
 
 void main() {
+  testWidgets('an entry names its opponents; one without a seed keeps the '
+      'directional labels', (tester) async {
+    final harness = historyHarness(
+      summaries: [
+        historySummary(
+          matchId: 'm-named-aaaaaaaa',
+          winner: PlayerSeat.north,
+          matchSeed: 7,
+        ),
+        historySummary(matchId: 'm-old-aaaaaaaa', winner: PlayerSeat.north),
+      ],
+    );
+    await pumpHistory(
+      tester,
+      harness.repository,
+      size: const Size(400, 1600),
+    );
+
+    expect(find.text('Winner: Mona'), findsOneWidget);
+    expect(find.text('Mona 40'), findsOneWidget);
+    expect(find.text('Winner: CPU North'), findsOneWidget);
+    expect(find.text('CPU North 40'), findsOneWidget);
+  });
+
   group('listing', () {
     testWidgets('renders newest-first through the real repository', (
       tester,

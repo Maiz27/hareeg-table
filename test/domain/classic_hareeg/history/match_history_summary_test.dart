@@ -72,6 +72,17 @@ void main() {
       expect(restored.completedAt, local.toUtc());
     });
 
+    test('the match seed is optional and survives when present', () {
+      final json = buildSummary().toJson();
+      expect(json, isNot(contains('matchSeed')));
+      expect(MatchHistorySummary.fromJson(json).matchSeed, isNull);
+
+      final seeded = MatchHistorySummary.fromJson({...json, 'matchSeed': 42});
+      expect(seeded.matchSeed, 42);
+      expect(seeded.toJson()['matchSeed'], 42);
+      expect(seeded.withReplayable(false).matchSeed, 42);
+    });
+
     test('withReplayable leaves counter completeness alone', () {
       // Losing a replay file says nothing about whether the counters were
       // measured, so one flag must never drag the other with it.
