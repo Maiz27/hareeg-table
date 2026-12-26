@@ -1226,7 +1226,8 @@ class _GameTableScreenState extends State<GameTableScreen>
               onExpandRevealedHand: (seat) =>
                   setState(() => _expandedStudySeat = seat),
             ),
-            if (_dealChoreography != null)
+            // A passed reset vote holds its new deal until the result is read.
+            if (_dealChoreography != null && _roundReset == null)
               Positioned.fill(
                 // Isolate the deal overlay's per-frame repaints (57 flight
                 // cards rebuilding on every controller tick) from the rest
