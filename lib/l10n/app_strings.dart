@@ -98,6 +98,8 @@ class AppStrings {
   String get helpSetupBody => _v('helpSetupBody');
   String get helpTurnFlowTitle => _v('helpTurnFlowTitle');
   String get helpTurnFlowBody => _v('helpTurnFlowBody');
+  String get helpRoundResetTitle => _v('helpRoundResetTitle');
+  String get helpRoundResetBody => _v('helpRoundResetBody');
   String get helpOpeningTitle => _v('helpOpeningTitle');
   String get helpOpeningBody => _v('helpOpeningBody');
   String get helpCoversTitle => _v('helpCoversTitle');
@@ -615,6 +617,26 @@ class AppStrings {
   String get practiceMatchWinDrawAfterLine =>
       _v('practiceMatchWinDrawAfterLine');
   String get practiceMatchWinOutro => _v('practiceMatchWinOutro');
+
+  // "Asking for a reset" reading panel.
+  String get practiceRoundResetTitle => _v('practiceRoundResetTitle');
+  String get practiceRoundResetSummary => _v('practiceRoundResetSummary');
+  String get practiceRoundResetIntro => _v('practiceRoundResetIntro');
+  String get practiceRoundResetPairsHeading =>
+      _v('practiceRoundResetPairsHeading');
+  String get practiceRoundResetPairsLine => _v('practiceRoundResetPairsLine');
+  String get practiceRoundResetJokerHeading =>
+      _v('practiceRoundResetJokerHeading');
+  String get practiceRoundResetJokerLine => _v('practiceRoundResetJokerLine');
+  String get practiceRoundResetVoteHeading =>
+      _v('practiceRoundResetVoteHeading');
+  String get practiceRoundResetVoteLine => _v('practiceRoundResetVoteLine');
+  String get practiceRoundResetAfterHeading =>
+      _v('practiceRoundResetAfterHeading');
+  String get practiceRoundResetAfterLine => _v('practiceRoundResetAfterLine');
+  String get practiceRoundResetRefusedLine =>
+      _v('practiceRoundResetRefusedLine');
+  String get practiceRoundResetOutro => _v('practiceRoundResetOutro');
 
   // "Keep a cover for a Fifty" lesson.
   String get practiceFiftyCoverTitle => _v('practiceFiftyCoverTitle');
@@ -1284,6 +1306,17 @@ class AppStrings {
     return isRtl ? 'رمي الجوكر $card' : 'discarded the joker $card';
   }
 
+  String replayActionRoundReset({required bool passed}) {
+    if (isRtl) {
+      return passed
+          ? 'طلب إعادة التوزيع، وتمت الموافقة'
+          : 'طلب إعادة التوزيع، ورُفض الطلب';
+    }
+    return passed
+        ? 'asked for a reset, and the table agreed'
+        : 'asked for a reset, and the table refused';
+  }
+
   // Insight sentences.
 
   String replayInsightDeadDevelopment(String cards) {
@@ -1723,6 +1756,47 @@ class AppStrings {
     return isRtl ? 'القيمة $value. $suit.' : 'Value $value. $suit.';
   }
 
+  // Round reset vote.
+  String get roundResetOfferTitle => _v('roundResetOfferTitle');
+  String get roundResetOfferBody => _v('roundResetOfferBody');
+  String get roundResetAsk => _v('roundResetAsk');
+  String get roundResetKeep => _v('roundResetKeep');
+  String get roundResetYouAsked => _v('roundResetYouAsked');
+  String get roundResetVoteBody => _v('roundResetVoteBody');
+  String get roundResetAgree => _v('roundResetAgree');
+  String get roundResetRefuse => _v('roundResetRefuse');
+  String get roundResetPassed => _v('roundResetPassed');
+  String get roundResetRefused => _v('roundResetRefused');
+
+  String roundResetSeatAsked(PlayerSeat seat) => isRtl
+      ? '${seatLabel(seat)}: طلب إعادة التوزيع'
+      : '${seatLabel(seat)} asks for a reset';
+
+  /// What a CPU says as it votes. Any [variant] picks one of the lines.
+  ///
+  /// Arabic lines avoid words that agree with the speaker's gender.
+  String roundResetVoteLine({required bool agrees, required int variant}) {
+    final lines = switch ((isRtl, agrees)) {
+      (false, true) => const [
+        'Fine by me.',
+        'Yes, deal again.',
+        'New cards? Sure.',
+      ],
+      (false, false) => const [
+        'No, let\'s play.',
+        'I\'ll keep mine.',
+        'Not this time.',
+      ],
+      (true, true) => const [
+        'لا مانع عندي.',
+        'نعم، نوزّع من جديد.',
+        'أوراق جديدة؟ تمام.',
+      ],
+      (true, false) => const ['لا، نلعب.', 'سأحتفظ بأوراقي.', 'ليس هذه المرة.'],
+    };
+    return lines[variant % lines.length];
+  }
+
   /// How the player reads [seat]: "You", the opponent's name in this match,
   /// or "CPU North" where the match has no names (guided practice, and
   /// matches from before match seeds were kept).
@@ -2154,6 +2228,9 @@ const _englishValues = {
   'helpTurnFlowTitle': 'Turn flow',
   'helpTurnFlowBody':
       'The starter begins in action phase. Other turns begin by drawing from stock or taking the previous discard. A taken discard becomes pending: it may be used in a meld or cover at any point of the turn, but the turn cannot end while it sits unused and it can never be the turn\'s closing discard. Until it is used, it may be returned instead.',
+  'helpRoundResetTitle': 'Round reset',
+  'helpRoundResetBody':
+      'Before anyone plays, a player holding four pairs of identical cards, or three pairs and a joker, can ask for a new deal. Every other player votes, and it passes when at least half agree. Scores, round and starter stay the same. If it is refused, that player cannot ask again this round.',
   'helpOpeningTitle': 'Opening and benchmark',
   'helpOpeningBody':
       'The default opening requirement is 51, with 75 available as a setup option. A player opens by placing one or more new melds whose combined value reaches the current requirement. Covers do not count toward opening. The first opener owns the benchmark and can raise it until a second player opens, then the benchmark locks.',
@@ -2923,6 +3000,40 @@ const _englishValues = {
       'A draw changes no scores, and the same player starts again.',
   'practiceMatchWinOutro':
       'So a small hand is safer: if someone else finishes first, you pay for fewer cards.',
+  // Asking for a reset.
+  'practiceRoundResetTitle': 'Asking for a reset',
+  'practiceRoundResetSummary':
+      'Dealt too many duplicates? The table can vote for a new deal.',
+  'practiceRoundResetIntro':
+      'With two decks in play, you can be dealt the same card twice. A set cannot use both, so a hand full of duplicates is hard to open. Before anyone plays, you can ask for a new deal.',
+  'practiceRoundResetPairsHeading': 'Four pairs',
+  'practiceRoundResetPairsLine':
+      'Four pairs of identical cards, the same number and suit, are enough to ask.',
+  'practiceRoundResetJokerHeading': 'Three pairs and a joker',
+  'practiceRoundResetJokerLine':
+      'Three pairs are enough if you also hold a joker. Two pairs and two jokers are not.',
+  'practiceRoundResetVoteHeading': 'The vote',
+  'practiceRoundResetVoteLine':
+      'Every other player votes. The reset passes when at least half of them agree: 2 of 3 at a full table.',
+  'practiceRoundResetAfterHeading': 'What happens next',
+  'practiceRoundResetAfterLine':
+      'If it passes, everyone gets new cards. The scores, the round and the starter stay the same.',
+  'practiceRoundResetRefusedLine':
+      'If it is refused, you play the hand you have, and you cannot ask again this round.',
+  'practiceRoundResetOutro':
+      'Opponents can ask too. Agree when your own hand is weak, and refuse when it is strong.',
+  'roundResetOfferTitle': 'Too many duplicates',
+  'roundResetOfferBody':
+      'You can ask the table for a new deal. At least half of the other players must agree.',
+  'roundResetAsk': 'Ask for a reset',
+  'roundResetKeep': 'Keep my hand',
+  'roundResetYouAsked': 'You asked for a reset',
+  'roundResetVoteBody':
+      'Too many duplicates in that hand. Do you agree to a new deal?',
+  'roundResetAgree': 'Agree',
+  'roundResetRefuse': 'Refuse',
+  'roundResetPassed': 'Agreed. Dealing again.',
+  'roundResetRefused': 'Refused. Play on.',
   // Keep a cover for a Fifty.
   'practiceFiftyCoverTitle': 'Keep a cover for a Fifty',
   'practiceFiftyCoverSummary':
@@ -2974,6 +3085,9 @@ const _arabicValues = {
   'helpTurnFlowTitle': 'سير وتتابع الدور',
   'helpTurnFlowBody':
       'يبدأ صاحب البداية باللعب مباشرة دون سحب. أما بقية الأدوار فتبدأ بالسحب من كومة السحب أو بأخذ آخر رمية. الورقة المأخوذة تصبح معلقة: يمكنك استخدامها في مجموعة أو تغطية في أي وقت من الدور، لكن الدور لا ينتهي وهي غير مستخدمة، ولا يمكن أن تكون هي رمية نهاية الدور. ويمكنك إرجاعها ما دمت لم تستخدمها.',
+  'helpRoundResetTitle': 'إعادة التوزيع',
+  'helpRoundResetBody':
+      'قبل أن يلعب أحد، يمكن للاعب معه أربعة أزواج من الأوراق المتطابقة، أو ثلاثة أزواج وجوكر، أن يطلب إعادة التوزيع. يصوّت كل لاعب آخر، ويُقبل الطلب إذا وافق نصفهم على الأقل. تبقى النقاط والجولة وصاحب البداية كما هي. وإذا رُفض الطلب فلا يمكن لذلك اللاعب أن يطلب مرة أخرى في هذه الجولة.',
   'helpOpeningTitle': 'شرط النزول الأول (51)',
   'helpOpeningBody':
       'شرط الافتتاح (النزول الأول) هو 51، ويمكن اختيار 75 من إعدادات المباراة. تفتتح بإنزال مجموعة جديدة أو أكثر يبلغ مجموع قيمها الشرط الحالي، ولا تُحسب التغطيات في الافتتاح. أول من يفتتح يملك حد الافتتاح ويمكنه رفعه حتى يفتتح لاعب ثانٍ، ثم يثبت الحد.',
@@ -3717,16 +3831,50 @@ const _arabicValues = {
       'التعادل لا يغيّر النقاط، ومن بدأ هذه الجولة يبدأ الجولة التالية أيضًا.',
   'practiceMatchWinOutro':
       'لذلك كلما قلّت أوراق يدك كان ذلك أسلم: إذا أنهى غيرك الجولة أولًا، حُسبت عليك أوراق أقل.',
+  // Asking for a reset.
+  'practiceRoundResetTitle': 'طلب إعادة التوزيع',
+  'practiceRoundResetSummary':
+      'وصلتك أوراق مكررة كثيرة؟ يمكن للطاولة أن تصوّت على إعادة التوزيع.',
+  'practiceRoundResetIntro':
+      'اللعب برزمتين، فقد تصلك الورقة نفسها مرتين. لا تقبل المجموعة المتشابهة الورقتين معاً، فاليد المليئة بالمكرر يصعب الافتتاح بها. قبل أن يلعب أحد يمكنك أن تطلب إعادة التوزيع.',
+  'practiceRoundResetPairsHeading': 'أربعة أزواج',
+  'practiceRoundResetPairsLine':
+      'أربعة أزواج من الأوراق المتطابقة، بالرقم والنوع نفسيهما، تكفي للطلب.',
+  'practiceRoundResetJokerHeading': 'ثلاثة أزواج وجوكر',
+  'practiceRoundResetJokerLine':
+      'تكفي ثلاثة أزواج إذا كان معك جوكر. أما زوجان وجوكران فلا يكفيان.',
+  'practiceRoundResetVoteHeading': 'التصويت',
+  'practiceRoundResetVoteLine':
+      'يصوّت كل لاعب آخر. تُقبل إعادة التوزيع إذا وافق نصفهم على الأقل: 2 من 3 على طاولة كاملة.',
+  'practiceRoundResetAfterHeading': 'ماذا يحدث بعد ذلك',
+  'practiceRoundResetAfterLine':
+      'إذا قُبل الطلب يأخذ الجميع أوراقاً جديدة، وتبقى النقاط والجولة وصاحب البداية كما هي.',
+  'practiceRoundResetRefusedLine':
+      'إذا رُفض الطلب تلعب باليد التي معك، ولا يمكنك الطلب مرة أخرى في هذه الجولة.',
+  'practiceRoundResetOutro':
+      'يمكن للخصوم أن يطلبوا أيضاً. وافق إذا كانت يدك ضعيفة، وارفض إذا كانت قوية.',
+  'roundResetOfferTitle': 'أوراق مكررة كثيرة',
+  'roundResetOfferBody':
+      'يمكنك أن تطلب إعادة التوزيع. يجب أن يوافق نصف اللاعبين الآخرين على الأقل.',
+  'roundResetAsk': 'طلب إعادة التوزيع',
+  'roundResetKeep': 'الاحتفاظ بيدي',
+  'roundResetYouAsked': 'طلبك: إعادة التوزيع',
+  'roundResetVoteBody':
+      'في تلك اليد أوراق مكررة كثيرة. هل توافق على إعادة التوزيع؟',
+  'roundResetAgree': 'موافقة',
+  'roundResetRefuse': 'رفض',
+  'roundResetPassed': 'تمت الموافقة. نوزّع من جديد.',
+  'roundResetRefused': 'رُفض الطلب. نواصل اللعب.',
   // Keep a cover for a Fifty.
   'practiceFiftyCoverTitle': 'احتفظ بتغطية للخمسين',
   'practiceFiftyCoverSummary':
       'ورقتان تكفيان للخمسين إذا كانت إحداهما تغطية احتفظت بها.',
   'practiceFiftyCoverStep1':
-      'في يدك ورقتان: تسعة السباتي وأربعة القلوب. تصلح التسعة تغطيةً لسلسلتك 6 و7 و8 من السباتي، لكنك احتفظت بها. رمى لاعب الغرب الآن عشرة السباتي: طالِب بالخمسين قبل انتهاء الوقت.',
+      'في يدك ورقتان: تسعة السباتي وأربعة القلوب. تصلح التسعة تغطيةً لسلسلتك ستة وسبعة وثمانية السباتي، لكنك احتفظت بها. رمى لاعب الغرب الآن عشرة السباتي: طالِب بالخمسين قبل انتهاء الوقت.',
   'practiceFiftyCoverStep2':
       'عشرة السباتي لا تناسب سلسلتك بعد. ضع تسعة السباتي على السلسلة أولًا.',
   'practiceFiftyCoverStep2Hint':
-      'اسحب تسعة السباتي إلى سلسلتك 6 و7 و8 من السباتي.',
+      'اسحب تسعة السباتي إلى سلسلتك ستة وسبعة وثمانية السباتي.',
   'practiceFiftyCoverStep2Done':
       'صارت سلسلتك تنتهي بتسعة السباتي، فأصبحت العشرة مناسبة لها.',
   'practiceFiftyCoverStep3':

@@ -9,6 +9,7 @@ import '../../../../app/app_routes.dart';
 import '../../../../app/app_orientation.dart';
 import '../../../../cpu/classic_hareeg/coaching/classic_hareeg_coaching_advisor.dart';
 import '../../../../cpu/classic_hareeg/coaching/coaching_insight.dart';
+import '../../../../cpu/classic_hareeg/cpu_round_reset.dart';
 import '../../../../cpu/classic_hareeg/cpu_strategy.dart';
 import '../../../../data/persistence/match_repository.dart';
 import '../../../../data/persistence/preferences_repository.dart';
@@ -70,6 +71,7 @@ import '../widgets/meld_flight_overlay.dart';
 import '../widgets/pause_overlay.dart';
 import '../widgets/physical_table_playfield.dart';
 import '../../../core/motion/celebration.dart';
+import '../widgets/round_reset_panel.dart';
 import '../widgets/score_overlay.dart';
 import '../widgets/table_background.dart';
 import '../widgets/table_hud_capsule.dart';
@@ -83,6 +85,7 @@ part 'game_table_coach.dart';
 part 'game_table_dialogs.dart';
 part 'game_table_flights.dart';
 part 'game_table_report_export.dart';
+part 'game_table_round_reset.dart';
 part 'game_table_round_result.dart';
 
 /// One action that actually applied at a table, observed at the moment it
@@ -265,6 +268,13 @@ class _GameTableScreenState extends State<GameTableScreen>
   /// practice runs, which never export reports. The same recorder is handed to
   /// each round's controller so it spans the whole match.
   MatchRecorder? _recorder;
+
+  /// The round reset question or vote on the table, or null when there is
+  /// none. While it is up nobody plays.
+  RoundResetView? _roundReset;
+
+  /// Completes with the player's answer to [_roundReset].
+  Completer<bool>? _roundResetAnswer;
   final _handInteraction = ClassicHareegHandInteractionState();
   bool _isCpuRunning = false;
   // Set while the Table-tier fast-forward button is ripping through the
@@ -485,11 +495,13 @@ class _GameTableScreenState extends State<GameTableScreen>
             snapshot,
             recorder: recorder,
             now: widget.clock,
+            roundResetsEnabled: _mode.capabilities.offersRoundResets,
           )
         : ClassicHareegGameController.fromRound(
             ClassicHareegRound.deal(setup: widget.setup),
             recorder: recorder,
             now: widget.clock,
+            roundResetsEnabled: _mode.capabilities.offersRoundResets,
           );
     if (recorder != null) {
       recorder.recordPersistence(
@@ -713,10 +725,7 @@ class _GameTableScreenState extends State<GameTableScreen>
         // finish, or take and return to end the round (the return is what
         // draws it). With stock left the lapse is the ordinary one: the ring
         // goes and the player draws as usual, so nothing is said.
-        _replaceHumanFeedback(
-          _strings.fiftyLapsedFinishOnly,
-          isError: false,
-        );
+        _replaceHumanFeedback(_strings.fiftyLapsedFinishOnly, isError: false);
       }
     });
     if (!roundOver) return;
@@ -738,6 +747,14 @@ class _GameTableScreenState extends State<GameTableScreen>
         await _playOpeningDealIfNeeded();
       } else if (afterFramePlan.shouldStop) {
         return;
+      }
+
+      if (!_isCpuRunning &&
+          !_isOpeningDealRunning &&
+          !_controller.isRoundOver) {
+        if (!await _settleRoundResets()) {
+          return;
+        }
       }
 
       final afterOpeningDealPlan =
@@ -773,7 +790,13 @@ class _GameTableScreenState extends State<GameTableScreen>
     return choreography != null && choreography.sequence.steps.isNotEmpty;
   }
 
+  void _showRoundReset(RoundResetView? view) {
+    if (view == null && _roundReset == null) return;
+    setState(() => _roundReset = view);
+  }
+
   bool get _canAcceptHumanInput {
+    if (_roundReset != null) return false;
     return ClassicHareegTableSessionFlowPlanner.canAcceptHumanInput(
       isCpuRunning: _isCpuRunning,
       isOpeningDealRunning: _isOpeningDealRunning,
@@ -1362,6 +1385,24 @@ class _GameTableScreenState extends State<GameTableScreen>
               Positioned.fill(
                 key: ValueKey('meld-flight-${meld.serial}'),
                 child: MeldFlightOverlay(flight: meld, theme: theme),
+              ),
+            if (_roundReset case final view?)
+              Positioned.fill(
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Padding(
+                    // Stays off the seat plate above and the hand below.
+                    padding: EdgeInsets.only(
+                      top: LoungeTokens.space5,
+                      bottom: constraints.maxHeight * 0.34,
+                    ),
+                    child: Center(
+                      child: RoundResetPanel(
+                        view: view,
+                        onAnswer: _answerRoundReset,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             if (_fiftyStrikeVisible)
               Positioned.fill(
@@ -2159,10 +2200,7 @@ class _GameTableScreenState extends State<GameTableScreen>
       // makes this near-unreachable; keep a gentle nudge as the backstop.
       _placedJokerSnapshot = null;
       setState(() {
-        _replaceHumanFeedback(
-          _strings.practiceFollowStep,
-          isError: false,
-        );
+        _replaceHumanFeedback(_strings.practiceFollowStep, isError: false);
       });
       return;
     }
@@ -2726,9 +2764,9 @@ class _GameTableScreenState extends State<GameTableScreen>
       _debugTableLog('persist failed path=$persistencePath error=$error');
       debugPrintStack(stackTrace: stackTrace);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_strings.couldNotSaveTable)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(_strings.couldNotSaveTable)));
       }
       return false;
     }
@@ -2925,6 +2963,7 @@ class _GameTableScreenState extends State<GameTableScreen>
         ClassicHareegRound.deal(setup: setup),
         recorder: recorder,
         now: widget.clock,
+        roundResetsEnabled: _mode.capabilities.offersRoundResets,
       );
       // Fresh banner history + turn tracking: the rematch restarts at round
       // 1, so the old flow's per-round seen-keys would suppress the new
@@ -2965,6 +3004,12 @@ class _GameTableScreenState extends State<GameTableScreen>
   }
 
   void _advanceToNextRound(ClassicHareegMatchSnapshot snapshot) {
+    _dealSnapshot(snapshot);
+    _scheduleTurnFlow();
+  }
+
+  /// Swaps in the freshly dealt [snapshot] and lines up its opening deal.
+  void _dealSnapshot(ClassicHareegMatchSnapshot snapshot) {
     _rememberEliminatedRoundsFromController();
     _stopCuesAndDeal();
     setState(() {
@@ -2972,12 +3017,12 @@ class _GameTableScreenState extends State<GameTableScreen>
         snapshot,
         recorder: _recorder,
         now: widget.clock,
+        roundResetsEnabled: _mode.capabilities.offersRoundResets,
       );
       _resetBoardPresentation();
       _dealChoreography = _buildDealChoreography();
     });
     _ensureFiftyTicker();
-    _scheduleTurnFlow();
   }
 
   /// Drains every cue timer and the fifty ticker and drops any opening deal,
@@ -3006,6 +3051,7 @@ class _GameTableScreenState extends State<GameTableScreen>
     _meldFlight.clear();
     _inspectedCard = null;
     _roundResultPresentation = null;
+    _roundReset = null;
   }
 }
 
