@@ -183,11 +183,7 @@ void main() {
       // South owns a run besides its own cards; the board ends up looking dealt.
       final run = [
         for (final rank in [CardRank.nine, CardRank.ten, CardRank.jack])
-          HareegCard.standard(
-            rank: rank,
-            suit: CardSuit.hearts,
-            deckIndex: 9,
-          ),
+          HareegCard.standard(rank: rank, suit: CardSuit.hearts, deckIndex: 9),
       ];
       final json = deal.toJson();
       final hands = {...json['hands']! as Map<String, Object?>};
@@ -207,10 +203,7 @@ void main() {
       final rolledBack = _roundTrip(table.toSnapshot());
       expect(rolledBack.boardLooksUntouched, isTrue);
       expect(rolledBack.isBeforeFirstPlay, isFalse);
-      expect(
-        _table(rolledBack).canRequestRoundReset(PlayerSeat.east),
-        isFalse,
-      );
+      expect(_table(rolledBack).canRequestRoundReset(PlayerSeat.east), isFalse);
 
       expect(
         table.applyAction(ClassicHareegActionIds.returnOpeningMelds).isSuccess,
@@ -421,10 +414,11 @@ void main() {
       for (final roundNumber in [1, 3]) {
         // North asks while South is to play, then South itself.
         final recorder = MatchRecorder();
-        final deal = _dealWhere({
-          PlayerSeat.north,
-          PlayerSeat.south,
-        }, roundNumber: roundNumber, starter: PlayerSeat.east);
+        final deal = _dealWhere(
+          {PlayerSeat.north, PlayerSeat.south},
+          roundNumber: roundNumber,
+          starter: PlayerSeat.east,
+        );
         var table = _table(deal, recorder: recorder);
         table.resolveRoundReset(
           requester: PlayerSeat.north,
@@ -552,9 +546,7 @@ void main() {
       final exact = _settle(_table(deal), PlayerSeat.east, agree: true).redeal!;
       final card = table
           .handFor(PlayerSeat.south)
-          .firstWhere(
-            (card) => !exact.hands[PlayerSeat.south]!.contains(card),
-          );
+          .firstWhere((card) => !exact.hands[PlayerSeat.south]!.contains(card));
       expect(
         table
             .applyAction('${ClassicHareegActionIds.discardPrefix}${card.id}')
@@ -577,10 +569,9 @@ void main() {
     });
 
     test('refuses a reset that could not have happened', () {
-      final deal = _dealWhere(
-        {PlayerSeat.east},
-        also: (deal) => !_qualifies(deal, PlayerSeat.north),
-      );
+      final deal = _dealWhere({
+        PlayerSeat.east,
+      }, also: (deal) => !_qualifies(deal, PlayerSeat.north));
       ReplayTimelineFailureKind? failureOf(PlayerSeat seat, String actionId) {
         final outcome = MatchReplayTimeline.build(
           MatchActionTranscript(

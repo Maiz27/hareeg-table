@@ -10,16 +10,8 @@ List<HareegCard> _hand({required int pairs, int jokers = 0}) => [
       HareegCard.standard(rank: rank, suit: CardSuit.spades, deckIndex: deck),
   for (var joker = 0; joker < jokers; joker++)
     HareegCard.joker(deckIndex: 0, jokerIndex: joker),
-  HareegCard.standard(
-    rank: CardRank.king,
-    suit: CardSuit.hearts,
-    deckIndex: 0,
-  ),
-  HareegCard.standard(
-    rank: CardRank.king,
-    suit: CardSuit.clubs,
-    deckIndex: 0,
-  ),
+  HareegCard.standard(rank: CardRank.king, suit: CardSuit.hearts, deckIndex: 0),
+  HareegCard.standard(rank: CardRank.king, suit: CardSuit.clubs, deckIndex: 0),
 ];
 
 void main() {

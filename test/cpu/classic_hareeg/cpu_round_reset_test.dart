@@ -294,7 +294,9 @@ void main() {
         difficulty: CpuDifficulty.expert,
       );
       final resumed = ClassicHareegGameController.fromSnapshot(
-        ClassicHareegMatchSnapshot.fromJson(table.toPositionSnapshot().toJson()),
+        ClassicHareegMatchSnapshot.fromJson(
+          table.toPositionSnapshot().toJson(),
+        ),
         roundResetsEnabled: true,
       );
       expect(
