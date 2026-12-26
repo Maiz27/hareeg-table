@@ -631,4 +631,132 @@ abstract final class FinishFiftyPracticePack {
       showScoresOnCompletion: true,
     );
   }
+
+  /// Keeping a cover for a Fifty: two cards in hand are enough when one of
+  /// them opens a chain.
+  ///
+  /// The nine of clubs has been a legal cover on the player's own 6-7-8, and
+  /// keeping it is what leaves the ten off the run, so West may throw it.
+  /// The proof runs through the chain the engine requires: the nine first,
+  /// then the claimed ten beside it, then the four of hearts out.
+  static PracticeLessonScript fiftyCover() {
+    final clubRun = [
+      PracticeBoard.card(CardRank.six, CardSuit.clubs),
+      PracticeBoard.card(CardRank.seven, CardSuit.clubs),
+      PracticeBoard.card(CardRank.eight, CardSuit.clubs),
+    ];
+    final priorTwos = [
+      PracticeBoard.card(CardRank.two, CardSuit.spades),
+      PracticeBoard.card(CardRank.two, CardSuit.diamonds),
+      PracticeBoard.card(CardRank.two, CardSuit.hearts),
+    ];
+    final priorThrees = [
+      PracticeBoard.card(CardRank.three, CardSuit.spades),
+      PracticeBoard.card(CardRank.three, CardSuit.diamonds),
+      PracticeBoard.card(CardRank.three, CardSuit.clubs),
+    ];
+    final priorFives = [
+      PracticeBoard.card(CardRank.five, CardSuit.spades),
+      PracticeBoard.card(CardRank.five, CardSuit.diamonds),
+      PracticeBoard.card(CardRank.five, CardSuit.hearts),
+    ];
+    final nineClubs = PracticeBoard.card(CardRank.nine, CardSuit.clubs);
+    final tenClubs = PracticeBoard.card(CardRank.ten, CardSuit.clubs);
+    final fourHearts = PracticeBoard.card(CardRank.four, CardSuit.hearts);
+    final runIds = PracticeBoard.idsOf(clubRun);
+    bool Function(ClassicHareegActionDescriptor action) covers(
+      HareegCard card,
+    ) =>
+        (action) =>
+            action.kind == ClassicHareegActionKind.placeCover &&
+            action.cardIds.length == 1 &&
+            action.cardIds.single == card.id;
+    return PracticeLessonScript(
+      lessonId: 'fifty-cover',
+      // The two cards in hand make no meld: the finish is covers alone.
+      taughtMelds: const [],
+      buildSnapshot: () => PracticeBoard.build(
+        // Turn-start accounting: 12 table cards + 2 in hand = the dealt 14.
+        southHand: [nineClubs, fourHearts],
+        priorDiscards: [
+          PracticeBoard.card(CardRank.king, CardSuit.diamonds),
+          PracticeBoard.card(CardRank.jack, CardSuit.hearts),
+          PracticeBoard.card(CardRank.queen, CardSuit.spades),
+          PracticeBoard.card(CardRank.seven, CardSuit.hearts),
+          PracticeBoard.card(CardRank.nine, CardSuit.diamonds),
+        ],
+        tableMelds: {
+          PlayerSeat.south: [
+            PlacedMeld.fromCards(clubRun),
+            PlacedMeld.fromCards(priorTwos),
+            PlacedMeld.fromCards(priorThrees),
+            PlacedMeld.fromCards(priorFives),
+          ],
+        },
+        openingState: PracticeBoard.openedFor(PlayerSeat.south),
+        cpuSeedCards: {
+          PlayerSeat.west: [tenClubs],
+        },
+        currentSeat: PlayerSeat.west,
+        // Past the first dealt round, so the finish pays the full -3.
+        roundNumber: 2,
+        setup: ClassicHareegSetup.defaults().copyWith(fiftyTimerSeconds: 8),
+      ),
+      boardAuditSpec: PracticeScriptAuthoring.southOpened51LateTurnStart,
+      introActionIds: [
+        ClassicHareegActionIds.drawStock,
+        '${ClassicHareegActionIds.discardPrefix}${tenClubs.id}',
+      ],
+      fiftyTimerPausesAtSeconds: 3,
+      steps: [
+        PracticeStep.kinds(
+          prompt: (s) => s.practiceFiftyCoverStep1,
+          hint: (s) => s.practiceFiftyClaimStep1Hint,
+          deadEndNote: (s) => s.practiceFiftyMissed,
+          kinds: const {ClassicHareegActionKind.claimFifty},
+          // Group 0: the kept nine. Group 1: the run it already fits.
+          highlightGroups: [
+            {nineClubs.id},
+            runIds,
+          ],
+          isDeadEnd: (controller) =>
+              controller.currentSeat == PlayerSeat.south &&
+              controller.fiftySecondsRemaining == null,
+        ),
+        PracticeStep(
+          prompt: (s) => s.practiceFiftyCoverStep2,
+          hint: (s) => s.practiceFiftyCoverStep2Hint,
+          successNote: (s) => s.practiceFiftyCoverStep2Done,
+          allows: covers(nineClubs),
+          isDemonstrated: PracticeScriptAuthoring.tableHolds(PlayerSeat.south, {
+            nineClubs.id,
+          }),
+          highlightGroups: [
+            {nineClubs.id},
+            runIds,
+          ],
+        ),
+        PracticeStep(
+          prompt: (s) => s.practiceFiftyCoverStep3,
+          hint: (s) => s.practiceFiftyCoverStep3Hint,
+          allows: covers(tenClubs),
+          isDemonstrated: PracticeScriptAuthoring.tableHolds(PlayerSeat.south, {
+            tenClubs.id,
+          }),
+          highlightGroups: [
+            {tenClubs.id},
+            {...runIds, nineClubs.id},
+          ],
+        ),
+        PracticeStep.kinds(
+          prompt: (s) => s.practiceFiftyCoverStep4,
+          hint: (s) => s.practiceFiftyCoverStep4Hint,
+          kinds: const {ClassicHareegActionKind.discard},
+          highlightCardIds: {fourHearts.id},
+          isSatisfied: (context) => context.controller.isRoundOver,
+        ),
+      ],
+      completionNote: (s, _) => s.practiceFiftyCoverCompletion,
+    );
+  }
 }

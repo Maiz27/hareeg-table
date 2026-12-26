@@ -191,6 +191,29 @@ abstract final class PracticeReadingPanels {
         const PracticeReadingSection(lines: [_theAceOutro]),
       ],
     ),
+    'match-win': const PracticeReadingPanel(
+      title: _matchWinTitle,
+      sections: [
+        PracticeReadingSection(lines: [_matchWinIntro]),
+        PracticeReadingSection(
+          heading: _matchWinPointsHeading,
+          lines: [_matchWinPointsLine],
+        ),
+        PracticeReadingSection(
+          heading: _matchWinOutHeading,
+          lines: [_matchWinOutLine],
+        ),
+        PracticeReadingSection(
+          heading: _matchWinStarterHeading,
+          lines: [_matchWinStarterLine],
+        ),
+        PracticeReadingSection(
+          heading: _matchWinDrawHeading,
+          lines: [_matchWinDrawLine, _matchWinDrawAfterLine],
+        ),
+        PracticeReadingSection(lines: [_matchWinOutro]),
+      ],
+    ),
   };
 
   /// Looks up the panel content for [lessonId], or null when none is keyed.
@@ -247,4 +270,25 @@ abstract final class PracticeReadingPanels {
   static String _theAceHighCaption(AppStrings s) => s.practiceTheAceHighCaption;
   static String _theAceLowCaption(AppStrings s) => s.practiceTheAceLowCaption;
   static String _theAceFlipCaption(AppStrings s) => s.practiceTheAceFlipCaption;
+
+  // match-win
+  static String _matchWinTitle(AppStrings s) => s.practiceMatchWinTitle;
+  static String _matchWinIntro(AppStrings s) => s.practiceMatchWinIntro;
+  static String _matchWinPointsHeading(AppStrings s) =>
+      s.practiceMatchWinPointsHeading;
+  static String _matchWinPointsLine(AppStrings s) =>
+      s.practiceMatchWinPointsLine;
+  static String _matchWinOutHeading(AppStrings s) =>
+      s.practiceMatchWinOutHeading;
+  static String _matchWinOutLine(AppStrings s) => s.practiceMatchWinOutLine;
+  static String _matchWinStarterHeading(AppStrings s) =>
+      s.practiceMatchWinStarterHeading;
+  static String _matchWinStarterLine(AppStrings s) =>
+      s.practiceMatchWinStarterLine;
+  static String _matchWinDrawHeading(AppStrings s) =>
+      s.practiceMatchWinDrawHeading;
+  static String _matchWinDrawLine(AppStrings s) => s.practiceMatchWinDrawLine;
+  static String _matchWinDrawAfterLine(AppStrings s) =>
+      s.practiceMatchWinDrawAfterLine;
+  static String _matchWinOutro(AppStrings s) => s.practiceMatchWinOutro;
 }

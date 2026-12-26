@@ -598,6 +598,37 @@ class AppStrings {
   String get practiceFiftyScoringCompletion =>
       _v('practiceFiftyScoringCompletion');
 
+  // "How a match is won" reading panel.
+  String get practiceMatchWinTitle => _v('practiceMatchWinTitle');
+  String get practiceMatchWinSummary => _v('practiceMatchWinSummary');
+  String get practiceMatchWinIntro => _v('practiceMatchWinIntro');
+  String get practiceMatchWinPointsHeading =>
+      _v('practiceMatchWinPointsHeading');
+  String get practiceMatchWinPointsLine => _v('practiceMatchWinPointsLine');
+  String get practiceMatchWinOutHeading => _v('practiceMatchWinOutHeading');
+  String get practiceMatchWinOutLine => _v('practiceMatchWinOutLine');
+  String get practiceMatchWinStarterHeading =>
+      _v('practiceMatchWinStarterHeading');
+  String get practiceMatchWinStarterLine => _v('practiceMatchWinStarterLine');
+  String get practiceMatchWinDrawHeading => _v('practiceMatchWinDrawHeading');
+  String get practiceMatchWinDrawLine => _v('practiceMatchWinDrawLine');
+  String get practiceMatchWinDrawAfterLine =>
+      _v('practiceMatchWinDrawAfterLine');
+  String get practiceMatchWinOutro => _v('practiceMatchWinOutro');
+
+  // "Keep a cover for a Fifty" lesson.
+  String get practiceFiftyCoverTitle => _v('practiceFiftyCoverTitle');
+  String get practiceFiftyCoverSummary => _v('practiceFiftyCoverSummary');
+  String get practiceFiftyCoverStep1 => _v('practiceFiftyCoverStep1');
+  String get practiceFiftyCoverStep2 => _v('practiceFiftyCoverStep2');
+  String get practiceFiftyCoverStep2Hint => _v('practiceFiftyCoverStep2Hint');
+  String get practiceFiftyCoverStep2Done => _v('practiceFiftyCoverStep2Done');
+  String get practiceFiftyCoverStep3 => _v('practiceFiftyCoverStep3');
+  String get practiceFiftyCoverStep3Hint => _v('practiceFiftyCoverStep3Hint');
+  String get practiceFiftyCoverStep4 => _v('practiceFiftyCoverStep4');
+  String get practiceFiftyCoverStep4Hint => _v('practiceFiftyCoverStep4Hint');
+  String get practiceFiftyCoverCompletion => _v('practiceFiftyCoverCompletion');
+
   // Strictness tier explainer.
   String get practiceTiersIntro => _v('practiceTiersIntro');
   String get practiceTiersGotIt => _v('practiceTiersGotIt');
@@ -2868,6 +2899,45 @@ const _englishValues = {
   'updateViewOffer': 'View update',
   'updateVersionUnknown': 'unknown',
   'updateEarlierReleasesUnlisted': 'Earlier releases are not listed.',
+  // How a match is won.
+  'practiceMatchWinTitle': 'How a match is won',
+  'practiceMatchWinSummary':
+      'Reach 31 points and you are out. The last player left wins.',
+  'practiceMatchWinIntro':
+      'A match runs over many rounds. Points count against you, and the last player left wins.',
+  'practiceMatchWinPointsHeading': 'Points',
+  'practiceMatchWinPointsLine':
+      'In a normal finish, the round winner loses one point. Every other player adds one point for each card left in hand.',
+  'practiceMatchWinOutHeading': 'Out at 31',
+  'practiceMatchWinOutLine':
+      'After a round, anyone with 31 points or more is out of the match. The others play on, but if you are out, the match ends for you.',
+  'practiceMatchWinStarterHeading': 'Who starts the next round',
+  'practiceMatchWinStarterLine':
+      'The player who won the round. The starter gets 15 cards and skips the first draw.',
+  'practiceMatchWinDrawHeading': 'When the stock runs out',
+  'practiceMatchWinDrawLine':
+      'With no cards left to draw, the round is a draw, unless the next player can finish with the last discard.',
+  'practiceMatchWinDrawAfterLine':
+      'A draw changes no scores, and the same player starts again.',
+  'practiceMatchWinOutro':
+      'So a small hand is safer: if someone else finishes first, you pay for fewer cards.',
+  // Keep a cover for a Fifty.
+  'practiceFiftyCoverTitle': 'Keep a cover for a Fifty',
+  'practiceFiftyCoverSummary':
+      'Two cards can make a Fifty when one is a cover you kept.',
+  'practiceFiftyCoverStep1':
+      'You hold two cards, the 9♣ and the 4♥. The 9♣ already fits your 6-7-8 of clubs, but you kept it. West just threw the 10♣: call Fifty before the timer runs out.',
+  'practiceFiftyCoverStep2':
+      'The 10♣ does not fit your run yet. Lay the 9♣ on it first.',
+  'practiceFiftyCoverStep2Hint': 'Drag the 9♣ onto your 6-7-8 of clubs.',
+  'practiceFiftyCoverStep2Done':
+      'Your run now ends at the 9♣, so the 10♣ fits.',
+  'practiceFiftyCoverStep3': 'Now lay the 10♣ you claimed on the same run.',
+  'practiceFiftyCoverStep3Hint': 'Drag the 10♣ onto your club run.',
+  'practiceFiftyCoverStep4': 'Throw the 4♥ to finish the round.',
+  'practiceFiftyCoverStep4Hint': 'Drag the 4♥ onto the discard pile.',
+  'practiceFiftyCoverCompletion':
+      'A Fifty from two cards. If you had laid the 9♣ earlier, the 10♣ would have been a cover, and a cover cannot be thrown. The risk: if someone else finishes first, a kept card counts against you.',
 };
 
 const _arabicValues = {
@@ -3623,4 +3693,45 @@ const _arabicValues = {
   'updateViewOffer': 'عرض التحديث',
   'updateVersionUnknown': 'غير معروف',
   'updateEarlierReleasesUnlisted': 'الإصدارات الأقدم غير مدرجة هنا.',
+  // How a match is won.
+  'practiceMatchWinTitle': 'كيف تفوز بالمباراة',
+  'practiceMatchWinSummary':
+      'من يصل إلى 31 نقطة يخرج، وآخر لاعب يبقى هو الفائز.',
+  'practiceMatchWinIntro':
+      'المباراة عدة جولات. النقاط تُحسب عليك لا لك، وآخر لاعب يبقى هو الفائز.',
+  'practiceMatchWinPointsHeading': 'النقاط',
+  'practiceMatchWinPointsLine':
+      'في الإنهاء العادي تنقص نقاط الفائز بالجولة نقطة واحدة، وتزيد نقاط كل لاعب آخر نقطة عن كل ورقة بقيت في يده.',
+  'practiceMatchWinOutHeading': 'الخروج عند 31',
+  'practiceMatchWinOutLine':
+      'بعد كل جولة يخرج من المباراة كل من بلغت نقاطه 31 أو أكثر، ويواصل الباقون اللعب. أما إذا خرجت أنت، فتنتهي المباراة بالنسبة إليك.',
+  'practiceMatchWinStarterHeading': 'من يبدأ الجولة التالية',
+  'practiceMatchWinStarterLine':
+      'الفائز بالجولة. ومن يبدأ يأخذ 15 ورقة، ولا يسحب في دوره الأول.',
+  'practiceMatchWinDrawHeading': 'إذا نفدت كومة السحب',
+  'practiceMatchWinDrawLine':
+      'إذا لم تبقَ أوراق للسحب تنتهي الجولة بالتعادل، إلا إذا استطاع اللاعب التالي إنهاء الجولة بآخر ورقة مرمية.',
+  'practiceMatchWinDrawAfterLine':
+      'التعادل لا يغيّر النقاط، ومن بدأ هذه الجولة يبدأ الجولة التالية أيضًا.',
+  'practiceMatchWinOutro':
+      'لذلك كلما قلّت أوراق يدك كان ذلك أسلم: إذا أنهى غيرك الجولة أولًا، حُسبت عليك أوراق أقل.',
+  // Keep a cover for a Fifty.
+  'practiceFiftyCoverTitle': 'احتفظ بتغطية للخمسين',
+  'practiceFiftyCoverSummary':
+      'ورقتان تكفيان للخمسين إذا كانت إحداهما تغطية احتفظت بها.',
+  'practiceFiftyCoverStep1':
+      'في يدك ورقتان: تسعة السباتي وأربعة القلوب. تصلح التسعة تغطيةً لسلسلتك 6 و7 و8 من السباتي، لكنك احتفظت بها. رمى لاعب الغرب الآن عشرة السباتي: طالِب بالخمسين قبل انتهاء الوقت.',
+  'practiceFiftyCoverStep2':
+      'عشرة السباتي لا تناسب سلسلتك بعد. ضع تسعة السباتي على السلسلة أولًا.',
+  'practiceFiftyCoverStep2Hint':
+      'اسحب تسعة السباتي إلى سلسلتك 6 و7 و8 من السباتي.',
+  'practiceFiftyCoverStep2Done':
+      'صارت سلسلتك تنتهي بتسعة السباتي، فأصبحت العشرة مناسبة لها.',
+  'practiceFiftyCoverStep3':
+      'الآن ضع عشرة السباتي التي طالبت بها على السلسلة نفسها.',
+  'practiceFiftyCoverStep3Hint': 'اسحب عشرة السباتي إلى سلسلة السباتي.',
+  'practiceFiftyCoverStep4': 'ارمِ أربعة القلوب لتنهي الجولة.',
+  'practiceFiftyCoverStep4Hint': 'اسحب أربعة القلوب إلى ساحة الرمي.',
+  'practiceFiftyCoverCompletion':
+      'خمسين من ورقتين فقط. لو وضعت تسعة السباتي من قبل، لصارت العشرة تغطية، والتغطية لا يجوز رميها. لكن انتبه: إذا أنهى غيرك الجولة أولًا، فالورقة التي احتفظت بها تُحسب عليك.',
 };
