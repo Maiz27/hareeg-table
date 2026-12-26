@@ -1,4 +1,5 @@
 import 'package:hareeg_table/cpu/classic_hareeg/cpu_observation.dart';
+import 'package:hareeg_table/cpu/classic_hareeg/cpu_round_reset.dart';
 import 'package:hareeg_table/cpu/classic_hareeg/cpu_strategy.dart';
 import 'package:hareeg_table/domain/classic_hareeg/game/classic_hareeg_game_controller.dart';
 import 'package:hareeg_table/domain/classic_hareeg/game/classic_hareeg_match_snapshot.dart';
@@ -199,6 +200,10 @@ typedef MatchStepObserver = void Function(MatchStep step);
 typedef MatchDecisionObserver =
     void Function(ClassicHareegGameController controller, PlayerSeat seat);
 
+/// Per-reset observer; invoked after every settled round reset vote.
+typedef RoundResetObserver =
+    void Function(PlayerSeat requester, RoundResetResolution resolution);
+
 /// Per-round observer; invoked when each round ends, before the next deal.
 typedef MatchRoundObserver = void Function(DrivenRoundReport report);
 
@@ -232,6 +237,7 @@ class ClassicHareegMatchDriver {
     this.actionLimit = 2500,
     this.roundLimit = 60,
     this.recoverStuckFiftyWindows = true,
+    this.roundResets = false,
     DateTime? clockStart,
     Duration clockStep = const Duration(seconds: 1),
   }) : _initialClock = clockStart ?? DateTime.utc(2026, 1, 1),
@@ -244,6 +250,10 @@ class ClassicHareegMatchDriver {
   /// the CPU strategy declines every legal action. False mirrors production's
   /// recovery-free CPU loop. See the constructor docs.
   final bool recoverStuckFiftyWindows;
+
+  /// Whether seats may ask for round resets. Off by default: a reset changes
+  /// the cards, and with them every committed golden transcript.
+  final bool roundResets;
 
   /// Maximum actions before stopping with [MatchStopReason.actionLimit].
   final int actionLimit;
@@ -277,6 +287,7 @@ class ClassicHareegMatchDriver {
     MatchStepObserver? onStep,
     MatchRoundObserver? onRoundEnd,
     MatchDecisionObserver? onDecision,
+    RoundResetObserver? onRoundReset,
     MatchRecorder? recorder,
   }) {
     // Reset the clock so a reused driver instance replays identically.
@@ -286,6 +297,7 @@ class ClassicHareegMatchDriver {
       seed: seed,
       now: _now,
       recorder: recorder,
+      roundResetsEnabled: roundResets,
     ).controller;
 
     final rounds = <DrivenRoundReport>[];
@@ -306,6 +318,11 @@ class ClassicHareegMatchDriver {
       roundCount += 1;
 
       final scoresBefore = Map<PlayerSeat, int>.of(controller.scores);
+      controller = _settleRoundResets(
+        controller,
+        recorder: recorder,
+        onRoundReset: onRoundReset,
+      );
 
       while (!controller.isRoundOver) {
         final seat = controller.currentSeat;
@@ -448,7 +465,46 @@ class ClassicHareegMatchDriver {
         next,
         now: _now,
         recorder: recorder,
+        roundResetsEnabled: roundResets,
       );
+    }
+  }
+
+  /// Settles every round reset the seats want before play starts, and returns
+  /// the controller holding the deal they settled on.
+  ClassicHareegGameController _settleRoundResets(
+    ClassicHareegGameController dealt, {
+    required MatchRecorder? recorder,
+    required RoundResetObserver? onRoundReset,
+  }) {
+    var controller = dealt;
+    while (true) {
+      final requester = CpuRoundReset.nextRequester(
+        controller,
+        humanSeats: const {},
+      );
+      if (requester == null) {
+        return controller;
+      }
+      final resolution = controller.resolveRoundReset(
+        requester: requester,
+        votes: CpuRoundReset.votesFor(
+          controller,
+          requester: requester,
+          humanSeats: const {},
+        ),
+        savedAt: _now(),
+      )!;
+      onRoundReset?.call(requester, resolution);
+      final redeal = resolution.redeal;
+      if (redeal != null) {
+        controller = ClassicHareegGameController.fromSnapshot(
+          redeal,
+          now: _now,
+          recorder: recorder,
+          roundResetsEnabled: true,
+        );
+      }
     }
   }
 
