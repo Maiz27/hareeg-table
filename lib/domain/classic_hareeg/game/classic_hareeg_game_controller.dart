@@ -13,6 +13,7 @@ import '../rules/meld_candidate_search.dart';
 import '../rules/meld_validator.dart';
 import '../rules/mistake_preset_rules.dart';
 import '../rules/opening_rules.dart';
+import '../rules/round_reset_rules.dart';
 import '../rules/strictness_rule_profile.dart';
 import '../rules/turn_flow_rules.dart';
 import '../reporting/match_diagnostic_event.dart';
@@ -40,6 +41,7 @@ import 'classic_hareeg_turn_exit_planner.dart';
 import 'classic_hareeg_turn_journal.dart';
 import 'physical_card_match.dart';
 
+export '../rules/round_reset_rules.dart';
 export 'classic_hareeg_action.dart';
 
 part 'classic_hareeg_action_application.dart';
@@ -47,6 +49,7 @@ part 'classic_hareeg_game_controller_action_surface.dart';
 part 'classic_hareeg_game_controller_fifty.dart';
 part 'classic_hareeg_game_controller_retraction.dart';
 part 'classic_hareeg_game_controller_round_end.dart';
+part 'classic_hareeg_game_controller_round_reset.dart';
 part 'classic_hareeg_game_controller_diagnostics.dart';
 
 typedef _TurnMeldPlay = ClassicHareegTurnMeldPlay;
@@ -122,10 +125,14 @@ class ClassicHareegGameController {
   static const _fiftyCueExpiryGraceSeconds = 2;
 
   /// Creates a controller from a dealt round.
+  ///
+  /// [roundResetsEnabled] is opt-in: only a live match offers resets, so
+  /// practice boards and replay branches stay closed unless they ask.
   ClassicHareegGameController.fromRound(
     ClassicHareegRound round, {
     DateTime Function()? now,
     MatchRecorder? recorder,
+    this.roundResetsEnabled = false,
   }) : _now = now ?? DateTime.now,
        _recorder = recorder,
        setup = round.setup,
@@ -158,6 +165,8 @@ class ClassicHareegGameController {
        _roundOutcome = null,
        _roundResult = null,
        _discardHistory = DiscardHistory(),
+       _roundResetRefusedSeats = <PlayerSeat>{},
+       _roundPlayStarted = false,
        _turnJournal = ClassicHareegTurnJournal() {
     _syncUnlockedBenchmarkWithTable();
     _evaluateRoundEnd();
@@ -165,16 +174,20 @@ class ClassicHareegGameController {
   }
 
   /// Creates a controller restored from a persisted snapshot.
+  ///
+  /// See [ClassicHareegGameController.fromRound] for [roundResetsEnabled].
   factory ClassicHareegGameController.fromSnapshot(
     ClassicHareegMatchSnapshot snapshot, {
     ClassicHareegRules? rules,
     DateTime Function()? now,
     MatchRecorder? recorder,
+    bool roundResetsEnabled = false,
   }) {
     final controller = ClassicHareegGameController._fromRestoredMatch(
       ClassicHareegMatchRestoration.fromSnapshot(snapshot, rules: rules),
       now: now,
       recorder: recorder,
+      roundResetsEnabled: roundResetsEnabled,
     );
     final claim = controller._activeFiftyClaim;
     final script = claim?.script;
@@ -220,6 +233,7 @@ class ClassicHareegGameController {
     ClassicHareegRestoredMatchState restored, {
     DateTime Function()? now,
     MatchRecorder? recorder,
+    this.roundResetsEnabled = false,
   }) : _now = now ?? DateTime.now,
        _recorder = recorder,
        setup = restored.setup,
@@ -248,6 +262,8 @@ class ClassicHareegGameController {
        _roundOutcome = null,
        _roundResult = null,
        _discardHistory = restored.discardHistory,
+       _roundResetRefusedSeats = restored.roundResetRefusedSeats,
+       _roundPlayStarted = restored.roundPlayStarted,
        _turnJournal =
            restored.turnJournal?.restore() ??
            ClassicHareegTurnJournal(source: restored.turnSource) {
@@ -287,6 +303,9 @@ class ClassicHareegGameController {
 
   /// Rules active for this round.
   final ClassicHareegRules rules;
+
+  /// Whether this table offers round resets at all.
+  final bool roundResetsEnabled;
 
   final DateTime Function() _now;
 
@@ -332,6 +351,13 @@ class ClassicHareegGameController {
   RoundOutcomeType? _roundOutcome;
   RoundProgressResult? _roundResult;
   final DiscardHistory _discardHistory;
+  final Set<PlayerSeat> _roundResetRefusedSeats;
+  // Whether any action was applied since the deal. Saved with the match, so a
+  // resumed round never reopens the reset window.
+  bool _roundPlayStarted;
+  // Set once this deal was thrown away: the snapshot returned by
+  // [resolveRoundReset] replaces this controller.
+  bool _wasRedealt = false;
   final ClassicHareegTurnJournal _turnJournal;
   late final RoundMemoryRecorder _roundMemory =
       DiscardHistoryRoundMemoryRecorder(_discardHistory);
@@ -681,6 +707,11 @@ class ClassicHareegGameController {
       windowedTakeIsFirstDealtRound: _windowedDiscardTake?.isFirstDealtRound,
       savedAt: effectiveSavedAt,
       discardHistoryEvents: _discardHistory.events.toList(growable: false),
+      roundResetRefusedSeats: [
+        for (final seat in PlayerSeat.values)
+          if (_roundResetRefusedSeats.contains(seat)) seat,
+      ],
+      roundPlayStarted: _roundPlayStarted,
     );
   }
 
@@ -691,6 +722,38 @@ class ClassicHareegGameController {
       savedAt: savedAt,
     );
   }
+
+  /// Whether [seat] may ask for the round to be dealt again right now.
+  ///
+  /// True only before anyone has played, for an active seat whose own hand
+  /// qualifies and that was not already refused this round. It need not be the
+  /// seat's turn. The answer reveals something about the hand, so show it only
+  /// to the seat itself.
+  bool canRequestRoundReset(PlayerSeat seat) => _canRequestRoundReset(seat);
+
+  /// Seats that vote on [requester]'s request: every other active seat, in
+  /// play order after the requester.
+  List<PlayerSeat> roundResetVotersFor(PlayerSeat requester) =>
+      _roundResetVotersFor(requester);
+
+  /// Settles [requester]'s round reset request with the complete [votes]
+  /// (true agrees).
+  ///
+  /// Nothing about the match changes before this call, so a vote interrupted
+  /// halfway simply never happened. When the vote passes, play continues from
+  /// [RoundResetResolution.redeal] in a new controller, exactly like
+  /// [nextRoundSnapshot], and this one accepts no more actions. When it is
+  /// refused, the board is untouched and [requester] cannot ask again this
+  /// round.
+  ///
+  /// Returns null, changing nothing, when [requester] may not ask or [votes]
+  /// does not hold exactly one vote per voter.
+  RoundResetResolution? resolveRoundReset({
+    required PlayerSeat requester,
+    required Map<PlayerSeat, bool> votes,
+    DateTime? savedAt,
+  }) =>
+      _resolveRoundReset(requester: requester, votes: votes, savedAt: savedAt);
 
   ClassicHareegActionSurfacePlan _actionSurfacePlanFor(
     PlayerSeat seat,

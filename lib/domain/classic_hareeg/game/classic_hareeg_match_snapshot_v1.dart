@@ -194,6 +194,11 @@ ClassicHareegMatchSnapshot decodeMatchSnapshotV1(Map<String, Object?> json) {
                 ) ??
                 (throw const FormatException('Invalid returned discard card.')),
           ),
+    roundResetRefusedSeats: _seatListFromJson(
+      asJsonList(json['roundResetRefusedSeats']),
+      fallback: const <PlayerSeat>[],
+    ),
+    roundPlayStarted: asJsonBool(json['roundPlayStarted']) ?? false,
   );
 }
 
@@ -254,6 +259,13 @@ Map<String, Object?> encodeMatchSnapshotV1(
     'windowedTakeCardId': snapshot.windowedTakeCardId,
     'windowedTakeDiscarder': snapshot.windowedTakeDiscarder?.name,
     'windowedTakeIsFirstDealtRound': snapshot.windowedTakeIsFirstDealtRound,
+    if (snapshot.roundResetRefusedSeats.isNotEmpty)
+      'roundResetRefusedSeats': [
+        for (final seat in snapshot.roundResetRefusedSeats) seat.name,
+      ],
+    // Only when the board does not already show it.
+    if (snapshot.roundPlayStarted && snapshot.boardLooksUntouched)
+      'roundPlayStarted': true,
     'savedAt': snapshot.savedAt.toIso8601String(),
     'discardHistory': {
       'events': [
