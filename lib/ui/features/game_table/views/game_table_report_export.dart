@@ -16,7 +16,10 @@ extension _MatchReportExport on _GameTableScreenState {
         app: app,
         platform: currentMatchReportPlatform(),
         generatedAt: generatedAt,
-        snapshot: controller.toPositionSnapshot(savedAt: generatedAt),
+        // The recorder runs on across rounds, so while the match is the same
+        // the board has to be the one it has reached.
+        snapshot: (identical(recorder, _recorder) ? _controller : controller)
+            .toPositionSnapshot(savedAt: generatedAt),
         diagnostics: recorder?.diagnostics,
         transcript: recorder?.transcript,
       ),
