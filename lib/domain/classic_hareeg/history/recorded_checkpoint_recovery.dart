@@ -51,7 +51,8 @@ Future<ClassicHareegMatchSnapshot?> recoverRecordedPosition(
         ..remove('fiftyWindowOpenedAt')
         ..remove('roundSeedAlgorithm')
         ..remove('turnJournal')
-        ..remove('matchSeed');
+        ..remove('matchSeed')
+        ..remove('roundPlayStarted');
   final savedState = jsonEncode(normalized(saved));
   // Codec key order is canonical; every state field other than the replay's
   // synthetic clock and newly introduced metadata is included in the guard.

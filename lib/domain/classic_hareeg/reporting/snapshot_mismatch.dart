@@ -49,6 +49,12 @@ List<String> describeSnapshotMismatch({
     lines.add('active seats: expected $wantActive, got $gotActive');
   }
 
+  final wantRefused = _seatNames(expected.roundResetRefusedSeats);
+  final gotRefused = _seatNames(actual.roundResetRefusedSeats);
+  if (!_listEquals(wantRefused, gotRefused)) {
+    lines.add('refused resets: expected $wantRefused, got $gotRefused');
+  }
+
   if (expected.pendingDiscard?.id != actual.pendingDiscard?.id) {
     lines.add(
       'pending discard: expected ${expected.pendingDiscard?.id}, '

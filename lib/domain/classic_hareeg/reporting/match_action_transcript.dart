@@ -12,6 +12,10 @@ const int matchActionTranscriptVersion = 1;
 /// not UI gestures, drag paths, tap coordinates, animation timings, or widget
 /// state. Player and CPU actions use the identical shape, so the same replay
 /// path reconstructs either.
+///
+/// A settled round reset is one entry too: [seat] is the seat that asked, who
+/// need not be the one to play, and [actionId] is a `RoundResetBallot` id
+/// holding every vote and the outcome.
 class MatchActionTranscriptEntry {
   /// Creates a transcript entry.
   const MatchActionTranscriptEntry({

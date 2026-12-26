@@ -127,7 +127,7 @@ class ReviewObservation {
     PlayerSeat perspective = reviewPerspectiveSeat,
   }) {
     final entry = applied.appliedEntry;
-    if (entry == null) {
+    if (entry == null || applied.kind != ReplayFrameKind.actionApplied) {
       throw ArgumentError.value(
         applied.kind,
         'applied',

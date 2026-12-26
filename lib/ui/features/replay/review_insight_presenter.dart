@@ -151,6 +151,13 @@ class ReviewInsightPresenter {
         frame.appliedEntry!.seat,
         ClassicHareegActionIds.describe(frame.appliedEntry!.actionId),
       ),
+      ReplayFrameKind.roundReset =>
+        frame.roundReset!.passed
+            ? strings.replayDeal
+            : strings.replayActionLine(
+                frame.appliedEntry!.seat,
+                strings.replayActionUnknown,
+              ),
     };
   }
 
