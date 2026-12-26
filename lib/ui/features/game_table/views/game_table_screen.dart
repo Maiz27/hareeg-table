@@ -1400,6 +1400,7 @@ class _GameTableScreenState extends State<GameTableScreen>
                       child: RoundResetPanel(
                         view: view,
                         onAnswer: _answerRoundReset,
+                        offerBody: _practiceRun?.roundResetText(strings),
                       ),
                     ),
                   ),
@@ -2454,6 +2455,9 @@ class _GameTableScreenState extends State<GameTableScreen>
   /// lessons whose board already starts on the player's turn.
   Future<void> _runPracticeIntro() async {
     final practice = _practiceRun;
+    if (practice != null && practice.asksForRoundReset) {
+      return _teachRoundReset(practice);
+    }
     final session = practice?.session;
     if (practice == null ||
         session == null ||
@@ -3014,12 +3018,15 @@ class _GameTableScreenState extends State<GameTableScreen>
     _rememberEliminatedRoundsFromController();
     _stopCuesAndDeal();
     setState(() {
-      _controller = ClassicHareegGameController.fromSnapshot(
-        snapshot,
-        recorder: _recorder,
-        now: widget.clock,
-        roundResetsEnabled: _mode.capabilities.offersRoundResets,
-      );
+      // A lesson's session has already moved to the new deal.
+      _controller =
+          _practiceRun?.controller ??
+          ClassicHareegGameController.fromSnapshot(
+            snapshot,
+            recorder: _recorder,
+            now: widget.clock,
+            roundResetsEnabled: _mode.capabilities.offersRoundResets,
+          );
       _resetBoardPresentation();
       _dealChoreography = _buildDealChoreography();
     });

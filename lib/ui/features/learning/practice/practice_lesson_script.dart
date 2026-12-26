@@ -139,7 +139,8 @@ class PracticeStep {
     bool Function(ClassicHareegActionDescriptor action)? allows,
     bool Function(PracticeStepContext context)? isSatisfied,
     bool Function(ClassicHareegGameController controller)? isDemonstrated,
-  }) : deadEndNote = null,
+  }) : asksForRoundReset = false,
+       deadEndNote = null,
        _allows = allows,
        _isSatisfied = isSatisfied,
        _isDemonstrated = isDemonstrated,
@@ -159,11 +160,36 @@ class PracticeStep {
     bool Function(PracticeStepContext context)? isSatisfied,
     bool Function(ClassicHareegGameController controller)? isDemonstrated,
     bool Function(ClassicHareegGameController controller)? isDeadEnd,
-  }) : completesOnPenalty = false,
+  }) : asksForRoundReset = false,
+       completesOnPenalty = false,
        _allows = ((action) => kinds.contains(action.kind)),
        _isSatisfied = isSatisfied,
        _isDemonstrated = isDemonstrated,
        _isDeadEnd = isDeadEnd;
+
+  /// Step taught by the table's round reset question instead of a move.
+  ///
+  /// The board must be freshly dealt, with a player hand that may ask and
+  /// opponents that pass the vote. The step completes once the new hand is
+  /// dealt; keeping the hand shows [holdNote] and asks again.
+  PracticeStep.roundReset({
+    required this.prompt,
+    required this.holdNote,
+    this.highlightCardIds = const {},
+  }) : asksForRoundReset = true,
+       successNote = null,
+       hint = null,
+       deadEndNote = null,
+       highlightGroups = const [],
+       completesOnPenalty = false,
+       _allows = ((_) => false),
+       _isSatisfied = null,
+       _isDemonstrated = null,
+       _isDeadEnd = null;
+
+  /// Whether this step is the round reset question (see
+  /// [PracticeStep.roundReset]).
+  final bool asksForRoundReset;
 
   /// Localized instruction shown while the step is active.
   final String Function(AppStrings strings) prompt;

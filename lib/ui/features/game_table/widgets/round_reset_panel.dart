@@ -63,6 +63,7 @@ class RoundResetPanel extends StatelessWidget {
   const RoundResetPanel({
     required this.view,
     required this.onAnswer,
+    this.offerBody,
     super.key,
   });
 
@@ -71,6 +72,10 @@ class RoundResetPanel extends StatelessWidget {
 
   /// Called with the player's choice.
   final ValueChanged<bool> onAnswer;
+
+  /// Replaces the usual line under the player's own offer. A lesson teaches
+  /// here, because its step banner would cover the panel.
+  final String? offerBody;
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +91,7 @@ class RoundResetPanel extends StatelessWidget {
             : strings.roundResetSeatAsked(view.requester),
     };
     final body = switch (view.stage) {
-      RoundResetStage.offer => strings.roundResetOfferBody,
+      RoundResetStage.offer => offerBody ?? strings.roundResetOfferBody,
       RoundResetStage.playerVote => strings.roundResetVoteBody,
       _ => null,
     };

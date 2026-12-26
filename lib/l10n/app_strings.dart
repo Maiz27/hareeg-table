@@ -618,25 +618,12 @@ class AppStrings {
       _v('practiceMatchWinDrawAfterLine');
   String get practiceMatchWinOutro => _v('practiceMatchWinOutro');
 
-  // "Asking for a reset" reading panel.
+  // "Asking for a reset" lesson.
   String get practiceRoundResetTitle => _v('practiceRoundResetTitle');
   String get practiceRoundResetSummary => _v('practiceRoundResetSummary');
-  String get practiceRoundResetIntro => _v('practiceRoundResetIntro');
-  String get practiceRoundResetPairsHeading =>
-      _v('practiceRoundResetPairsHeading');
-  String get practiceRoundResetPairsLine => _v('practiceRoundResetPairsLine');
-  String get practiceRoundResetJokerHeading =>
-      _v('practiceRoundResetJokerHeading');
-  String get practiceRoundResetJokerLine => _v('practiceRoundResetJokerLine');
-  String get practiceRoundResetVoteHeading =>
-      _v('practiceRoundResetVoteHeading');
-  String get practiceRoundResetVoteLine => _v('practiceRoundResetVoteLine');
-  String get practiceRoundResetAfterHeading =>
-      _v('practiceRoundResetAfterHeading');
-  String get practiceRoundResetAfterLine => _v('practiceRoundResetAfterLine');
-  String get practiceRoundResetRefusedLine =>
-      _v('practiceRoundResetRefusedLine');
-  String get practiceRoundResetOutro => _v('practiceRoundResetOutro');
+  String get practiceRoundResetStep => _v('practiceRoundResetStep');
+  String get practiceRoundResetKept => _v('practiceRoundResetKept');
+  String get practiceRoundResetCompletion => _v('practiceRoundResetCompletion');
 
   // "Keep a cover for a Fifty" lesson.
   String get practiceFiftyCoverTitle => _v('practiceFiftyCoverTitle');
@@ -3071,24 +3058,12 @@ const _englishValues = {
   'practiceRoundResetTitle': 'Asking for a reset',
   'practiceRoundResetSummary':
       'Dealt too many duplicates? The table can vote for a new deal.',
-  'practiceRoundResetIntro':
-      'With two decks in play, you can be dealt the same card twice. A set cannot use both, so a hand full of duplicates is hard to open. After the deal, the table waits while you decide whether to ask for a new one, even when another player starts.',
-  'practiceRoundResetPairsHeading': 'Four pairs',
-  'practiceRoundResetPairsLine':
-      'Four pairs of identical cards, the same number and suit, are enough to ask.',
-  'practiceRoundResetJokerHeading': 'Three pairs and a joker',
-  'practiceRoundResetJokerLine':
-      'Three pairs are enough if you also hold a joker. Two pairs and two jokers are not.',
-  'practiceRoundResetVoteHeading': 'The vote',
-  'practiceRoundResetVoteLine':
-      'Every other player votes. The reset passes when at least half of them agree: 2 of 3 at a full table.',
-  'practiceRoundResetAfterHeading': 'What happens next',
-  'practiceRoundResetAfterLine':
-      'If it passes, everyone gets new cards. The scores, the round and the starter stay the same.',
-  'practiceRoundResetRefusedLine':
-      'If it is refused, you play the hand you have, and you cannot ask again this round.',
-  'practiceRoundResetOutro':
-      'Opponents can ask too. Agree when your own hand is weak, and refuse when it is strong.',
+  'practiceRoundResetStep':
+      'East starts, but the table waits for you. Four pairs are enough to ask, and at least half of the others must agree.',
+  'practiceRoundResetKept':
+      'In a match you can keep a hand like this. Here, ask for a reset and see the vote.',
+  'practiceRoundResetCompletion':
+      'Two of three agreed, and half is enough. If they refuse, you play the hand you have. Three pairs and a joker can ask too.',
   'roundResetOfferTitle': 'Too many duplicates',
   'roundResetOfferBody':
       'You can ask the table for a new deal. At least half of the other players must agree.',
@@ -3881,24 +3856,12 @@ const _arabicValues = {
   'practiceRoundResetTitle': 'طلب إعادة التوزيع',
   'practiceRoundResetSummary':
       'وصلتك أوراق مكررة كثيرة؟ يمكن للطاولة أن تصوّت على إعادة التوزيع.',
-  'practiceRoundResetIntro':
-      'اللعب برزمتين، فقد تصلك الورقة نفسها مرتين. لا تقبل المجموعة المتشابهة الورقتين معاً، فاليد المليئة بالمكرر يصعب الافتتاح بها. بعد التوزيع تنتظر الطاولة قرارك: هل تطلب إعادة التوزيع؟ حتى لو كان غيرك صاحب البداية.',
-  'practiceRoundResetPairsHeading': 'أربعة أزواج',
-  'practiceRoundResetPairsLine':
-      'أربعة أزواج من الأوراق المتطابقة، بالرقم والنوع نفسيهما، تكفي للطلب.',
-  'practiceRoundResetJokerHeading': 'ثلاثة أزواج وجوكر',
-  'practiceRoundResetJokerLine':
-      'تكفي ثلاثة أزواج إذا كان معك جوكر. أما زوجان وجوكران فلا يكفيان.',
-  'practiceRoundResetVoteHeading': 'التصويت',
-  'practiceRoundResetVoteLine':
-      'يصوّت كل لاعب آخر. تُقبل إعادة التوزيع إذا وافق نصفهم على الأقل: 2 من 3 على طاولة كاملة.',
-  'practiceRoundResetAfterHeading': 'ماذا يحدث بعد ذلك',
-  'practiceRoundResetAfterLine':
-      'إذا قُبل الطلب يأخذ الجميع أوراقاً جديدة، وتبقى النقاط والجولة وصاحب البداية كما هي.',
-  'practiceRoundResetRefusedLine':
-      'إذا رُفض الطلب تلعب باليد التي معك، ولا يمكنك الطلب مرة أخرى في هذه الجولة.',
-  'practiceRoundResetOutro':
-      'يمكن للخصوم أن يطلبوا أيضاً. وافق إذا كانت يدك ضعيفة، وارفض إذا كانت قوية.',
+  'practiceRoundResetStep':
+      'يبدأ لاعب الشرق، لكن الطاولة تنتظر قرارك. أربعة أزواج تكفي للطلب، ويجب أن يوافق نصف الآخرين على الأقل.',
+  'practiceRoundResetKept':
+      'في المباراة يمكنك الاحتفاظ بيد كهذه. أما هنا فاطلب إعادة التوزيع لترى التصويت.',
+  'practiceRoundResetCompletion':
+      'وافق اثنان من ثلاثة، والنصف يكفي. إذا رُفض الطلب تلعب باليد التي معك. وتكفي للطلب أيضاً ثلاثة أزواج وجوكر.',
   'roundResetOfferTitle': 'أوراق مكررة كثيرة',
   'roundResetOfferBody':
       'يمكنك أن تطلب إعادة التوزيع. يجب أن يوافق نصف اللاعبين الآخرين على الأقل.',

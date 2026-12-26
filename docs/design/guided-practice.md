@@ -186,7 +186,7 @@ LearningProgressWorkflow ──▶ LearningProgressRepository (serialized writes
 | Seam | Responsibility |
 |---|---|
 | `PracticeCatalog` | Static lesson identity, pack membership, checklist display order, stable persistence ids. |
-| `PracticeLessonDelivery` | How a lesson reaches the player: `scriptedTable` (a script builder), `readingPanel` (Fundamentals and the strictness tiers), or `unavailable`. |
+| `PracticeLessonDelivery` | How a lesson reaches the player: `scriptedTable` (a script builder), `readingPanel` (most of Fundamentals and the strictness tiers), or `unavailable`. |
 | `PracticeLessonRegistry` | Joins catalog id → delivery → script; owns next-in-pack chaining (`nextScriptInPack`), not the table or checklist. |
 | `PracticeTableRun` | Table-facing presentation state after a session mutation. |
 | `TableInteractionActionGate` | One interface every gesture affordance crosses before reaching the surface. The live table uses `AllowAll`; practice supplies a `Predicate` gate backed by the active step (`offersActionId`), or `BlockAll` off-turn / once complete. |
@@ -206,7 +206,8 @@ a shipped id without a migration.
 
 ### Fundamentals (`PracticeReadingPanels`)
 
-Reading panels with real card faces; no board and no turn.
+Reading panels with real card faces; no board and no turn. The last lesson,
+`round-reset`, is the exception (`FundamentalsPracticePack`).
 
 | id | Teaches |
 |---|---|
@@ -250,10 +251,15 @@ Reading panels with real card faces; no board and no turn.
 
 `match-win`, "How a match is won", is a reading panel at the end of the
 Fundamentals pack (`practice_reading_panels.dart`): points, elimination at 31,
-who starts the next round, and the draw when the stock runs out. `round-reset`,
-"Asking for a reset", follows it: which hands qualify, how the table votes, and
-what a passed or refused vote changes. It has no board, because practice tables
-keep the vote closed.
+who starts the next round, and the draw when the stock runs out.
+
+`round-reset`, "Asking for a reset", follows it at the table. South is dealt four
+pairs and East starts, so the player sees the table wait. They ask, East and West
+agree, North refuses, and the real new deal ends the lesson. Its one step,
+`PracticeStep.roundReset`, is taught by the table's own reset question, which
+carries the lesson text in place of the step banner; keeping the hand explains
+the lesson and asks again. Every other lesson keeps the vote closed. The full
+rules are in Help.
 
 ### Table strictness (`TableStrictnessPracticePack`) — 3
 

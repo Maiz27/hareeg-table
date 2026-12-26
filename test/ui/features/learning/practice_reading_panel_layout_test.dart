@@ -17,15 +17,6 @@ void main() {
         strings.practiceMatchWinDrawAfterLine,
         strings.practiceMatchWinOutro,
       ],
-      'round-reset': [
-        strings.practiceRoundResetIntro,
-        strings.practiceRoundResetPairsLine,
-        strings.practiceRoundResetJokerLine,
-        strings.practiceRoundResetVoteLine,
-        strings.practiceRoundResetAfterLine,
-        strings.practiceRoundResetRefusedLine,
-        strings.practiceRoundResetOutro,
-      ],
     };
     for (final MapEntry(key: lessonId, value: lines) in panels.entries) {
       testWidgets(

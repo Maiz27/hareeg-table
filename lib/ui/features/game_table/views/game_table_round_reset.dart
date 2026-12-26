@@ -40,6 +40,23 @@ extension _RoundResetFlow on _GameTableScreenState {
     return true;
   }
 
+  /// Runs the round reset lesson: the player asks, the table votes, and the
+  /// new hand is dealt. Keeping the hand explains the lesson and asks again.
+  Future<void> _teachRoundReset(PracticeTableRun run) async {
+    while (mounted && run.asksForRoundReset) {
+      final asks = await _askRoundReset(
+        RoundResetStage.offer,
+        PlayerSeat.south,
+      );
+      if (!mounted) return;
+      if (asks) {
+        await _holdRoundResetVote();
+        return;
+      }
+      run.explainKeptHand();
+    }
+  }
+
   /// Puts a question to the player and waits for the answer.
   Future<bool> _askRoundReset(
     RoundResetStage stage,
@@ -89,7 +106,9 @@ extension _RoundResetFlow on _GameTableScreenState {
     final redeal = _controller
         .resolveRoundReset(requester: view.requester, votes: shown)
         ?.redeal;
+    PracticeTableActionSubmission? lesson;
     if (redeal != null) {
+      lesson = _practiceRun?.completeRoundReset(redeal);
       _dealSnapshot(redeal);
     }
     _showRoundReset(
@@ -108,6 +127,11 @@ extension _RoundResetFlow on _GameTableScreenState {
       return false;
     }
     _showRoundReset(null);
+    if (lesson != null) {
+      await _playOpeningDealIfNeeded();
+      if (mounted) _handlePracticeProgress(lesson);
+      return true;
+    }
     _scheduleTurnFlow();
     return true;
   }
