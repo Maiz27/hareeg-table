@@ -2725,7 +2725,7 @@ const _englishValues = {
   'practicePerfectHandStep2':
       'Finishing still ends with a throw: discard the king to go out.',
   'practicePerfectHandCompletion':
-      'Round won — you staged every set and never reached 51, but laying your whole hand finishes the round outright, bypassing the opening you never needed. The seats that never opened still pay their full hand.',
+      'Round won — you staged every set and never reached 51, but melding everything except your last card and throwing that card finishes the round, with no opening needed. The seats that never opened still pay their full hand.',
   'practiceJokerOutStep1':
       'You are one play from the end: your eights complete the set, leaving only the joker. Play the three eights.',
   'practiceJokerOutStep1Hint': 'Tap the three eights, then the gold meld chip.',
@@ -3482,7 +3482,7 @@ const _arabicValues = {
   'practicePerfectHandStep2':
       'الإنهاء يكون برمية هنا أيضاً: ارمِ الملك لتنهي الجولة.',
   'practicePerfectHandCompletion':
-      'فزت بالجولة. أنزلت كل مجموعاتك دون أن تبلغ 51، لكن إنزال اليد كاملة ينهي الجولة مباشرة ويتجاوز شرط الافتتاح. واللاعبون الذين لم يفتتحوا يُحسب عليهم عدد أوراقهم كاملاً.',
+      'فزت بالجولة. أنزلت كل مجموعاتك دون أن تبلغ 51، لكن إنزال كل أوراقك إلا الأخيرة ثم رميها ينهي الجولة دون حاجة إلى شرط الافتتاح. واللاعبون الذين لم يفتتحوا يُحسب عليهم عدد أوراقهم كاملاً.',
   'practiceJokerOutStep1':
       'بقيت لك حركة واحدة على النهاية: ثمانياتك تكمل مجموعة ولا يبقى بعدها إلا الجوكر. أنزل الثمانيات الثلاث.',
   'practiceJokerOutStep1Hint':
