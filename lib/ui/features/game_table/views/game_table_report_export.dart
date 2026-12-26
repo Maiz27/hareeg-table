@@ -5,15 +5,20 @@ part of 'game_table_screen.dart';
 extension _MatchReportExport on _GameTableScreenState {
   static const _exporter = MatchReportExporter();
 
+  // Both exports hold on to the match they were asked about: a rematch can
+  // replace the controller and recorder while the export waits.
+
   Future<void> _exportActiveMatchReport() {
+    final controller = _controller;
+    final recorder = _recorder;
     return _exportMatchReport(
       (app, generatedAt) => ClassicHareegMatchReport.active(
         app: app,
         platform: currentMatchReportPlatform(),
         generatedAt: generatedAt,
-        snapshot: _controller.toPositionSnapshot(savedAt: generatedAt),
-        diagnostics: _recorder?.diagnostics,
-        transcript: _recorder?.transcript,
+        snapshot: controller.toPositionSnapshot(savedAt: generatedAt),
+        diagnostics: recorder?.diagnostics,
+        transcript: recorder?.transcript,
       ),
     );
   }
@@ -21,16 +26,18 @@ extension _MatchReportExport on _GameTableScreenState {
   Future<void> _exportCompletedMatchReport(
     ClassicHareegRoundResultPresentation presentation,
   ) {
+    final controller = _controller;
+    final recorder = _recorder;
     return _exportMatchReport(
       (app, generatedAt) => ClassicHareegMatchReport.completed(
         app: app,
         platform: currentMatchReportPlatform(),
         generatedAt: generatedAt,
-        snapshot: _controller.toSnapshot(savedAt: generatedAt),
+        snapshot: controller.toSnapshot(savedAt: generatedAt),
         roundResult: presentation.result,
         matchProgress: presentation.progress,
-        diagnostics: _recorder?.diagnostics,
-        transcript: _recorder?.transcript,
+        diagnostics: recorder?.diagnostics,
+        transcript: recorder?.transcript,
       ),
     );
   }
