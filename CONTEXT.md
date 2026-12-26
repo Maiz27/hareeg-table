@@ -24,7 +24,7 @@ observation and planning ([cpu-observation.md](docs/design/cpu-observation.md),
 [opponents-ladder.md](docs/design/opponents-ladder.md)). Phase C added the
 strictness-specific joker memory mechanic. Phase D added the end-of-match screen
 ([end-of-match-screen.md](docs/design/end-of-match-screen.md)). The guided
-practice layer (PRD #64) added a 21-lesson teaching curriculum that runs on the
+practice layer (PRD #64) added a teaching curriculum that runs on the
 real table in practice mode
 ([guided-practice.md](docs/design/guided-practice.md)).
 
@@ -80,7 +80,8 @@ best-grouping model (`handKeepScores` / `cardsCanMeldTogether` in
 ### Guided practice
 
 Guided practice is an optional teaching layer for Classic Hareeg mechanics: a
-checklist of 21 lessons across 4 packs that run deterministic boards on the real
+checklist of lessons grouped into packs. The Fundamentals pack is reading panels;
+almost every other lesson runs a deterministic board on the real
 `GameTableScreen` in practice mode, so lesson gestures transfer directly to
 normal matches. Full design: [guided-practice.md](docs/design/guided-practice.md).
 
@@ -103,7 +104,7 @@ in practice).
 `PracticeLessonDelivery`: scripted table lessons from the four per-pack script
 modules (`CoreTurnPracticePack`, `TableMechanicsPracticePack`,
 `FinishFiftyPracticePack`, `TableStrictnessPracticePack`, which share
-`PracticeScriptAuthoring` helpers), the strictness reading panel, or unavailable
+`PracticeScriptAuthoring` helpers), the reading panels, or unavailable
 lessons. Next-lesson chaining lives in this registry, not in the table or
 checklist.
 
