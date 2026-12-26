@@ -713,10 +713,7 @@ class _GameTableScreenState extends State<GameTableScreen>
         // finish, or take and return to end the round (the return is what
         // draws it). With stock left the lapse is the ordinary one: the ring
         // goes and the player draws as usual, so nothing is said.
-        _replaceHumanFeedback(
-          _strings.fiftyLapsedFinishOnly,
-          isError: false,
-        );
+        _replaceHumanFeedback(_strings.fiftyLapsedFinishOnly, isError: false);
       }
     });
     if (!roundOver) return;
@@ -2159,10 +2156,7 @@ class _GameTableScreenState extends State<GameTableScreen>
       // makes this near-unreachable; keep a gentle nudge as the backstop.
       _placedJokerSnapshot = null;
       setState(() {
-        _replaceHumanFeedback(
-          _strings.practiceFollowStep,
-          isError: false,
-        );
+        _replaceHumanFeedback(_strings.practiceFollowStep, isError: false);
       });
       return;
     }
@@ -2726,9 +2720,9 @@ class _GameTableScreenState extends State<GameTableScreen>
       _debugTableLog('persist failed path=$persistencePath error=$error');
       debugPrintStack(stackTrace: stackTrace);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_strings.couldNotSaveTable)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(_strings.couldNotSaveTable)));
       }
       return false;
     }
